@@ -4,6 +4,9 @@
 # lights the left lanes; no lane data, a single lane or every lane leading your way: no row; on a bike: no row; Hebrew: the
 # same order (lanes are left to right on the road). Speed limits: a limit for each direction (maxspeed:forward / :backward)
 # and «50 km/h» are read.
+# Like Google Maps: the arrows curve the way the lane goes, and inside a lane of two ways (straight and right) the way you go is
+# lit, the other dim. Like Waze: going straight on through a junction where some lanes only turn, the lanes show too (within
+# 600 m). The voice says the lane with the turn: «…, держитесь двух правых полос».
 # Run: python3 tests/lanes.py
 import asyncio, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,6 +61,38 @@ async def main():
         b, pg, log, r = await run(p, url, way(1, {'highway': 'primary', 'oneway': 'yes', 'turn:lanes': 'left|through|through;right|right'}, A, C), lang='he')
         check('[he] the same order (left to right on the road)', r['shown'] and r['lanes'] == ['no', 'no', 'ok', 'ok'] and r['dir'] == 'ltr', r)
         check('[he] no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+        # ---- inside a lane of two ways, the way you go lit (Google Maps style)
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), geo=A)
+        await pg.wait_for_timeout(600)
+        h = await pg.evaluate("""(() => { const L = laneSet({ ln: { t: 'left|through|through;right|right', ow: 'yes' } }, true, 90); const d = document.createElement('div'); d.innerHTML = laneRow(L);
+          return [...d.querySelectorAll('i')].map(i => ({ ok: i.className, on: i.querySelectorAll('path.on').length, off: i.querySelectorAll('path.off').length })); })()""")
+        check('a lane «straight + right» before a right turn: the right arrow lit, the straight one dim; the other lanes dim', h == [{'ok': 'no', 'on': 0, 'off': 1}, {'ok': 'no', 'on': 0, 'off': 1}, {'ok': 'ok', 'on': 1, 'off': 1}, {'ok': 'ok', 'on': 1, 'off': 0}], h)
+        await b.close()
+        # ---- straight on through a junction where some lanes only turn (Waze)
+        N = (32.104, 34.88)
+        m = Mocks(); m.overpass = lambda u: {'elements': [way(1, {'highway': 'primary', 'oneway': 'yes', 'turn:lanes': 'left|through|through|right'}, A, C), way(4, {'highway': 'primary', 'oneway': 'yes'}, C, N), EAST, WEST]}
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=A)
+        await pg.wait_for_timeout(800)
+        straight = [[A[0] + (N[0] - A[0]) * t / 60, A[1], None] for t in range(61)]
+        await pg.evaluate(f"setMode('car', true); Nav.set({{ name: 'S', coords: {json.dumps(straight)}, noAsk: true, opts: {{ mode: 'car' }} }})")
+        await pg.wait_for_function("Nav.route && Nav.route.lanePts !== undefined", timeout=10000)
+        lat = A[0]
+        for _ in range(8): lat += 0.0002; await ctx.set_geolocation({'latitude': lat, 'longitude': A[1], 'accuracy': 5}); await pg.wait_for_timeout(900)
+        r = await pg.evaluate(ROW)
+        check('straight on through a junction with turn-only lanes: the lanes show, the straight ones lit', r['shown'] and r['lanes'] == ['no', 'ok', 'ok', 'no'], (r, await pg.evaluate("JSON.stringify(Nav.route.lanePts)")))
+        check('no JS errors (straight on)', not log['errors'], log['errors'][:3]); await b.close()
+        # ---- the voice says the lane
+        m = Mocks(); m.overpass = lambda u: {'elements': [way(1, {'highway': 'primary', 'oneway': 'yes', 'turn:lanes': 'left|through|through;right|right'}, A, C), EAST, WEST]}
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=A)
+        await pg.wait_for_timeout(800)
+        await pg.evaluate("S.voice = true; window.__said = []; say = (t) => { window.__said.push(t); }; 0")
+        await pg.evaluate(f"setMode('car', true); Nav.set({{ name: 'T', coords: {json.dumps(route(B))}, noAsk: true, opts: {{ mode: 'car' }} }})")
+        await pg.wait_for_function("Nav.route.cues[0].streets === true", timeout=10000)
+        lat = A[0]
+        for _ in range(5): lat += 0.0002; await ctx.set_geolocation({'latitude': lat, 'longitude': A[1], 'accuracy': 5}); await pg.wait_for_timeout(900)
+        said = await pg.evaluate("window.__said.join(' | ')")
+        check('the voice with the turn: «…, держитесь двух правых полос»', 'держитесь двух правых полос' in said, said[-200:])
+        await b.close()
         # ---- speed limits
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), geo=A)
         await pg.wait_for_timeout(800)
