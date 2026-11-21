@@ -74,7 +74,7 @@ async def main():
         try: await pg.wait_for_function(NAMES, timeout=25000); ok = True
         except Exception: ok = False
         check('an empty answer with «runtime error … timed out»: asked again, the names come', ok)
-        kept = await pg.evaluate("DB.get('kv', 'st:' + insKey(Nav.route.coords)).then(v => v ? v.ways.length : -1)")
+        kept = await pg.evaluate("DB.get('kv', 'st2:' + insKey(Nav.route.coords)).then(v => v ? v.ways.length : -1)")
         check('… and what is kept for the route is the real answer, not the empty one', kept == 2, kept)
         await b.close()
         # 4. at most 2 queries at a time, street names first
