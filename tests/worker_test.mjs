@@ -13,6 +13,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u === 'https://maps.app.goo.gl/abc') return new Response('', { status: 302, headers: { Location: 'https://www.google.com/maps/dir/32.1,34.8/32.2,34.9' } });
   if (u === 'https://maps.app.goo.gl/evil') return new Response('', { status: 302, headers: { Location: 'http://169.254.169.254/latest' } });
   if (u.startsWith('https://www.google.com/maps/dir/')) return new Response('<html>maps</html>', { headers: { 'Content-Type': 'text/html' } });
+  if (u === 'https://rochvim-kavuh.com/tracks/a.html') return new Response('<html>rk</html>', { headers: { 'Content-Type': 'text/html' } });
   if (u === 'https://www.wikiloc.com/t.gpx') return new Response('<gpx></gpx>', { headers: { 'Content-Type': 'application/gpx+xml' } });
   return new Response('nope', { status: 404 });
 };
@@ -20,11 +21,13 @@ const env = {};
 const req = (path, o = {}) => W.fetch(new Request('https://wk.example.workers.dev' + path, { headers: { Origin: ORIGIN, ...(o.headers || {}) }, method: o.method || 'GET', body: o.body }), o.env || env);
 
 let r = await req('/health'); let j = await r.json();
-check('health', r.status === 200 && j.ok && j.app === 'velocomp-worker' && j.version === '3' && !('strava' in j), JSON.stringify(j));
+check('health', r.status === 200 && j.ok && j.app === 'velocomp-worker' && j.version === '4' && !('strava' in j), JSON.stringify(j));
 r = await W.fetch(new Request('https://wk.example.workers.dev/?url=' + encodeURIComponent('https://www.wikiloc.com/t.gpx'), { headers: { Origin: 'https://evil.example' } }), env);
 check('other sites cannot use it (origin)', r.status === 403);
 r = await req('/?url=' + encodeURIComponent('https://www.wikiloc.com/t.gpx'));
 check('fetches an allowed route file with CORS', r.status === 200 && (await r.text()) === '<gpx></gpx>' && r.headers.get('Access-Control-Allow-Origin') === ORIGIN);
+r = await req('/?url=' + encodeURIComponent('https://rochvim-kavuh.com/tracks/a.html'));
+check('v4: the route generator catalog (rochvim-kavuh.com) is allowed', r.status === 200 && (await r.text()) === '<html>rk</html>');
 r = await req('/?url=' + encodeURIComponent('https://maps.app.goo.gl/abc'));
 check('expands a short Google link (X-Final-URL)', r.headers.get('X-Final-URL') === 'https://www.google.com/maps/dir/32.1,34.8/32.2,34.9' && /X-Final-URL/.test(r.headers.get('Access-Control-Expose-Headers')), r.headers.get('X-Final-URL'));
 r = await req('/?url=' + encodeURIComponent('https://example.com/a'));
@@ -58,7 +61,7 @@ check('R14: with ACCESS_KEY set, an address without the key is refused (Origin a
 r = await req('/k/k3y-long-random/?url=' + encodeURIComponent('https://www.wikiloc.com/t.gpx'), { env: envK });
 check('R14: …with the key in the address it works', r.status === 200 && (await r.text()) === '<gpx></gpx>');
 r = await req('/k/k3y-long-random/health', { env: envK }); j = await r.json();
-check('R14: the health check with the key', r.status === 200 && j.version === '3');
+check('R14: the health check with the key', r.status === 200 && j.version === '4');
 let last = 0; for (let i = 0; i < 70; i++) { r = await W.fetch(new Request('https://wk.example.workers.dev/?url=' + encodeURIComponent('https://www.wikiloc.com/t.gpx'), { headers: { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.9' } }), env); last = r.status; }
 check('R14: more than 60 requests a minute from one address → 429', last === 429);
 console.log(`${pass}/${pass + fail} passed`); process.exit(fail ? 1 : 0);
