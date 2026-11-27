@@ -42,12 +42,17 @@ MEAS = """async (frac) => {
 }"""
 # the middle of the straight line over the first pause
 GAP = """async () => {
-  const m = V3.map, c = V3.coords, i = [...V3.cuts][0], A = c[i - 1], B = c[i], q = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
-  m.jumpTo({ center: [q[1], q[0]], zoom: 15, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
-  await new Promise(r => setTimeout(r, 900));
+  const m = V3.map, c = V3.coords, i = [...V3.cuts][0], A = c[i - 1], B = c[i], q = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], on = c[i - 30];
+  m.jumpTo({ center: [q[1], q[0]], zoom: 14, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
   const gl = m.painter.context.gl, cv = m.getCanvas(), dpr = cv.width / cv.clientWidth;
-  return await new Promise(res => { m.once('render', () => { const sp = m.project([q[1], q[0]]), b = new Uint8Array(4);
-    gl.readPixels(Math.round(sp.x * dpr), Math.round(cv.height - sp.y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); res([...b].slice(0, 3)); }); m.triggerRepaint(); });
+  const read = ll => { const sp = m.project([ll[1], ll[0]]), b = new Uint8Array(4); gl.readPixels(Math.round(sp.x * dpr), Math.round(cv.height - sp.y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return [...b]; };
+  // read right after a frame is drawn; again until the frame has the map in it (a busy machine: the first one can be empty)
+  for (let k = 0; k < 20; k++) {
+    await new Promise(r => setTimeout(r, 300));
+    const got = await new Promise(res => { m.once('render', () => res({ gap: read(q), line: read(on) })); m.triggerRepaint(); });
+    if (got.gap[3] === 255 && got.line[3] === 255) return { gap: got.gap.slice(0, 3), line: got.line.slice(0, 3) };
+  }
+  return { gap: null, line: null };
 }"""
 def h2(c): c = c.lstrip('#'); return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
 BG = [0x20, 0x30, 0x40]
@@ -66,8 +71,9 @@ async def main():
             # the test style has no tiles to set off a second frame — MapLibre's «load» waits for one
             await pg.wait_for_function("V3.map && (V3.map.getLayer('v3-rt') || (V3.map.triggerRepaint(), false))", timeout=90000); await pg.wait_for_timeout(500)
             if brk:
-                g = await pg.evaluate(GAP)
-                check(f'[{name}] 3D view: the straight line over a pause is not drawn', sum((x - y) ** 2 for x, y in zip(g, BG)) < 300, g)
+                await pg.wait_for_function("!!V3.fx", timeout=30000); await pg.evaluate("v3StopFly()")   # it starts by itself on opening: the plain 3D view is checked after it stops
+                g = await pg.evaluate(GAP); R = h2(await pg.evaluate("css('--route')"))
+                check(f'[{name}] 3D view (fly-over stopped): the line in the route colour, the straight line over a pause not drawn', g['gap'] and sum((x - y) ** 2 for x, y in zip(g['gap'], BG)) < 300 and sum((x - y) ** 2 for x, y in zip(g['line'], R)) < 9000, g)
             await pg.evaluate("V3.fx || v3Fly()"); await pg.wait_for_timeout(3000)
             R = h2(await pg.evaluate("css('--route')")); bad = []
             for frac in (0.15, 0.3, 0.45, 0.6, 0.75, 0.9):
@@ -80,7 +86,7 @@ async def main():
             check(f'[{name}] fly-over: lit right up to the dot, unlit right after it (6 places, ±20 m)', not bad, bad[:2])
             if brk:
                 g = await pg.evaluate(GAP)
-                check(f'[{name}] fly-over: the straight line over a pause stays hidden', sum((x - y) ** 2 for x, y in zip(g, BG)) < 300, g)
+                check(f'[{name}] fly-over: the straight line over a pause stays hidden', g['gap'] and sum((x - y) ** 2 for x, y in zip(g['gap'], BG)) < 300, g)
             check(f'[{name}] no JS errors', not log['errors'], log['errors'][:3])
             await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
