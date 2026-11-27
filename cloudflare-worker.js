@@ -15,7 +15,7 @@
 //                         not stop a bot or curl (anyone can send it); the key does.
 // Then paste the worker address (https://<name>.<account>.workers.dev) in Velocomp → Настройки → Для продвинутых → «Свой прокси».
 
-const VERSION = '3';   // 3: the unused Strava stub removed
+const VERSION = '4';   // 4: rochvim-kavuh.com and groopy.co.il (the route generator's catalog); 3: the unused Strava stub removed
 const DEFAULT_ORIGINS = 'https://foxyatina32-debug.github.io';
 const MAX_BYTES = 15 * 1024 * 1024;
 // Sites the app imports routes from (the host itself or any subdomain of it).
@@ -25,7 +25,8 @@ const HOSTS = [
   'bikemap.net', 'outdooractive.com', 'mapy.cz', 'mapy.com', 'osmand.net', 'openstreetmap.org', 'osm.org',
   'israelhiking.osm.org.il', 'brouter.de', 'bikerouter.de', 'gpsies.com', 'garmin.com', 'connect.garmin.com',
   'github.com', 'raw.githubusercontent.com', 'githubusercontent.com', 'dropbox.com', 'dropboxusercontent.com',
-  '1drv.ms', 'onedrive.live.com', 'icloud.com', 'gpx.studio', 'plotaroute.com', 'onthegomap.com', 'calimoto.com'
+  '1drv.ms', 'onedrive.live.com', 'icloud.com', 'gpx.studio', 'plotaroute.com', 'onthegomap.com', 'calimoto.com',
+  'rochvim-kavuh.com', 'groopy.co.il'
 ];
 // v2 (audit R14): Google's own country domains, exactly — the old pattern google.[a-z.]+ also let in google.attacker.example
 const GOOGLE_TLDS = ['com', 'co.il', 'ru', 'de', 'fr', 'it', 'es', 'nl', 'pl', 'pt', 'at', 'ch', 'be', 'se', 'no', 'dk', 'fi', 'cz', 'gr', 'ie', 'co.uk',

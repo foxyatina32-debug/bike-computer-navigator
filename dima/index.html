@@ -154,6 +154,7 @@ const tr = (() => {
   Object.assign(D, {"Мост": ["Bridge", "גשר"], "Тоннель": ["Tunnel", "מנהרה"], "Ж/д переезд": ["Level crossing", "מפגש מסילת רכבת"], "Лестница — велосипед в руки": ["Steps — carry the bike", "מדרגות — להרים את האופניים"], "Шлагбаум или ворота": ["Barrier or gate", "מחסום או שער"], "Столбики на дороге": ["Bollards on the way", "עמודונים בדרך"], "Брод — переезд через воду": ["Ford — water crossing", "מעבר מים"], "Светофор": ["Traffic lights", "רמזור"], "Знак «Стоп»": ["Stop sign", "תמרור עצור"], "Уступите дорогу": ["Give way", "תן זכות קדימה"], "Лежачий полицейский": ["Speed bump", "פס האטה"], "Крутой спуск": ["Steep descent", "ירידה תלולה"], "Серпантин": ["Switchbacks", "סרפנטינות"], "сейчас": ["now", "עכשיו"], "через": ["in", "בעוד"], "«Впереди…»: мост, ж/д переезд, лестница, шлагбаум, брод, светофор — карточка и голос": ["«Ahead…»: bridge, level crossing, steps, barrier, ford, lights — a card and voice", "«לפנינו…»: גשר, מפגש רכבת, מדרגות, מחסום, מעבר מים, רמזור — כרטיס וקול"], "мост": ["bridge", "גשר"], "тоннель": ["tunnel", "מנהרה"], "железнодорожный переезд": ["level crossing", "מפגש מסילת רכבת"], "лестница": ["steps", "מדרגות"], "шлагбаум": ["barrier", "מחסום"], "столбики": ["bollards", "עמודונים"], "брод": ["water crossing", "מעבר מים"], "Впереди": ["Ahead", "לפנינו"]});
   Object.assign(D, {"Перестроить маршрут?": ["Rebuild the route?", "לבנות את המסלול מחדש?"], "Перестроить маршрут": ["Rebuild the route", "לבנות את המסלול מחדש"], "🔄 Перестроить": ["🔄 Rebuild", "🔄 לבנות מחדש"], "От вас до финиша — дорогами для выбранного транспорта": ["From you to the finish — on ways for the chosen transport", "ממך לסיום — בדרכים לכלי התחבורה שנבחר"], "Оставить этот маршрут": ["Keep this route", "להשאיר את המסלול הזה"], "Навигация продолжится как есть": ["Navigation goes on as it is", "הניווט ימשיך כמו שהוא"], "Сейчас маршрут построен": ["The route is now built", "המסלול בנוי כעת"], "построен не для этого транспорта": ["is not built for this transport", "לא נבנה לכלי התחבורה הזה"], "Новый пройдёт от вас до финиша через ключевые точки оставшейся части. Сохранённый маршрут не изменится.": ["The new one goes from you to the finish through the key points of the part ahead. The saved route stays as it is.", "החדש יעבור ממך לסיום דרך נקודות המפתח של החלק שנותר. המסלול השמור לא ישתנה."], "Пересчитываю маршрут": ["Recalculating the route", "מחשב את המסלול מחדש"], "Перестраиваю маршрут": ["Rebuilding the route", "בונה את המסלול מחדש"], "Маршрут перестроен": ["Route rebuilt", "המסלול נבנה מחדש"], "на машине": ["by car", "ברכב"]});
   Object.assign(D, {"Старт: адрес или координаты": ["Start: address or coordinates", "התחלה: כתובת או קואורדינטות"], "Финиш: адрес или координаты": ["Finish: address or coordinates", "סיום: כתובת או קואורדינטות"], "Голосовая команда": ["Voice command", "פקודה קולית"], "Говорить": ["Speak", "לדבר"]});
+  Object.assign(D, {"Генератор маршрутов": ["Route generator", "מחולל מסלולים"], "Ответьте на несколько вопросов — приложение подберёт до 10 маршрутов: кольца и маршруты в нужную сторону, трассы OpenStreetMap, ваши маршруты и каталог Rochvim Kavuh.": ["Answer a few questions — the app picks up to 10 routes: loops and rides in the direction you want, OpenStreetMap trails, your routes and the Rochvim Kavuh catalog.", "ענו על כמה שאלות — האפליקציה תבחר עד 10 מסלולים: מעגלים ומסלולים לכיוון הרצוי, שבילי OpenStreetMap, המסלולים שלכם וקטלוג רוכבים קבוע."], "Ещё варианты": ["More options", "עוד אפשרויות"], "Изменить запрос": ["Change the request", "שינוי הבקשה"], "← Назад": ["← Back", "← חזרה"], "Открыть на сайте": ["Open on the site", "פתח באתר"], "К старту": ["To the start", "להתחלה"], "Вопрос": ["Question", "שאלה"], "Какой маршрут?": ["What kind of route?", "איזה מסלול?"], "⟳ Кольцо": ["⟳ Loop", "⟳ מעגלי"], "Вернуться туда, откуда выехал": ["Come back to where you set off", "לחזור לנקודת היציאה"], "→ В одну сторону": ["→ One way", "→ בכיוון אחד"], "Финиш в другом месте": ["Finish somewhere else", "סיום במקום אחר"], "Неважно": ["Doesn't matter", "לא משנה"], "Покажи и то, и другое": ["Show both", "הראה את שניהם"], "Какой длины?": ["How long?", "באיזה אורך?"], "Или по времени в седле": ["Or by time in the saddle", "או לפי זמן רכיבה"], "Своя длина, км": ["Own length, km", "אורך משלך, ק״מ"], "В какую сторону?": ["Which direction?", "לאיזה כיוון?"], "В любую сторону": ["Any direction", "לכל כיוון"], "в любую сторону": ["any direction", "לכל כיוון"], "Варианты в разные стороны": ["Options in different directions", "אפשרויות לכיוונים שונים"], "Какое покрытие?": ["What surface?", "איזה משטח?"], "Асфальт и велодорожки": ["Asphalt and bike lanes", "אספלט ושבילי אופניים"], "Грунтовки и немного троп": ["Dirt roads and a few trails", "דרכי עפר ומעט שבילים"], "Тропы и синглы": ["Trails and singletracks", "שבילים וסינגלים"], "Сколько подъёмов?": ["How much climbing?", "כמה עליות?"], "Ровно": ["Flat", "מישורי"], "Почти без подъёмов": ["Almost no climbs", "כמעט בלי עליות"], "Умеренно": ["Moderate", "מתון"], "Холмы без долгих подъёмов": ["Hills without long climbs", "גבעות בלי עליות ארוכות"], "В горы": ["To the hills", "להרים"], "Побольше набора высоты": ["More climbing", "יותר טיפוס"], "Примерно": ["About", "בערך"], "Длина от 3 до 200 км": ["Length from 3 to 200 km", "אורך מ-3 עד 200 ק״מ"], "Кольцо или в одну сторону": ["Loop or one way", "מעגלי או בכיוון אחד"], "Кольцо": ["Loop", "מעגל"], "по дорогам": ["on roads", "בכבישים"], "смешанный": ["mixed", "מעורב"], "бездорожье": ["off-road", "שטח"], "ровно": ["flat", "מישורי"], "умеренные подъёмы": ["moderate climbs", "עליות מתונות"], "в горы": ["to the hills", "להרים"], "на север": ["to the north", "צפונה"], "на северо-восток": ["to the north-east", "לצפון-מזרח"], "на восток": ["to the east", "מזרחה"], "на юго-восток": ["to the south-east", "לדרום-מזרח"], "на юг": ["to the south", "דרומה"], "на юго-запад": ["to the south-west", "לדרום-מערב"], "на запад": ["to the west", "מערבה"], "на северо-запад": ["to the north-west", "לצפון-מערב"], "На север": ["To the north", "צפונה"], "На северо-восток": ["To the north-east", "לצפון-מזרח"], "На восток": ["To the east", "מזרחה"], "На юго-восток": ["To the south-east", "לדרום-מזרח"], "На юг": ["To the south", "דרומה"], "На юго-запад": ["To the south-west", "לדרום-מערב"], "На запад": ["To the west", "מערבה"], "На северо-запад": ["To the north-west", "לצפון-מערב"], "Построен": ["Built", "נבנה"], "Построено": ["Built", "נבנו"], "ошибка": ["error", "שגיאה"], "каталог Rochvim Kavuh загружается": ["the Rochvim Kavuh catalog is loading", "קטלוג רוכבים קבוע נטען"], "Подбираю маршруты…": ["Finding routes…", "מחפש מסלולים…"], "Ничего не подошло — попробуйте другую длину или «в любую сторону»": ["Nothing fits — try another length or «any direction»", "שום דבר לא מתאים — נסו אורך אחר או «לכל כיוון»"], "Построено генератором": ["Built by the generator", "נבנה על ידי המחולל"], "в одну сторону": ["one way", "בכיוון אחד"], "обновите код своего прокси (cloudflare-worker.js из репозитория, версия 4)": ["update your proxy's code (cloudflare-worker.js from the repository, version 4)", "עדכנו את קוד הפרוקסי שלכם (cloudflare-worker.js מהמאגר, גרסה 4)"], "сайт не даёт читать страницы из браузера — нужен свой прокси (Настройки → Для продвинутых) или «Через прокси»": ["the site does not let the browser read its pages — your own proxy (Settings → Advanced) or «Via proxy» is needed", "האתר לא מאפשר לקרוא את דפיו מהדפדפן — צריך פרוקסי משלכם (הגדרות ← מתקדם) או „דרך פרוקסי”"], "Линия и GPX — на сайте (после 3 скачиваний — бесплатный вход через Google). Скачанный файл добавьте: Маршруты → Файл GPX.": ["The line and GPX are on the site (after 3 downloads — free sign-in with Google). Add the downloaded file: Routes → GPX file.", "הקו וה-GPX באתר (אחרי 3 הורדות — כניסה חינמית עם Google). הוסיפו את הקובץ שהורד: מסלולים ← קובץ GPX."], "Вы уже у старта": ["You are already at the start", "אתם כבר בהתחלה"], "Строю путь до старта…": ["Building the way to the start…", "בונה דרך להתחלה…"], "Подбираю маршруты": ["Finding routes", "מחפש מסלולים"]});
   Object.assign(D, {"🏠 Старт и финиш — где я сейчас": ["🏠 Start and finish where I am now", "🏠 התחלה וסיום איפה שאני עכשיו"], "От вас до начала, весь маршрут и обратно сюда": ["From you to the start, the whole route and back here", "ממך להתחלה, כל המסלול וחזרה לכאן"], "Строю путь до старта и обратно…": ["Building the way to the start and back…", "בונה דרך להתחלה וחזרה…"], "Путь до старта и обратно построен": ["The way to the start and back is ready", "הדרך להתחלה וחזרה מוכנה"], "весь маршрут, обратно": ["the whole route, back", "כל המסלול, חזרה"], "Не удалось построить путь": ["Could not build the way", "לא ניתן לבנות את הדרך"]});
   Object.assign(D, {"Не было GPS": ["No GPS for", "לא היה GPS"], "добавлено по маршруту": ["added along the route", "נוסף לאורך המסלול"], "добавлено по прямой (оценка)": ["added in a straight line (estimate)", "נוסף בקו אווירי (הערכה)"], "Без GPS (оценка)": ["Without GPS (estimate)", "בלי GPS (הערכה)"], "Резервная копия не восстановлена — на телефоне ничего не изменилось": ["The backup was not restored — nothing on the phone has changed", "הגיבוי לא שוחזר — שום דבר בטלפון לא השתנה"], "в копии нет поездок, маршрутов и настроек": ["the backup has no rides, routes or settings", "אין בגיבוי רכיבות, מסלולים או הגדרות"], "не хватает места в телефоне": ["not enough space on the phone", "אין מספיק מקום בטלפון"]});
   const k = LANG === 'he' ? 1 : 0, CY = 'А-Яа-яЁё', CYR = /[А-Яа-яЁё]/;
@@ -1447,6 +1448,16 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 
   <div id="r-plan" hidden>
     <div class="col" style="margin-top:12px">
+      <div class="loopbox" id="gen-box">
+        <button class="btn pri" id="gen-open" style="width:100%;justify-content:flex-start;gap:10px"><b>✨</b> Генератор маршрутов</button>
+        <p class="note" style="margin:4px 0 0">Ответьте на несколько вопросов — приложение подберёт до 10 маршрутов: кольца и маршруты в нужную сторону, трассы OpenStreetMap, ваши маршруты и каталог Rochvim Kavuh.</p>
+        <div id="gen-res" hidden>
+          <p class="note" id="gen-sum" style="margin:8px 0 0;font-weight:600"></p>
+          <p class="note" id="gen-st" style="margin:2px 0 0"></p>
+          <div class="list" id="gen-list" style="margin-top:8px"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="gen-more">Ещё варианты</button><button class="btn" id="gen-edit">Изменить запрос</button></div>
+        </div>
+      </div>
       <button class="btn" id="pl-ab" style="justify-content:flex-start;gap:10px"><b style="color:var(--accent)">A→B</b> Из точки в точку: старт и финиш на карте, варианты</button>
       <div class="loopbox" id="pl-loopbox">
         <div class="row" style="flex-wrap:nowrap"><button class="btn" id="pl-loop" style="flex:1;justify-content:flex-start;gap:10px"><b style="color:var(--accent)">⟳</b> Кольцо от меня</button><input type="number" id="pl-loop-km" min="3" max="200" step="1" value="20" inputmode="numeric" aria-label="Длина кольца, км" style="width:64px"><span>км</span></div>
@@ -1766,7 +1777,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </section>
 
 <button id="ins-chip" hidden>Покрытие и точки ✕</button>
-<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row"><button class="btn" id="nr-pv-back">← К списку</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
+<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row"><button class="btn" id="nr-pv-back">← К списку</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
 <div id="pick-bar" hidden><span>Нажмите на линию маршрута — там будут старт и финиш</span><div class="row"><button class="btn pri" id="pick-me">Моё место</button><button class="btn" id="pick-x">Отмена</button></div></div>
 <div class="ask" id="ask-rt" hidden><div class="box">
   <h2 id="rtm-name"></h2>
@@ -1803,6 +1814,12 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="btn opt" id="aj-rev" hidden><b>⇆ Ехать в обратную сторону</b><span id="aj-rev-s">Финиш ближе — маршрут от финиша к старту</span></button>
   <button class="btn opt" id="aj-gm" hidden><b id="aj-gm-t">До старта в Google Maps</b><span>Навигация Велокомпа останется включённой и подхватит маршрут на месте</span></button>
   <button class="btn opt" id="aj-no"><b>Продолжить навигацию — доберусь сам</b><span>Без прокладки пути — стрелка покажет направление на маршрут</span></button>
+</div></div>
+<div class="ask" id="ask-gen" hidden><div class="box">
+  <p class="note" id="gq-n" style="margin:0"></p>
+  <h2 id="gq-t">Генератор маршрутов</h2>
+  <div id="gq-body"></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="gq-back">← Назад</button><button class="cancel" id="gq-x" style="flex:1">Отмена</button></div>
 </div></div>
 <div class="ask nb" id="ask-nw" hidden><div class="box">
   <h2>Сохранить участок?</h2>
@@ -9097,16 +9114,18 @@ function renderNear() {
 // loop or one way and how far the start is — «← К списку» goes back, «Поехали» starts navigation.
 const NPV = { layer: null, it: null };
 function nearGo(it) {
-  if (!it) return; nearPvClose(); showTab('rec');
-  Nav.set({ name: it.name || 'Маршрут', coords: it.line, wpts: it.wpts || [], ...(it.kind === 'mine' ? { rid: it.id } : {}) }); setFollow(true);
+  if (!it) return; if (it.kind === 'rk') return genToStart(it);   // v157: a Rochvim Kavuh route — only its start is known here
+  nearPvClose(); showTab('rec');
+  Nav.set({ name: it.name || 'Маршрут', coords: it.line, wpts: it.wpts || [], ...(it.kind === 'mine' ? { rid: it.id } : {}), ...(it.opts ? { opts: it.opts, osrmSteps: it.osrmSteps } : {}) }); setFollow(true);
 }
 function nearPvClose() {
   if (NPV.layer) { map.removeLayer(NPV.layer); NPV.layer = null; }
-  NPV.it = null; $('#nr-pv').hidden = true; document.body.classList.remove('pv-on');
+  NPV.it = null; NPV.back = null; $('#nr-pv').hidden = true; document.body.classList.remove('pv-on');
+  $('#nr-pv-site').hidden = true; $('#nr-pv-go').textContent = 'Поехали';   // v157: the Rochvim Kavuh card changes them
 }
-function nearPreview(it) {
+function nearPreview(it, back) {
   if (!it || !it.line || it.line.length < 2) return;
-  nearPvClose(); NPV.it = it;
+  nearPvClose(); NPV.it = it; NPV.back = back || null;   // v157: «← К списку» returns to the generator's list too
   const c = it.line, a = c[0], z = c[c.length - 1], len = it.len || cumDist(c).pop();
   const hasAlt = c.filter(q => q[2] != null).length > c.length * 0.5, asc = hasAlt ? ascentOf(c) : 0;
   const loop = hav(a, z) < 150 && len > 400;
@@ -9121,7 +9140,7 @@ function nearPreview(it) {
   if (!loop) g.addLayer(L.marker([z[0], z[1]], { icon: L.divIcon({ className: '', iconSize: [36, 43], iconAnchor: [5, 42], html: '<svg class="rte-fin" viewBox="0 0 30 36" aria-label="Финиш"><path d="M4 2v33" stroke="#1b1f24" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3h22v14H4Z" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/><path d="M4 3h5.5v4.67H4ZM15 3h5.5v4.67H15ZM9.5 7.67H15v4.66H9.5ZM20.5 7.67H26v4.66h-5.5ZM4 12.33h5.5V17H4ZM15 12.33h5.5V17H15Z" fill="#1b1f24"/></svg>' }), interactive: false, zIndexOffset: 500 }));
   NPV.layer = g.addTo(map);
   // The card.
-  const kind = it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
+  const kind = it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
     : (it.kind === 'mtb' ? 'MTB' : tr('Веломаршрут')) + ' · OpenStreetMap' + (it.tags && it.tags['mtb:scale'] ? ' · ' + tr('сложность') + ' ' + it.tags['mtb:scale'] + '/6' : '');
   $('#nr-pv-t').textContent = it.name || (it.kind === 'mtb' ? tr('MTB без названия') : tr('Маршрут'));
   $('#nr-pv-s').textContent = kind;
@@ -9141,11 +9160,344 @@ function nearPreview(it) {
     map.fitBounds(g.getBounds(), { paddingTopLeft: [64, pt], paddingBottomRight: [72, pb], maxZoom: 16 });
   } catch {} });
 }
-$('#nr-pv-back').onclick = () => { nearPvClose(); showTab('routes'); routeSeg('trails'); };
+$('#nr-pv-back').onclick = () => { const b = NPV.back; nearPvClose(); if (b) b(); else { showTab('routes'); routeSeg('trails'); } };
 $('#nr-pv-go').onclick = () => nearGo(NPV.it);
 $$('#nr-r button').forEach(b => b.onclick = () => { lsSet('nearR', +b.dataset.r); loadNear(); });
 $$('#nr-k button').forEach(b => b.onclick = () => { Near.kind = b.dataset.k; renderNear(); });
 $('#nr-load').onclick = () => loadNear();
+
+/* ================= v157: route generator — a few questions, then up to 10 routes ================= */
+// Answers: loop / one way, length (km or time), direction, surface, climbs. Routes come from four places at once:
+// loops and one-way rides built here (BRouter, the chosen bike and surface), OpenStreetMap MTB / bicycle routes (the
+// Israel Hiking Map base), my saved routes and the Rochvim Kavuh catalog (start point, length, climb — its line and GPX
+// stay on the site). Each is scored against the answers; the list shows the best 10, a few of each kind.
+const GEN_KM = [10, 15, 20, 30, 40, 60, 80, 100], GEN_H = [1, 1.5, 2, 3, 4];
+const Gen = { q: null, ans: {}, step: 0, seq: 0, items: [], st: {}, me: null, turn: 0, shown: [] };
+const genR = q => Math.max(8000, Math.min(40000, q.km * 600));   // how far away a ready route may start
+const GEN_WIND = ['на север', 'на северо-восток', 'на восток', 'на юго-восток', 'на юг', 'на юго-запад', 'на запад', 'на северо-запад'];
+const genDirWord = th => GEN_WIND[Math.round((((th % 360) + 360) % 360) / 45) % 8];
+const genUp = s => s.charAt(0).toUpperCase() + s.slice(1);
+function genSteps() { return ['type', 'km', 'dir', ...(BIKES[RO.bike] && BIKES[RO.bike].paved ? [] : ['terrain']), 'climb']; }
+function genSpd() { const b = BIKES[RO.bike] || BIKES.xc; return RO.mode === 'foot' ? 1.3 : b.spd[1] * 0.9; }
+function genOpen(pre, noSkip) {
+  Gen.ans = Object.assign({}, pre || {}); const st = genSteps();
+  Gen.skip = new Set(noSkip ? [] : Object.keys(Gen.ans));   // answered by voice: not asked again
+  Gen.step = noSkip ? 0 : st.findIndex(k => !(k in Gen.ans));
+  if (Gen.step < 0) return genRun(Gen.ans);
+  $('#ask-gen').hidden = false; genStep();
+}
+function genStep() {
+  const st = genSteps(), k = st[Gen.step], a = Gen.ans;
+  $('#gq-n').textContent = `${tr('Вопрос')} ${Gen.step + 1} ${tr('из')} ${st.length}`;
+  $('#gq-back').hidden = Gen.step === 0;
+  const opt = (v, t, s) => `<button class="btn opt${a[k] !== undefined && String(a[k]) === String(v) ? ' pri' : ''}" data-v="${v}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</button>`;
+  let t = '', h = '';
+  if (k === 'type') { t = 'Какой маршрут?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте') + opt('any', 'Неважно', 'Покажи и то, и другое'); }
+  else if (k === 'km') {
+    t = 'Какой длины?';
+    const hh = x => String(x).replace('.', LANG === 'ru' ? ',' : '.');
+    h = `<div class="chips gq-chips">${GEN_KM.map(x => `<button class="chip${+a.km === x ? ' on' : ''}" data-km="${x}">${x} км</button>`).join('')}</div>`
+      + `<p class="note" style="margin:10px 0 4px">${tr('Или по времени в седле')}</p><div class="chips gq-chips">${GEN_H.map(x => `<button class="chip" data-h="${x}">~${hh(x)} ч</button>`).join('')}</div>`
+      + `<div class="row" style="margin-top:10px"><input type="number" id="gq-kmin" min="3" max="200" step="1" inputmode="numeric" placeholder="${tr('Своя длина, км')}" style="flex:1;min-width:0"><button class="btn" id="gq-kmok">OK</button></div>`;
+  }
+  else if (k === 'dir') { t = 'В какую сторону?'; h = GEN_DIRS.map(([d, n, ar]) => opt(d, ar + ' ' + n)).join('') + opt('', 'В любую сторону', 'Варианты в разные стороны'); }
+  else if (k === 'terrain') { t = 'Какое покрытие?'; h = opt('road', 'По дорогам', 'Асфальт и велодорожки') + opt('mixed', 'Смешанный', 'Грунтовки и немного троп') + opt('off', 'Бездорожье', 'Тропы и синглы'); }
+  else if (k === 'climb') { t = 'Сколько подъёмов?'; h = opt('flat', 'Ровно', 'Почти без подъёмов') + opt('mod', 'Умеренно', 'Холмы без долгих подъёмов') + opt('hill', 'В горы', 'Побольше набора высоты') + opt('any', 'Неважно'); }
+  $('#gq-t').textContent = t; $('#gq-body').innerHTML = h;
+  const next = v => { Gen.ans[k] = v; let j = Gen.step + 1; while (j < st.length && Gen.skip && Gen.skip.has(st[j])) j++;
+    if (j >= st.length) { $('#ask-gen').hidden = true; genRun(Gen.ans); } else { Gen.step = j; genStep(); } };
+  $$('#gq-body [data-v]').forEach(b => b.onclick = () => next(k === 'dir' ? (b.dataset.v === '' ? null : +b.dataset.v) : b.dataset.v));
+  $$('#gq-body [data-km]').forEach(b => b.onclick = () => next(+b.dataset.km));
+  $$('#gq-body [data-h]').forEach(b => b.onclick = () => { const km = Math.max(3, Math.round(+b.dataset.h * 3600 * genSpd() / 1000)); toast(`${tr('Примерно')} ${km} км`, 2500); next(km); });
+  const ok = $('#gq-kmok'); if (ok) ok.onclick = () => { const v = Math.round(+$('#gq-kmin').value); if (!(v >= 3 && v <= 200)) { toast(tr('Длина от 3 до 200 км')); return; } next(v); };
+}
+const GEN_DIRS = [[0, 'Север', '↑'], [90, 'Восток', '→'], [180, 'Юг', '↓'], [270, 'Запад', '←']];
+function genSummary(q) {
+  const ty = { loop: 'Кольцо', one: 'В одну сторону', any: 'Кольцо или в одну сторону' }[q.type];
+  const te = { road: 'по дорогам', mixed: 'смешанный', off: 'бездорожье' }[q.terrain];
+  const cl = { flat: 'ровно', mod: 'умеренные подъёмы', hill: 'в горы', any: '' }[q.climb];
+  return [tr(ty), q.km + ' км', tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
+}
+// One candidate: its length, loop or not, start, middle (for the direction), climb and how far it is from you.
+function genItem(it, me) {
+  const c = it.line, len = it.len || cumDist(c).pop(), a = c[0], z = c[c.length - 1];
+  const hasAlt = c.filter(x => x[2] != null).length > c.length * 0.5;
+  const step = Math.max(1, Math.floor(c.length / 200)); let la = 0, lo = 0, n = 0;
+  for (let i = 0; i < c.length; i += step) { la += c[i][0]; lo += c[i][1]; n++; }
+  return { ...it, len, loop: hav(a, z) < 300 && len > 400, start: [a[0], a[1]], mid: [la / n, lo / n],
+    asc: it.asc != null ? it.asc : hasAlt ? ascentOf(c) : null, d: me ? amin((it.parts || [c]).map(l => lineDist(me, l))) : 0 };
+}
+// Lower is better; null — does not fit at all.
+function genScore(q, it, me) {
+  const L = q.km * 1000, len = it.len; if (!(len > 0)) return null;
+  const r = len / L; if (it.kind !== 'gen' && (r < 0.6 || r > 1.6)) return null;
+  let s = Math.abs(Math.log(r)) * 120;
+  if (q.type === 'loop' && !it.loop) { if (it.kind === 'gen') return null; s += 35; }
+  if (q.type === 'one' && it.loop) s += 15;
+  if (q.dir != null && it.kind !== 'gen') {
+    const c = it.mid || it.start, dc = hav(me, c);
+    if (dc > 1500) { const diff = Math.abs(norm180(bearing(me, c) - q.dir)); if (diff > 75) return null; s += diff / 2.5; }
+  }
+  if (it.d != null) s += it.d / 1000 * 4;   // getting to its start
+  const rate = it.asc != null ? it.asc / (len / 1000) : null;   // metres of climb per km
+  if (q.climb && q.climb !== 'any') {
+    if (rate == null) s += 8;
+    else { const w = { flat: [0, 7], mod: [6, 18], hill: [15, 999] }[q.climb]; if (rate < w[0]) s += (w[0] - rate) * 3; else if (rate > w[1]) s += (rate - w[1]) * 3; }
+  }
+  if (it.kind === 'rk' && q.terrain === 'road') return null;
+  if (it.kind === 'mtb' && q.terrain === 'road') s += 40;
+  if (it.kind === 'bicycle' && q.terrain === 'off') s += 15;
+  return s;
+}
+function genPick(q, me) {
+  const savedOsm = new Set(Gen.items.filter(x => x.kind === 'mine').map(x => (String(x.src || '').match(/(relation\/\d+)/) || [])[1]).filter(Boolean));
+  const sc = Gen.items.filter(x => !(x.osm && savedOsm.has(x.osm))).map(x => ({ x, s: genScore(q, x, me) })).filter(y => y.s != null).sort((a, b) => a.s - b.s);
+  const cap = { gen: 5, rk: 4, mine: 4, osm: 4 }, used = {}, out = [];
+  for (const { x } of sc) {
+    const k = x.kind === 'mtb' || x.kind === 'bicycle' ? 'osm' : x.kind;
+    if ((used[k] || 0) >= cap[k]) continue; used[k] = (used[k] || 0) + 1; out.push(x); if (out.length >= 10) break;
+  }
+  return out;
+}
+async function genRun(a) {
+  const q = { type: a.type || 'any', km: Math.max(3, Math.min(200, Math.round(+a.km || 20))), dir: a.dir == null || a.dir === '' ? null : +a.dir,
+    terrain: a.terrain || effTerrain(), climb: a.climb || 'any' };
+  if (BIKES[RO.bike] && BIKES[RO.bike].paved) q.terrain = 'road';
+  const me = planStart(); if (!me) { gpsWait('Жду GPS…', 3000); return; }
+  Gen.q = q; Gen.me = me; Gen.turn = 0; Gen.items = []; lsSet('genQ', q);
+  const my = ++Gen.seq;
+  showTab('routes'); routeSeg('plan'); $('#gen-res').hidden = false; $('#gen-sum').textContent = genSummary(q);
+  Gen.st = { built: 'run', osm: 'run', mine: 'run', rk: q.terrain === 'road' ? 'skip' : 'run' };
+  genRenderList(); setTimeout(() => { try { $('#gen-box').scrollIntoView({ block: 'start' }); } catch {} }, 60);
+  const jobs = [genJob(my, 'mine', genMine(q, me)), genJob(my, 'osm', genOsm(q, me)), genJob(my, 'built', genBuilt(q, me, my))];
+  if (q.terrain !== 'road') jobs.push(genJob(my, 'rk', genRk(q, me)));
+  await Promise.all(jobs);
+}
+function genAdd(my, src, arr) { if (my !== Gen.seq) return; Gen.items = Gen.items.filter(x => x.gsrc !== src).concat((arr || []).map(x => ({ ...x, gsrc: src }))); }
+function genJob(my, src, p) {
+  return p.then(arr => { genAdd(my, src, arr); if (my === Gen.seq) Gen.st[src] = 'ok'; },
+    e => { if (my === Gen.seq) Gen.st[src] = 'err:' + ((e && e.message) || e); }).finally(() => { if (my === Gen.seq) genRenderList(); });
+}
+async function genMine(q, me) {
+  const R = genR(q);
+  return (await DB.all('routes')).filter(r => r.coords && r.coords.length > 1)
+    .map(r => genItem({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '' }, me)).filter(x => x.d <= R);
+}
+async function genOsm(q, me) {
+  const R = genR(q), rt = q.terrain === 'road' ? 'bicycle' : 'mtb|bicycle';
+  const j = await overpass(`[out:json][timeout:40];relation["type"="route"]["route"~"^(${rt})$"](around:${R},${me[0].toFixed(5)},${me[1].toFixed(5)});out tags bb;`);
+  const top = (j.elements || []).map(e => ({ e, d: boxDist(me, e.bounds) })).sort((a, b) => a.d - b.d).slice(0, 25);
+  if (!top.length) return [];
+  const g = await overpass(`[out:json][timeout:60];relation(id:${top.map(x => x.e.id).join(',')});out geom;`);
+  return itemsFromOverpass(g).filter(it => it.line && it.line.length > 1)
+    .map(it => genItem({ ...it, name: tName(it.tags) || (it.kind === 'mtb' ? tr('MTB без названия') : tr('Веломаршрут без названия')) }, me)).filter(x => x.d <= R);
+}
+// Built here: loops through three points on a circle (resized until the length is within ~12 %, as «Кольцо от меня»)
+// and one-way rides towards a point in the chosen direction; three at a time.
+const genAt = (c, b, d) => [c[0] + Math.cos(b * D2R) * d / 110540, c[1] + Math.sin(b * D2R) * d / (111320 * Math.cos(c[0] * D2R))];
+async function genLoopAt(me, th, L, o) {
+  let r = L / (2 * Math.PI) * 0.8, best = null;
+  for (let k = 0; k < 3; k++) {
+    const C = genAt(me, th, r), pts = [me, genAt(C, th - 90, r), genAt(C, th, r), genAt(C, th + 90, r), me];
+    const res = await routeVia(pts, o, { quiet: true, timeout: 20000 }), len = cumDist(res.coords).pop();
+    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len };
+    if (Math.abs(len - L) / L <= 0.12) break;
+    r *= Math.max(0.5, Math.min(1.8, L / len));
+  }
+  return best;
+}
+async function genOneAt(me, th, L, o) {
+  let d = L * 0.72, best = null;
+  for (let k = 0; k < 2; k++) {
+    const res = await routeVia([me, genAt(me, th, d)], o, { quiet: true, timeout: 20000 }), len = cumDist(res.coords).pop();
+    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len };
+    if (Math.abs(len - L) / L <= 0.15) break;
+    d *= Math.max(0.5, Math.min(1.8, L / len));
+  }
+  return best;
+}
+async function genBuilt(q, me, my) {
+  const o = { ...curOpts(), terrain: q.terrain }, L = q.km * 1000, t = Gen.turn || 0;
+  const sh = t ? (t % 2 ? 1 : -1) * 20 * Math.ceil(t / 2) : 0;   // «Ещё варианты»: turned a little each time
+  const base = q.dir != null ? q.dir + sh : (t * 50 + 20) % 360, V = [];
+  if (q.type !== 'one') (q.dir != null ? [0, -40, 40] : [0, 120, 240]).forEach(x => V.push({ loop: true, th: base + x }));
+  if (q.type !== 'loop') (q.dir != null ? [-15, 15] : q.type === 'one' ? [60, 180, 300] : [60, 180]).forEach(x => V.push({ loop: false, th: base + x }));
+  const out = []; let err = null, i = 0;
+  const worker = async () => {
+    while (i < V.length) {
+      const v = V[i++]; if (my !== Gen.seq) return;
+      try {
+        const r = v.loop ? await genLoopAt(me, v.th, L, o) : await genOneAt(me, v.th, L, o);
+        if (!r || my !== Gen.seq) continue;
+        const name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
+        out.push(genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me));
+        genAdd(my, 'built', out); genRenderList();
+      } catch (e) { err = e; }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (!out.length && err) throw err;
+  return out;
+}
+async function genMore() {
+  if (!Gen.q || !Gen.me) return;
+  Gen.turn++; const my = Gen.seq; Gen.st.built = 'run'; genRenderList();
+  await genJob(my, 'built', genBuilt(Gen.q, Gen.me, my));
+}
+const genSrcTxt = it => it.kind === 'gen' ? tr('Построен') + (it.loop ? ' · ' + tr('кольцо') : '') : it.kind === 'mine' ? tr('Мой')
+  : it.kind === 'mtb' ? 'MTB · OSM' : it.kind === 'bicycle' ? tr('Вело') + ' · OSM' : 'Rochvim Kavuh' + (it.diff ? ' · ' + it.diff : '');
+function genRenderList() {
+  const q = Gen.q, me = Gen.me; if (!q || !me) return;
+  const L0 = genPick(q, me), km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м'; Gen.shown = L0;
+  const run = Object.values(Gen.st).includes('run');
+  const parts = [], cnt = k => Gen.items.filter(x => x.gsrc === k).length;
+  const one = (k, label) => { const s = Gen.st[k]; if (s === 'skip') return; parts.push(label + ': ' + (s === 'run' ? '…' : s === 'ok' ? cnt(k) : tr('ошибка') + ' (' + s.slice(4) + ')')); };
+  one('built', tr('Построено')); one('osm', 'OpenStreetMap'); one('mine', tr('Мои')); if (!RK.err) one('rk', 'Rochvim Kavuh');
+  if (Gen.st.rk !== 'skip') { const s = rkStats(); if (RK.err) parts.push('Rochvim Kavuh — ' + RK.err); else if (s.total && s.done < s.total) parts.push(`${tr('каталог Rochvim Kavuh загружается')}: ${s.done} ${tr('из')} ${s.total}`); }
+  $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
+  $('#gen-more').disabled = Gen.st.built === 'run';
+  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
+    || `<div class="empty">${run ? tr('Ищу…') : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
+  const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
+  $$('#gen-list [data-gg]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.gg]); });
+  $$('#gen-list [data-gm]').forEach(b => b.onclick = e => { e.stopPropagation(); pv(L0[+b.dataset.gm]); });
+  $$('#gen-list [data-gv]').forEach(el => el.onclick = () => pv(L0[+el.dataset.gv]));
+}
+function genBack() { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#gen-box').scrollIntoView({ block: 'start' }); } catch {} }, 60); }
+// Voice: «кольцо 30 км на север по грунту», «маршрут на 2 часа на восток», «מסלול מעגלי 20 ק"מ צפונה».
+function genParse(t) {
+  const loopW = /кольц|кругов|круг(?:ом|у)?(?:\s|$)|loop|round ?trip|circular|מעגל|סיבוב/, oneW = /в одну сторону|в один конец|one ?way|לכיוון אחד|חד.?כיווני/;
+  const genW = /генератор|подбери|предложи|сгенерируй|generate|suggest|הצע|תציע|תמליץ/, routeW = /маршрут|route|ride|מסלול|רכיבה|прокатиться|покататься/;
+  const km = t.match(/(\d+(?:[.,]\d+)?)\s*(?:км|km|кило|ק["״]?מ|קילומטר|kilomet)/);
+  const hr = t.match(/(\d+(?:[.,]\d+)?)\s*(?:час|ч(?:\s|$)|hour|hr|שעה|שעות)/) || (/(?:на|for|ל)\s*(?:один\s*)?(?:час|an hour|one hour|hour|שעה)(?:\s|$)/.test(t) ? [0, '1'] : null);
+  const w = '(?:^|[\\s-])';
+  const dir = new RegExp(w + '(?:север|north)|צפונ').test(t) ? 0 : new RegExp(w + '(?:восток|east)|מזרח').test(t) ? 90 : new RegExp(w + '(?:юг|south)|דרומ').test(t) ? 180 : new RegExp(w + '(?:запад|west)|מערב').test(t) ? 270 : null;
+  if (!(genW.test(t) || loopW.test(t) || (oneW.test(t) && (km || hr)) || (routeW.test(t) && (km || hr || dir != null)))) return null;
+  const q = {};
+  if (loopW.test(t)) q.type = 'loop'; else if (oneW.test(t)) q.type = 'one';
+  if (km) q.km = Math.round(+km[1].replace(',', '.')); else if (hr) q.km = Math.max(3, Math.round(+String(hr[1]).replace(',', '.') * 3600 * genSpd() / 1000));
+  if (dir != null) q.dir = dir;
+  if (/асфальт|по дорог|шоссе|road|asphalt|paved|כביש|אספלט/.test(t)) q.terrain = 'road';
+  else if (/грунт|бездорож|троп|сингл|off.?road|trail|dirt|שטח|סינגל|שבילים/.test(t)) q.terrain = 'off';
+  else if (/смешан|mixed|מעורב/.test(t)) q.terrain = 'mixed';
+  if (/ровн|плоск|без подъем|flat|מישור|שטוח|בלי עליות/.test(t)) q.climb = 'flat';
+  else if (/гор(?:ы|ам|ах|ный|ная)|с подъем|подъемами|холм|hill|climb|mountain|עליות|הרים|טיפוס/.test(t)) q.climb = 'hill';
+  else if (/умерен|moderate|מתון|בינוני/.test(t)) q.climb = 'mod';
+  return q;
+}
+// From voice: the length said → build at once (the rest: as is / any); no length → the questions, the said ones skipped.
+function genVoice(q) {
+  if (q.km) return genRun({ type: 'any', climb: 'any', dir: null, ...q });
+  genOpen(q);
+}
+
+/* ---- Rochvim Kavuh catalog (rochvim-kavuh.com): its own route pages, read gently, kept on the phone ---- */
+// The sitemap lists the route pages; each page has the start point, length, climb, loop / one way and difficulty.
+// Its robots.txt closes /api/, /geo/, /geometry/ — the line itself is not taken; GPX is on the site (free Google sign-in
+// after 3 downloads). The pages are read one at a time with a pause, only while the generator is used, and kept: a page
+// read once is never read again. The site does not allow reading from the browser (CORS): own proxy or public proxies.
+const RK = { base: 'https://rochvim-kavuh.com', busy: false, cat: null, err: '', gap: 1200, direct: null };
+async function rkLoad() {
+  if (!RK.cat) { try { RK.cat = (await DB.get('kv', 'rkCat')) || null; } catch {} if (!RK.cat) RK.cat = { id: 'rkCat', urls: [], mapAt: 0, r: {} }; }
+  return RK.cat;
+}
+const rkSave = () => DB.put('kv', RK.cat).catch(() => {});
+function rkStats() { const c = RK.cat; if (!c) return { total: 0, done: 0 }; return { total: c.urls.length, done: c.urls.filter(u => c.r[u]).length }; }
+async function rkText(url) {
+  const once = async (u, own) => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const r = await fetch(u, { signal: ctl.signal }), txt = await r.text();
+      if (!r.ok) throw new Error(own && r.status === 403 && /host_not_allowed/.test(txt) ? tr('обновите код своего прокси (cloudflare-worker.js из репозитория, версия 4)') : 'HTTP ' + r.status);
+      return txt;
+    } finally { clearTimeout(t); }
+  };
+  if (RK.direct !== false) { try { const x = await once(url); RK.direct = true; return x; } catch (e) { if (RK.direct === true) throw e; RK.direct = false; } }
+  const chain = proxyChain();
+  if (!chain.length) throw new Error(tr('сайт не даёт читать страницы из браузера — нужен свой прокси (Настройки → Для продвинутых) или «Через прокси»'));
+  let last; for (const [k, p] of chain.entries()) { try { return await once(p(url), k === 0 && !!workerUrl()); } catch (e) { last = e; } }
+  throw last;
+}
+function rkParse(html, u) {
+  let doc; try { doc = new DOMParser().parseFromString(html, 'text/html'); } catch { return { x: 1 }; }
+  const txt = ((doc.body && doc.body.textContent) || '').replace(/\s+/g, ' '), title = (doc.title || '').trim();
+  const m = txt.match(/נקודת התחלה\s*:?\s*(\d{2}\.\d+)\s*,\s*(\d{2}\.\d+)/) || html.match(/destination=(\d{2}\.\d+)(?:,|%2C)\s*(\d{2}\.\d+)/);
+  if (!m) return { x: 1 };   // not a route page (a list of routes, a region page)
+  const s = [+m[1], +m[2]]; if (!(s[0] > 29 && s[0] < 33.6 && s[1] > 34 && s[1] < 36)) return { x: 1 };
+  const h1 = doc.querySelector('h1'), n = ((h1 && h1.textContent) || title.split(/\s+[—–-]\s+/)[0] || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const km = +((title.match(/(\d+(?:\.\d+)?)\s*ק["״׳']{1,2}מ/) || txt.match(/(\d+(?:\.\d+)?)\s*ק["״׳']{1,2}מ/) || [])[1]) || 0;
+  const c = (txt.match(/(\d[\d,]*)\s*מ['׳]\s*טיפוס/) || [])[1];
+  const df = ((title.match(/\(([^)]{2,24})\)/) || [])[1] || '').trim();
+  const t = /נקודה לנקודה|אינו חוזר לנקודת ההתחלה/.test(txt) ? 'one' : /הלוך ושוב/.test(txt) ? 'outback' : /מעגלי|לולאה|חוזר לנקודת ההתחלה/.test(txt) ? 'loop' : '';
+  return { u, n, km, c: c != null ? +c.replace(/,/g, '') : null, t, df, s };
+}
+async function rkSync(onProg) {
+  if (RK.busy) return; RK.busy = true; RK.err = '';
+  try {
+    const cat = await rkLoad();
+    if (!cat.urls.length || Date.now() - cat.mapAt > 7 * 864e5) {
+      const xml = await rkText(RK.base + '/sitemap.xml');
+      const urls = [...new Set([...xml.matchAll(/<loc>\s*(https:\/\/rochvim-kavuh\.com\/tracks\/[^<\s]+?\.html)\s*<\/loc>/g)].map(x => x[1]))];
+      if (urls.length) { cat.urls = urls; cat.mapAt = Date.now(); await rkSave(); onProg && onProg(); }
+    }
+    let n = 0, fails = 0;
+    for (const u of cat.urls) {
+      if (cat.r[u]) continue;
+      try { cat.r[u] = rkParse(await rkText(u), u); fails = 0; } catch (e) { if (++fails >= 4) throw e; continue; }
+      if (++n % 10 === 0) { await rkSave(); onProg && onProg(); }
+      await new Promise(r => setTimeout(r, RK.gap));   // gently: one page at a time
+    }
+    await rkSave(); onProg && onProg();
+  } catch (e) { RK.err = (e && e.message) || String(e); onProg && onProg(); }
+  finally { RK.busy = false; }
+}
+function rkItems(q, me) {
+  const R = genR(q), c = RK.cat; if (!c) return [];
+  return Object.values(c.r).filter(x => x && x.s && x.km > 0).map(x => ({ kind: 'rk', name: x.n || 'Rochvim Kavuh', url: x.u, len: x.km * 1000, asc: x.c, diff: x.df, rtype: x.t,
+    loop: x.t === 'loop' || x.t === 'outback', start: x.s, mid: x.s, d: hav(me, x.s) })).filter(x => x.d <= R);
+}
+async function genRk(q, me) {
+  await rkLoad();
+  const my = Gen.seq;
+  // While the catalog fills, the list is refreshed with what has been read so far.
+  rkSync(() => { if (my !== Gen.seq || !Gen.q) return; genAdd(my, 'rk', rkItems(Gen.q, Gen.me)); if (Gen.st.rk !== 'run') Gen.st.rk = 'ok'; genRenderList(); });
+  return rkItems(q, me);
+}
+// A Rochvim Kavuh route: only its start is known here — the card shows it with the numbers, the site has the line and GPX.
+function rkPreview(it) {
+  nearPvClose(); NPV.it = it; NPV.back = genBack;
+  const g = L.featureGroup([L.marker(it.start, { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div class="rte-st" aria-label="Старт"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5Z" fill="#fff"/></svg></div>' }), interactive: false })]);
+  NPV.layer = g.addTo(map);
+  const km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м', v = (BIKES[RO.bike] || BIKES.xc).spd[2];
+  $('#nr-pv-t').textContent = it.name; $('#nr-pv-s').textContent = 'Rochvim Kavuh' + (it.diff ? ' · ' + it.diff : '');
+  $('#nr-pv-km').textContent = fmtKm(it.len); $('#nr-pv-time').textContent = '~' + fmtHM(it.len / v + (it.asc || 0) / (500 / 3600));
+  $('#nr-pv-asc').textContent = it.asc != null ? Math.round(it.asc) : '—'; $('#nr-pv-ascw').hidden = it.asc == null;
+  const shape = { loop: tr('Кольцо'), outback: tr('Туда и обратно'), one: tr('Из точки в точку') }[it.rtype] || '';
+  $('#nr-pv-n').textContent = [shape, `${tr('до старта')} ${km(it.d)}`].filter(Boolean).join(' · ');
+  $('#nr-pv-d').textContent = tr('Линия и GPX — на сайте (после 3 скачиваний — бесплатный вход через Google). Скачанный файл добавьте: Маршруты → Файл GPX.'); $('#nr-pv-d').hidden = false;
+  $('#nr-pv-site').hidden = false; $('#nr-pv-go').textContent = 'К старту';
+  showTab('rec'); document.body.classList.add('pv-on'); $('#nr-pv').hidden = false; setFollow(false);
+  try { $('#nr-pv').style.bottom = Math.max(12, innerHeight - $('.tabs').getBoundingClientRect().top + 10) + 'px'; } catch {}
+  requestAnimationFrame(() => { try { map.setView(it.start, 14); } catch {} });
+}
+async function genToStart(it) {
+  const me = planStart(); if (!me) { gpsWait('Жду GPS…', 3000); return; }
+  nearPvClose(); showTab('rec');
+  if (hav(me, it.start) < 60) { toast(tr('Вы уже у старта')); return; }
+  toast(tr('Строю путь до старта…'));
+  try {
+    const o = curOpts(), r = await routeVia([me, it.start], o, { quiet: true });
+    try { clearCandidate(); } catch {}
+    Nav.set({ name: tr('До старта') + ': ' + it.name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true }); setFollow(true);
+  } catch (e) { toast(tr('Не удалось построить путь до старта') + ': ' + e.message, 5000); }
+}
+function rkOpenSite(it) { const a = document.createElement('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+$('#gen-open').onclick = () => genOpen({}, false);
+$('#gen-edit').onclick = () => genOpen(Gen.q ? { ...Gen.q } : {}, true);
+$('#gen-more').onclick = () => genMore();
+$('#gq-back').onclick = () => { if (Gen.step > 0) { Gen.step--; genStep(); } };
+$('#gq-x').onclick = () => { $('#ask-gen').hidden = true; };
+$('#nr-pv-site').onclick = () => { if (NPV.it && NPV.it.url) rkOpenSite(NPV.it); };
 
 /* ================= import from links ================= */
 // Own Cloudflare Worker first (Settings → Pro), public proxies as the fallback.
@@ -10158,7 +10510,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '156';
+const APP_BUILD = '157';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
 const APP_DATE = '2026-11-21', APP_NEWS = "режим «Автомобиль»: полосы на перекрёстках, как в Google Maps и Waze (нужные подсвечены, подсказка голосом), ограничение скорости по направлениям";
@@ -10581,6 +10933,7 @@ const Voice = (() => {
     // Questions on the way (not «поехали …», which is a destination): the climb before «how far», water before both.
     if (RQ.addstop.test(t)) return { kind: 'ask', what: 'addstop' };
     if (!RX.lead.test(t)) for (const w of ['climb', 'water', 'sunset', 'ahead', 'finish']) if (RQ[w].test(t)) return { kind: 'ask', what: w };
+    { const g = genParse(t); if (g) return { kind: 'gen', q: g }; }   // v157: «кольцо 30 км на север» → the route generator
     let q = t.replace(RX.lead, '').replace(RX.prep, '').replace(RX.filler, '').trim();
     if (RX.home.test(q) || RX.home.test(t)) return { kind: 'home' };
     const c = coords(q) || coords(t); if (c) return { kind: 'point', ll: c };
@@ -10622,6 +10975,7 @@ const Voice = (() => {
     }
     if (!cmd) { status(T3('Не понял команду. Например: «поехали домой»', "Didn't get that. For example: «go home»", 'לא הבנתי. למשל: «סע הביתה»'), 'err'); return; }
     if (cmd.kind === 'ask') { busy = true; try { await ask(cmd.what); } catch (e) { fail(e); } finally { busy = false; } return; }
+    if (cmd.kind === 'gen') { speak(T3('Подбираю маршруты', 'Finding routes', 'מחפש מסלולים')); close(); genVoice(cmd.q); return; }
     const my = ++gen; busy = true; el('vc-alts').innerHTML = ''; routed = false;
     try {
       if (cmd.kind === 'sethome') {
