@@ -154,6 +154,7 @@ const tr = (() => {
   Object.assign(D, {"Мост": ["Bridge", "גשר"], "Тоннель": ["Tunnel", "מנהרה"], "Ж/д переезд": ["Level crossing", "מפגש מסילת רכבת"], "Лестница — велосипед в руки": ["Steps — carry the bike", "מדרגות — להרים את האופניים"], "Шлагбаум или ворота": ["Barrier or gate", "מחסום או שער"], "Столбики на дороге": ["Bollards on the way", "עמודונים בדרך"], "Брод — переезд через воду": ["Ford — water crossing", "מעבר מים"], "Светофор": ["Traffic lights", "רמזור"], "Знак «Стоп»": ["Stop sign", "תמרור עצור"], "Уступите дорогу": ["Give way", "תן זכות קדימה"], "Лежачий полицейский": ["Speed bump", "פס האטה"], "Крутой спуск": ["Steep descent", "ירידה תלולה"], "Серпантин": ["Switchbacks", "סרפנטינות"], "сейчас": ["now", "עכשיו"], "через": ["in", "בעוד"], "«Впереди…»: мост, ж/д переезд, лестница, шлагбаум, брод, светофор — карточка и голос": ["«Ahead…»: bridge, level crossing, steps, barrier, ford, lights — a card and voice", "«לפנינו…»: גשר, מפגש רכבת, מדרגות, מחסום, מעבר מים, רמזור — כרטיס וקול"], "мост": ["bridge", "גשר"], "тоннель": ["tunnel", "מנהרה"], "железнодорожный переезд": ["level crossing", "מפגש מסילת רכבת"], "лестница": ["steps", "מדרגות"], "шлагбаум": ["barrier", "מחסום"], "столбики": ["bollards", "עמודונים"], "брод": ["water crossing", "מעבר מים"], "Впереди": ["Ahead", "לפנינו"]});
   Object.assign(D, {"Перестроить маршрут?": ["Rebuild the route?", "לבנות את המסלול מחדש?"], "Перестроить маршрут": ["Rebuild the route", "לבנות את המסלול מחדש"], "🔄 Перестроить": ["🔄 Rebuild", "🔄 לבנות מחדש"], "От вас до финиша — дорогами для выбранного транспорта": ["From you to the finish — on ways for the chosen transport", "ממך לסיום — בדרכים לכלי התחבורה שנבחר"], "Оставить этот маршрут": ["Keep this route", "להשאיר את המסלול הזה"], "Навигация продолжится как есть": ["Navigation goes on as it is", "הניווט ימשיך כמו שהוא"], "Сейчас маршрут построен": ["The route is now built", "המסלול בנוי כעת"], "построен не для этого транспорта": ["is not built for this transport", "לא נבנה לכלי התחבורה הזה"], "Новый пройдёт от вас до финиша через ключевые точки оставшейся части. Сохранённый маршрут не изменится.": ["The new one goes from you to the finish through the key points of the part ahead. The saved route stays as it is.", "החדש יעבור ממך לסיום דרך נקודות המפתח של החלק שנותר. המסלול השמור לא ישתנה."], "Пересчитываю маршрут": ["Recalculating the route", "מחשב את המסלול מחדש"], "Перестраиваю маршрут": ["Rebuilding the route", "בונה את המסלול מחדש"], "Маршрут перестроен": ["Route rebuilt", "המסלול נבנה מחדש"], "на машине": ["by car", "ברכב"]});
   Object.assign(D, {"Старт: адрес или координаты": ["Start: address or coordinates", "התחלה: כתובת או קואורדינטות"], "Финиш: адрес или координаты": ["Finish: address or coordinates", "סיום: כתובת או קואורדינטות"], "Голосовая команда": ["Voice command", "פקודה קולית"], "Говорить": ["Speak", "לדבר"]});
+  Object.assign(D, {"🏠 Старт и финиш — где я сейчас": ["🏠 Start and finish where I am now", "🏠 התחלה וסיום איפה שאני עכשיו"], "От вас до начала, весь маршрут и обратно сюда": ["From you to the start, the whole route and back here", "ממך להתחלה, כל המסלול וחזרה לכאן"], "Строю путь до старта и обратно…": ["Building the way to the start and back…", "בונה דרך להתחלה וחזרה…"], "Путь до старта и обратно построен": ["The way to the start and back is ready", "הדרך להתחלה וחזרה מוכנה"], "весь маршрут, обратно": ["the whole route, back", "כל המסלול, חזרה"], "Не удалось построить путь": ["Could not build the way", "לא ניתן לבנות את הדרך"]});
   Object.assign(D, {"Не было GPS": ["No GPS for", "לא היה GPS"], "добавлено по маршруту": ["added along the route", "נוסף לאורך המסלול"], "добавлено по прямой (оценка)": ["added in a straight line (estimate)", "נוסף בקו אווירי (הערכה)"], "Без GPS (оценка)": ["Without GPS (estimate)", "בלי GPS (הערכה)"], "Резервная копия не восстановлена — на телефоне ничего не изменилось": ["The backup was not restored — nothing on the phone has changed", "הגיבוי לא שוחזר — שום דבר בטלפון לא השתנה"], "в копии нет поездок, маршрутов и настроек": ["the backup has no rides, routes or settings", "אין בגיבוי רכיבות, מסלולים או הגדרות"], "не хватает места в телефоне": ["not enough space on the phone", "אין מספיק מקום בטלפון"]});
   const k = LANG === 'he' ? 1 : 0, CY = 'А-Яа-яЁё', CYR = /[А-Яа-яЁё]/;
   const map = new Map(), low = new Map();
@@ -1797,6 +1798,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <h2>Вы не на маршруте</h2>
   <p id="aj-info"></p>
   <button class="btn pri opt" id="aj-start"><b id="aj-start-t">Проложить путь до старта</b><span>Доехать до начала, затем весь маршрут</span></button>
+  <button class="btn opt" id="aj-here"><b>🏠 Старт и финиш — где я сейчас</b><span>От вас до начала, весь маршрут и обратно сюда</span></button>
   <button class="btn opt" id="aj-near"><b id="aj-near-t">Проложить путь до маршрута</b><span id="aj-near-s">К ближайшей точке, дальше по маршруту</span></button>
   <button class="btn opt" id="aj-rev" hidden><b>⇆ Ехать в обратную сторону</b><span id="aj-rev-s">Финиш ближе — маршрут от финиша к старту</span></button>
   <button class="btn opt" id="aj-gm" hidden><b id="aj-gm-t">До старта в Google Maps</b><span>Навигация Велокомпа останется включённой и подхватит маршрут на месте</span></button>
@@ -4369,7 +4371,7 @@ async function brouterRoute(points, bk, terrain, x = {}) {
   for (const prof of cands) {
     try {
       const nogos = x.avoid && x.avoid.length ? '&nogos=' + x.avoid.map(a => `${a[1].toFixed(6)},${a[0].toFixed(6)},${Math.round(a[2])}`).join('|') : '';
-      const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, 45000);
+      const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, x.timeout || 45000);
       const f = j.features[0], pr = f.properties || {};
       if (prof !== cands[0] && !x.quiet && !x.single) toast(`Профиль «${cands[0]}» недоступен — построено по «${prof}»`, 4000);
       return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null,
@@ -4393,7 +4395,7 @@ async function brouterMode(points, mode, x = {}) {
   for (const prof of profs) {
     try {
       const nogos = x.avoid && x.avoid.length ? '&nogos=' + x.avoid.map(a => `${a[1].toFixed(6)},${a[0].toFixed(6)},${Math.round(a[2])}`).join('|') : '';
-      const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, 45000);
+      const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, x.timeout || 45000);
       const f = j.features[0], pr = f.properties || {};
       return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null, dur: +pr['total-time'] || null,
         ascent: pr['filtered ascend'] != null ? +pr['filtered ascend'] : null, mix: mode === 'foot' ? brMix(pr) : null, engine: `BRouter · ${prof} · ${MODES[mode].n.toLowerCase()}` };
@@ -4998,6 +5000,24 @@ $('#t-mode').onclick = () => { $('#ask-mode').hidden = false; $$('#md-bikes [dat
 /* ================= navigation ================= */
 // The options a reroute uses: the route's own, unless the transport was changed since (Car mode → car roads, always), or
 // they were OSRM's (it cannot avoid points) — then the current ones.
+// v156: a reroute while riding. Its requests go to the router at once; the answer is used as soon as the first way is
+// found + a short wait (2.5 s) for the rest, so one slow or hanging request no longer holds the whole reroute (it waited
+// for every request up to 15 s before). Each request gives up after RR_REQ ms (aborted — no pile-up on the server).
+const RR_REQ = 9000, RR_CAP = 10000, RR_GRACE = 2500;
+// Pause between automatic reroutes (20 s: the way back is not offered too often — see «riding your own way») and the
+// retry after a reroute that found no way (v156: 6 s after the failure; it waited the full pause before).
+const RR_PAUSE = 20000, RR_RETRY = 6000;
+function rrRace(ps, cap = RR_CAP, grace = RR_GRACE) {
+  return new Promise(res => {
+    const out = ps.map(() => null); let left = ps.length, fin = false, t2 = null, t1 = null;
+    const finish = () => { if (fin) return; fin = true; clearTimeout(t1); clearTimeout(t2);
+      res(out.map(o => o || { status: 'rejected', reason: new Error('сервер не ответил') })); };
+    if (!left) return finish();
+    t1 = setTimeout(finish, cap);
+    ps.forEach((p, k) => Promise.resolve(p).then(v => { out[k] = { status: 'fulfilled', value: v }; if (!t2) t2 = setTimeout(finish, grace); },
+      e => { out[k] = { status: 'rejected', reason: e }; }).finally(() => { if (--left === 0) finish(); }));
+  });
+}
 function rrOpts(r) {
   const o = r && r.opts, m = curMode();
   if (!o || o.engine === 'osrm' || (o.mode || 'bike') !== m) return curOpts();
@@ -5651,6 +5671,7 @@ const Nav = {
     $('#ask-join').hidden = true; this.choosing = false;
     if (kind === 'near') this.joinNearest(this.joinAt && this.cumAt(this.joinAt) > 300 ? null : 'start');
     else if (kind === 'start') this.joinNearest('start');
+    else if (kind === 'here') this.routeHere();
     else if (kind === 'rev') { this.reverse(); return; }   // asks again how to reach the new start (the old finish)
     else if (kind === 'gm') {
       const r = this.route, toStart = this.joinAt && this.cumAt(this.joinAt) > 300, dest = toStart ? r.coords[0] : this.joinAt.pt;
@@ -5733,6 +5754,29 @@ const Nav = {
       say('Путь до начала маршрута построен'); toast(`↪ До старта ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем весь маршрут`, 4000);
     } catch (e) { toast('Не удалось построить путь до старта: ' + e.message, 5000); this.declined = true; if (GPS.fix && !this.joined) this.renderAway([GPS.fix.lat, GPS.fix.lon]); else this.render(); }
   },
+  // v156: «Старт и финиш — где я сейчас»: from here to the route's start, the whole route, and from its finish back here.
+  // The way there is the usual way to the start (ap / apTo 'start': straying on it rebuilds only that way); the way back
+  // is part of the route, so the finish (and «Вы прибыли») is where the rider is now.
+  async routeHere() {
+    const r = this.route; if (!r || !GPS.fix) { toast('Нужен сигнал GPS'); return; }
+    const me = [GPS.fix.lat, GPS.fix.lon], s = r.coords[0], e = r.coords[r.coords.length - 1];
+    this.rejoining = true; $('#nv-txt').textContent = 'Строю путь до старта и обратно…'; $('#nv-dist').textContent = '…'; toast('Строю путь до старта и обратно…');
+    try {
+      const opts = rrOpts(r);
+      const [a, b] = await Promise.all([routeVia([me, [s[0], s[1]]], opts, { quiet: true }), routeVia([[e[0], e[1]], me], opts, { quiet: true })]);
+      if (!a || !a.coords || a.coords.length < 2 || !b || !b.coords || b.coords.length < 2) throw new Error('нет пути');
+      const c1 = a.coords.slice(); if (hav(me, c1[0]) > 3) c1.unshift([me[0], me[1], null]);
+      const c2 = b.coords.slice(); if (hav(me, c2[c2.length - 1]) > 3) c2.push([me[0], me[1], null]);
+      const len1 = cumDist(c1).pop(), len2 = cumDist(c2).pop();
+      if (this.route !== r) return;
+      this.set({ name: r.name, opts: r.opts, wpts: this.wpts, noAsk: true, keepView: true, rr: true, ap: c1.length, apTo: 'start', coords: c1.concat(r.coords, c2) });
+      this.startAt = len1; this.said.startMark = 0;
+      setFollow(true); fitB(this.line.getBounds());
+      const km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d) + ' м';
+      say('Путь до старта и обратно построен'); toast(`↪ До старта ${km(len1)}, весь маршрут, обратно ${km(len2)}`, 5000);
+    } catch (err) { toast('Не удалось построить путь: ' + err.message, 5000); this.declined = true; if (GPS.fix && !this.joined) this.renderAway([GPS.fix.lat, GPS.fix.lon]); else this.render(); }
+    finally { this.rejoining = false; }
+  },
   // Still on the way to the route (built by «до старта» / «до маршрута»)? Until the rider gets there, the route itself stays untouched.
   approaching() { const r = this.route; return !!(r && r.ap > 0 && r.ap < r.coords.length && this.progress < r.cum[r.ap] - 30); },
   // Strayed on the way to the route: rebuild only the way to the same point of the route (its start or the joining point).
@@ -5743,9 +5787,11 @@ const Nav = {
     if (!auto) toast(r.apTo === 'start' ? 'Строю путь до начала маршрута…' : 'Строю путь до маршрута…');
     try {
       const opts = rrOpts(r);
-      const res = await routeVia([me, [tgt[0], tgt[1]]], opts, { quiet: true });
-      if (!res || !res.coords || res.coords.length < 2) throw new Error('нет пути');
-      const c = res.coords.slice(); if (hav(me, c[0]) > 3) c.unshift([me[0], me[1], null]);
+      const res = (await rrRace([routeVia([me, [tgt[0], tgt[1]]], opts, { quiet: true, timeout: RR_REQ })]))[0];   // v156
+      if (res.status !== 'fulfilled') throw res.reason;
+      const v = res.value;
+      if (!v || !v.coords || v.coords.length < 2) throw new Error('нет пути');
+      const c = v.coords.slice(); if (hav(me, c[0]) > 3) c.unshift([me[0], me[1], null]);
       const len = cumDist(c).pop();
       if (this.route !== r) return;
       this.set({ name: r.name, opts: r.opts, wpts: this.wpts, noAsk: true, keepView: true, rr: true, ap: c.length, apTo: r.apTo, coords: c.concat(r.coords.slice(ap)) });
@@ -5753,7 +5799,7 @@ const Nav = {
       setFollow(true); centerOn(me);
       if (r.apTo === 'start') { say('Путь до начала маршрута построен'); toast(`↪ До старта ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем весь маршрут`, 4000); }
       else { say('Путь до маршрута построен'); toast(`↪ До маршрута ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем по маршруту`, 4000); }
-    } catch (e) { if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); this.render(true, 0); }
+    } catch (e) { if (auto) this.lastReroute = Date.now() - RR_PAUSE + RR_RETRY; if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); this.render(true, 0); }
     finally { this.rejoining = false; }
   },
   onFix(f) {
@@ -5835,7 +5881,7 @@ const Nav = {
       if (!this.declined && !this.rejoining) { this.offerJoin(p); return; }
       return this.renderAway(p);
     }
-    if (off && S.reroute && !this.rejoining && Date.now() - this.lastReroute > 20000) { this.lastReroute = Date.now(); this.rejoin(true); }
+    if (off && S.reroute && !this.rejoining && Date.now() - this.lastReroute > RR_PAUSE) { this.lastReroute = Date.now(); this.rejoin(true); }
     this.render(off, loc.dist);
     (this.wpts || []).forEach((w, i) => { if (!this.wptSaid[i] && hav(p, w.ll) < 40) { this.wptSaid[i] = 1; const n = w.name || 'точка ' + (i + 1); say('Точка маршрута: ' + n); toast('📍 ' + n); } });
     // «Вы прибыли» only after most of the route was ridden — never at the start of a loop whose finish is the start.
@@ -5992,9 +6038,8 @@ const Nav = {
       const end = r.coords[r.coords.length - 1], fin = [end[0], end[1]];
       const toB = r.opts && !this.loopy && !(this.wpts || []).some((w, i) => !this.wptSaid[i]) && hav(me, fin) > 150;
       if (toB) { jobs.push({ fin: true, pts: [me, fin] }); if (jobs.some(j => j.avoid)) jobs.push({ fin: true, pts: [me, fin], avoid: jobs.find(j => j.avoid).avoid }); }
-      // While riding nobody waits 30 s: whatever has answered in 15 s is used.
-      const lim15 = p => Promise.race([p, new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 15000))]);
-      const res = await Promise.allSettled(jobs.map(j => lim15(routeVia(j.pts, opts, { quiet: true, avoid: j.avoid }))));
+      // While riding nobody waits: the first ways found + 2.5 s for the rest (v156, was: every request up to 15 s).
+      const res = await rrRace(jobs.map(j => routeVia(j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));
       let best = null, bestB = null;
       res.forEach((x, k) => {
         if (x.status !== 'fulfilled' || !x.value || !x.value.coords || x.value.coords.length < 2) return;
@@ -6033,7 +6078,9 @@ const Nav = {
       setFollow(true); centerOn(me);
       const msg = best.uturn ? 'Развернитесь и вернитесь на маршрут' : 'Маршрут перестроен. Возвращаемся на маршрут';
       say(msg); toast('↪ ' + msg + ` · ${Math.round(best.len)} м до маршрута`, 4000);
-    } catch (e) { if (!live()) return; this.rrFailed = true; if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); if (GPS.fix) this.onFix(GPS.fix); else this.render(true, 0); }
+    } catch (e) { if (!live()) return; this.rrFailed = true; this.lastReroute = Date.now() - RR_PAUSE + RR_RETRY;   // v156: no way found — try again in 6 s
+      if (ep && ep.n > 0) ep.n--;   // nothing was offered: a failed try does not count as a way back the rider ignored
+      if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); if (GPS.fix) this.onFix(GPS.fix); else this.render(true, 0); }
     finally { if (this.gen === g) this.rejoining = false; }
   }
 };
@@ -6052,7 +6099,7 @@ Nav.toFinish = async function (auto, ownWay) {
       const a = (this.lastMv + 180) * D2R, m = 30, behind = [me[0] + Math.cos(a) * m / 110540, me[1] + Math.sin(a) * m / (111320 * Math.cos(me[0] * D2R)), 22];
       jobs.push({ pts: [me, fin], avoid: [behind] });
     }
-    const res = await Promise.allSettled(jobs.map(j => routeVia(j.pts, opts, { quiet: true, avoid: j.avoid })));
+    const res = await rrRace(jobs.map(j => routeVia(j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));   // v156
     let best = null;
     res.forEach(x => {
       if (x.status !== 'fulfilled' || !x.value || !x.value.coords || x.value.coords.length < 2) return;
@@ -6071,12 +6118,14 @@ Nav.toFinish = async function (auto, ownWay) {
     setFollow(true); centerOn(me);
     const msg = ownWay ? 'Едете своей дорогой — маршрут перестроен к финишу' : best.uturn ? 'Развернитесь. Маршрут перестроен к финишу' : 'Маршрут перестроен к финишу';
     say(msg); toast('↪ ' + msg + ` · ${fmtKm(best.len)} км`, 4000);
-  } catch (e) { if (!live()) return; if (ownWay) this.rrFailed = true; if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); this.render(true, 0); }
+  } catch (e) { if (!live()) return; if (ownWay) this.rrFailed = true; if (auto) this.lastReroute = Date.now() - RR_PAUSE + RR_RETRY;
+    if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); this.render(true, 0); }
   finally { if (this.gen === g) this.rejoining = false; }
 };
 $('#nv-rejoin').onclick = () => { if (Nav.route && !Nav.joined && GPS.fix) Nav.offerJoin([GPS.fix.lat, GPS.fix.lon]); else Nav.rejoin(false); };
 $('#aj-near').onclick = () => Nav.joinChoice('near');
 $('#aj-start').onclick = () => Nav.joinChoice('start');
+$('#aj-here').onclick = () => Nav.joinChoice('here');
 $('#aj-no').onclick = () => Nav.joinChoice('no');
 $('#aj-rev').onclick = () => Nav.joinChoice('rev');
 $('#aj-gm').onclick = () => Nav.joinChoice('gm');
@@ -10109,7 +10158,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '155';
+const APP_BUILD = '156';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
 const APP_DATE = '2026-11-21', APP_NEWS = "режим «Автомобиль»: полосы на перекрёстках, как в Google Maps и Waze (нужные подсвечены, подсказка голосом), ограничение скорости по направлениям";
