@@ -9190,9 +9190,12 @@ function genStep() {
   const st = genSteps(), k = st[Gen.step], a = Gen.ans;
   $('#gq-n').textContent = `${tr('Вопрос')} ${Gen.step + 1} ${tr('из')} ${st.length}`;
   $('#gq-back').hidden = Gen.step === 0;
-  const opt = (v, t, s) => `<button class="btn opt${a[k] !== undefined && String(a[k]) === String(v) ? ' pri' : ''}" data-v="${v}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</button>`;
+  const cur = k === 'type' && a.from === 'home' ? 'home' : a[k];   // v158: «from home» is shown as its own answer
+  const opt = (v, t, s) => `<button class="btn opt${cur !== undefined && String(cur) === String(v) ? ' pri' : ''}" data-v="${v}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</button>`;
   let t = '', h = '';
-  if (k === 'type') { t = 'Какой маршрут?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте') + opt('any', 'Неважно', 'Покажи и то, и другое'); }
+  if (k === 'type') { t = 'Какой маршрут?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте')
+    + opt('home', PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית'), genHome() ? `${PR3('Старт и финиш — дома', 'Start and finish at home', 'התחלה וסיום בבית')}: ${esc(genHome().name || '')}` : PR3('Дом ещё не задан', 'Home is not set yet', 'הבית עוד לא הוגדר'))
+    + opt('any', 'Неважно', 'Покажи и то, и другое'); }
   else if (k === 'km') {
     t = 'Какой длины?';
     const hh = x => String(x).replace('.', LANG === 'ru' ? ',' : '.');
@@ -9204,19 +9207,27 @@ function genStep() {
   else if (k === 'terrain') { t = 'Какое покрытие?'; h = opt('road', 'По дорогам', 'Асфальт и велодорожки') + opt('mixed', 'Смешанный', 'Грунтовки и немного троп') + opt('off', 'Бездорожье', 'Тропы и синглы'); }
   else if (k === 'climb') { t = 'Сколько подъёмов?'; h = opt('flat', 'Ровно', 'Почти без подъёмов') + opt('mod', 'Умеренно', 'Холмы без долгих подъёмов') + opt('hill', 'В горы', 'Побольше набора высоты') + opt('any', 'Неважно'); }
   $('#gq-t').textContent = t; $('#gq-body').innerHTML = h;
-  const next = v => { Gen.ans[k] = v; let j = Gen.step + 1; while (j < st.length && Gen.skip && Gen.skip.has(st[j])) j++;
+  const next = v => {
+    // v158: «🏠 Кольцо от дома» — a loop with its start and finish at the saved home
+    if (k === 'type') { if (v === 'home' && !genHome()) { toast(GEN_NOHOME(), 6000); return; } Gen.ans.from = v === 'home' ? 'home' : undefined; if (v === 'home') v = 'loop'; }
+    Gen.ans[k] = v; let j = Gen.step + 1; while (j < st.length && Gen.skip && Gen.skip.has(st[j])) j++;
     if (j >= st.length) { $('#ask-gen').hidden = true; genRun(Gen.ans); } else { Gen.step = j; genStep(); } };
   $$('#gq-body [data-v]').forEach(b => b.onclick = () => next(k === 'dir' ? (b.dataset.v === '' ? null : +b.dataset.v) : b.dataset.v));
   $$('#gq-body [data-km]').forEach(b => b.onclick = () => next(+b.dataset.km));
   $$('#gq-body [data-h]').forEach(b => b.onclick = () => { const km = Math.max(3, Math.round(+b.dataset.h * 3600 * genSpd() / 1000)); toast(`${tr('Примерно')} ${km} км`, 2500); next(km); });
   const ok = $('#gq-kmok'); if (ok) ok.onclick = () => { const v = Math.round(+$('#gq-kmin').value); if (!(v >= 3 && v <= 200)) { toast(tr('Длина от 3 до 200 км')); return; } next(v); };
 }
+// v158: the home saved by «Мой дом — здесь» / «запомни дом» (Маршруты → «Поехали домой», the voice panel)
+function genHome() { const h = lsGet('home', null); return h && okLL(h.ll) ? h : null; }
+const GEN_NOHOME = () => PR3('Дом ещё не задан: «Маршруты» → «🏠 Поехали домой» → «Мой дом — здесь» (дома) или адрес с кнопкой 🏠',
+  'Home is not set yet: «Routes» → «🏠 Go home» → «My home is here» (at home) or an address with the 🏠 button',
+  'הבית עוד לא הוגדר: «מסלולים» ← «🏠 סע הביתה» ← «הבית שלי כאן» (בבית) או כתובת עם כפתור 🏠');
 const GEN_DIRS = [[0, 'Север', '↑'], [90, 'Восток', '→'], [180, 'Юг', '↓'], [270, 'Запад', '←']];
 function genSummary(q) {
   const ty = { loop: 'Кольцо', one: 'В одну сторону', any: 'Кольцо или в одну сторону' }[q.type];
   const te = { road: 'по дорогам', mixed: 'смешанный', off: 'бездорожье' }[q.terrain];
   const cl = { flat: 'ровно', mod: 'умеренные подъёмы', hill: 'в горы', any: '' }[q.climb];
-  return [tr(ty), q.km + ' км', tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
+  return [q.from === 'home' ? PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית') : tr(ty), q.km + ' км', tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
 }
 // One candidate: its length, loop or not, start, middle (for the direction), climb and how far it is from you.
 function genItem(it, me) {
@@ -9231,6 +9242,7 @@ function genItem(it, me) {
 function genScore(q, it, me) {
   const L = q.km * 1000, len = it.len; if (!(len > 0)) return null;
   const r = len / L; if (it.kind !== 'gen' && (r < 0.6 || r > 1.6)) return null;
+  if (q.from === 'home' && (!it.loop || hav(me, it.start) > 500)) return null;   // v158: from home — only loops that start (and end) at home
   let s = Math.abs(Math.log(r)) * 120;
   if (q.type === 'loop' && !it.loop) { if (it.kind === 'gen') return null; s += 35; }
   if (q.type === 'one' && it.loop) s += 15;
@@ -9263,14 +9275,18 @@ async function genRun(a) {
   const q = { type: a.type || 'any', km: Math.max(3, Math.min(200, Math.round(+a.km || 20))), dir: a.dir == null || a.dir === '' ? null : +a.dir,
     terrain: a.terrain || effTerrain(), climb: a.climb || 'any' };
   if (BIKES[RO.bike] && BIKES[RO.bike].paved) q.terrain = 'road';
-  const me = planStart(); if (!me) { gpsWait('Жду GPS…', 3000); return; }
+  // v158: «Кольцо от дома» — built from the saved home (no GPS needed); only loops, start and finish at home
+  if (a.from === 'home') { const h = genHome(); if (!h) { toast(GEN_NOHOME(), 6000); return; } q.from = 'home'; q.type = 'loop'; }
+  const me = q.from === 'home' ? [+genHome().ll[0], +genHome().ll[1]] : planStart(); if (!me) { gpsWait('Жду GPS…', 3000); return; }
   Gen.q = q; Gen.me = me; Gen.turn = 0; Gen.items = []; lsSet('genQ', q);
   const my = ++Gen.seq;
   showTab('routes'); routeSeg('plan'); $('#gen-res').hidden = false; $('#gen-sum').textContent = genSummary(q);
-  Gen.st = { built: 'run', osm: 'run', mine: 'run', rk: q.terrain === 'road' ? 'skip' : 'run' };
+  // from home: OSM routes and the Rochvim Kavuh catalog start elsewhere — not asked for
+  Gen.st = { built: 'run', osm: q.from === 'home' ? 'skip' : 'run', mine: 'run', rk: q.terrain === 'road' || q.from === 'home' ? 'skip' : 'run' };
   genRenderList(); setTimeout(() => { try { $('#gen-box').scrollIntoView({ block: 'start' }); } catch {} }, 60);
-  const jobs = [genJob(my, 'mine', genMine(q, me)), genJob(my, 'osm', genOsm(q, me)), genJob(my, 'built', genBuilt(q, me, my))];
-  if (q.terrain !== 'road') jobs.push(genJob(my, 'rk', genRk(q, me)));
+  const jobs = [genJob(my, 'mine', genMine(q, me)), genJob(my, 'built', genBuilt(q, me, my))];
+  if (Gen.st.osm !== 'skip') jobs.push(genJob(my, 'osm', genOsm(q, me)));
+  if (Gen.st.rk !== 'skip') jobs.push(genJob(my, 'rk', genRk(q, me)));
   await Promise.all(jobs);
 }
 function genAdd(my, src, arr) { if (my !== Gen.seq) return; Gen.items = Gen.items.filter(x => x.gsrc !== src).concat((arr || []).map(x => ({ ...x, gsrc: src }))); }
@@ -9375,6 +9391,7 @@ function genParse(t) {
   if (!(genW.test(t) || loopW.test(t) || (oneW.test(t) && (km || hr)) || (routeW.test(t) && (km || hr || dir != null)))) return null;
   const q = {};
   if (loopW.test(t)) q.type = 'loop'; else if (oneW.test(t)) q.type = 'one';
+  if (/(?:от|из|с)\s+дома|from (?:my )?home|מהבית/.test(t)) { q.from = 'home'; q.type = 'loop'; }   // v158
   if (km) q.km = Math.round(+km[1].replace(',', '.')); else if (hr) q.km = Math.max(3, Math.round(+String(hr[1]).replace(',', '.') * 3600 * genSpd() / 1000));
   if (dir != null) q.dir = dir;
   if (/асфальт|по дорог|шоссе|road|asphalt|paved|כביש|אספלט/.test(t)) q.terrain = 'road';
