@@ -97,6 +97,11 @@ async def main():
         txt = await pg.evaluate("makeBackupFile().then(f => f.text())")
         check('D01: backup file has no sign-in tokens or sync state', 'AUDIT_DUMMY' not in txt and '"acct"' not in txt and '"sync"' not in txt)
         await pg.evaluate("lsSet('acct', null); lsSet('sync', null)")
+        # ---- v158: a long piece joined to the one before it (≤ 300 m) — push(...piece) ran out of stack at ~130 000 points
+        r = await pg.evaluate("""(() => { const seg = (n, la) => Array.from({length: n}, (_, i) => `<trkpt lat="${(la + i * 1e-6).toFixed(7)}" lon="34.88"/>`).join('');
+          try { const r = parseRouteFile(`<?xml version="1.0"?><gpx><trk><name>T</name><trkseg>${seg(10, 32.1)}</trkseg><trkseg>${seg(150000, 32.10001)}</trkseg></trk></gpx>`, 't.gpx');
+            return r.length + ':' + r[0].coords.length; } catch (e) { return 'ERR ' + e.message; } })()""")
+        check('a GPX with a 150 000-point piece imports whole (one route)', r == '1:150010', r)
         # ---- greeting finishing after a section was opened
         await pg.evaluate("Nav.stop(); showTab('profile')"); await pg.evaluate("greet()"); await pg.wait_for_timeout(400)
         check('greeting: not shown over a section that is already open', await pg.evaluate("document.getElementById('hello').hidden"))

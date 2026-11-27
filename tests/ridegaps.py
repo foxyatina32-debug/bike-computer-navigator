@@ -79,8 +79,10 @@ async def main():
         await pg.evaluate("Nav.stop(); routeVia = window.__rv; 0")
         # ---- fly-over
         st = await pg.evaluate("""(r => { const c = r.track, cuts = trackCuts(c, r.brk, r.est), P = v3FlyPrep(c, cuts); V3.coords = c; V3.cuts = cuts; const g = v3Data().features[0].geometry; V3.coords = null; V3.cuts = null;
-          return { total: Math.round(P.total), geo: g.type, parts: g.coordinates.length }; })(%s)""" % json.dumps(RIDE))
-        check('the fly-over jumps the gap: 2.2 km, not 11 km; the 3D line is two pieces', 2100 <= st['total'] <= 2300 and st['geo'] == 'MultiLineString' and st['parts'] == 2, st)
+          V3.coords = c; V3.cuts = cuts; const gaps = v3Gaps(), gr = v3Grad(gaps, 1, 'red', 'red'); V3.coords = null; V3.cuts = null;
+          return { total: Math.round(P.total), geo: g.type, gaps: gaps.length, hidden: gr.includes('rgba(0,0,0,0)'), pg: P.gaps.length }; })(%s)""" % json.dumps(RIDE))
+        # v158: one line (line-progress runs over the whole of it, as the fly-over's dot), the gap hidden by a transparent stretch
+        check('the fly-over jumps the gap: 2.2 km, not 11 km; the 3D line hides the gap', 2100 <= st['total'] <= 2300 and st['geo'] == 'LineString' and st['gaps'] == 1 and st['hidden'] and st['pg'] == 1, st)
         st = await pg.evaluate("""(() => { const c = []; for (let i = 0; i < 150000; i++) c.push([32 + i * 1e-5, 34.8 + (i % 7) * 1e-5, 30 + (i % 50), 1.79e12 + i * 1000]);
           try { const P = v3FlyPrep(c); return { ok: !!P, b: P.bounds }; } catch (e) { return { err: String(e) }; } })()""")
         check('a 150 000-point track: the 3D fly-over is prepared (no stack overflow)', st.get('ok'), st)
