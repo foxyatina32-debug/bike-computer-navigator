@@ -163,6 +163,8 @@ const tr = (() => {
   Object.assign(D, {"Участок небольшой — маршруты в нём получаются до": ["The area is small — routes in it come out up to", "האזור קטן — המסלולים בו יוצאים עד"], "Обведите участок побольше для более длинных": ["Draw a bigger area for longer ones", "סמנו אזור גדול יותר למסלולים ארוכים יותר"]});
   Object.assign(D, {"Кольцо по краю участка": ["Loop along the area's edge", "מעגלי לאורך גבול האזור"], "в другую сторону": ["the other way", "בכיוון השני"]});
   Object.assign(D, {"«✏️ Маршруты в обведённом участке»: обведите пальцем участок на карте — до 10 разных маршрутов внутри него": ["«✏️ Routes in a drawn area»: draw an area on the map with your finger — up to 10 different routes inside it", "«✏️ מסלולים באזור מסומן»: סמנו באצבע אזור על המפה — עד 10 מסלולים שונים בתוכו"]});
+  Object.assign(D, {"два пальца — двигать и увеличивать карту": ["two fingers move and zoom the map", "שתי אצבעות — להזיז ולהגדיל את המפה"]});
+  Object.assign(D, {"обвод участка: «+» и «−» работают, два пальца двигают и увеличивают карту, нарисованный участок не стирается": ["drawing an area: «+» and «−» work, two fingers move and zoom the map, the drawn area is not wiped", "סימון אזור: «+» ו«−» עובדים, שתי אצבעות מזיזות ומגדילות את המפה, האזור המסומן לא נמחק"]});
   Object.assign(D, {"Вернуть обычную карту (2D)": ["Back to the normal map (2D)", "חזרה למפה הרגילה (2D)"], "Навигация в 3D, как в Google Maps и Waze": ["3D navigation, like Google Maps and Waze", "ניווט בתלת־ממד, כמו ב-Google Maps וב-Waze"], "Обычная карта (2D)": ["Normal map (2D)", "מפה רגילה (2D)"], "3D-навигация работает только с интернетом": ["3D navigation needs the internet", "ניווט בתלת־ממד דורש אינטרנט"], "3D-карта не загрузилась — навигация в 2D": ["The 3D map did not load — navigating in 2D", "מפת התלת־ממד לא נטענה — ניווט ב-2D"], "3D-карта остановилась — навигация в 2D": ["The 3D map stopped — navigating in 2D", "מפת התלת־ממד נעצרה — ניווט ב-2D"], "Навигация в 3D · «2D» — обычная карта": ["3D navigation · «2D» — the normal map", "ניווט בתלת־ממד · «2D» — המפה הרגילה"], "Нет интернета — навигация в 2D": ["No internet — navigating in 2D", "אין אינטרנט — ניווט ב-2D"]});
   Object.assign(D, {"Пропавшее с телефона восстановлено из аккаунта — в аккаунте ничего не удалено": ["What went missing from the phone is restored from the account — nothing was deleted there", "מה שנעלם מהטלפון שוחזר מהחשבון — שום דבר לא נמחק שם"]});
   Object.assign(D, {"Генератор маршрутов": ["Route generator", "מחולל מסלולים"], "Ответьте на несколько вопросов — приложение подберёт до 10 маршрутов: кольца и маршруты в нужную сторону, трассы OpenStreetMap, ваши маршруты и каталог Rochvim Kavuh.": ["Answer a few questions — the app picks up to 10 routes: loops and rides in the direction you want, OpenStreetMap trails, your routes and the Rochvim Kavuh catalog.", "ענו על כמה שאלות — האפליקציה תבחר עד 10 מסלולים: מעגלים ומסלולים לכיוון הרצוי, שבילי OpenStreetMap, המסלולים שלכם וקטלוג רוכבים קבוע."], "Ещё варианты": ["More options", "עוד אפשרויות"], "Изменить запрос": ["Change the request", "שינוי הבקשה"], "← Назад": ["← Back", "← חזרה"], "Открыть на сайте": ["Open on the site", "פתח באתר"], "К старту": ["To the start", "להתחלה"], "Вопрос": ["Question", "שאלה"], "Какой маршрут?": ["What kind of route?", "איזה מסלול?"], "⟳ Кольцо": ["⟳ Loop", "⟳ מעגלי"], "Вернуться туда, откуда выехал": ["Come back to where you set off", "לחזור לנקודת היציאה"], "→ В одну сторону": ["→ One way", "→ בכיוון אחד"], "Финиш в другом месте": ["Finish somewhere else", "סיום במקום אחר"], "Неважно": ["Doesn't matter", "לא משנה"], "Покажи и то, и другое": ["Show both", "הראה את שניהם"], "Какой длины?": ["How long?", "באיזה אורך?"], "Или по времени в седле": ["Or by time in the saddle", "או לפי זמן רכיבה"], "Своя длина, км": ["Own length, km", "אורך משלך, ק״מ"], "В какую сторону?": ["Which direction?", "לאיזה כיוון?"], "В любую сторону": ["Any direction", "לכל כיוון"], "в любую сторону": ["any direction", "לכל כיוון"], "Варианты в разные стороны": ["Options in different directions", "אפשרויות לכיוונים שונים"], "Какое покрытие?": ["What surface?", "איזה משטח?"], "Асфальт и велодорожки": ["Asphalt and bike lanes", "אספלט ושבילי אופניים"], "Грунтовки и немного троп": ["Dirt roads and a few trails", "דרכי עפר ומעט שבילים"], "Тропы и синглы": ["Trails and singletracks", "שבילים וסינגלים"], "Сколько подъёмов?": ["How much climbing?", "כמה עליות?"], "Ровно": ["Flat", "מישורי"], "Почти без подъёмов": ["Almost no climbs", "כמעט בלי עליות"], "Умеренно": ["Moderate", "מתון"], "Холмы без долгих подъёмов": ["Hills without long climbs", "גבעות בלי עליות ארוכות"], "В горы": ["To the hills", "להרים"], "Побольше набора высоты": ["More climbing", "יותר טיפוס"], "Примерно": ["About", "בערך"], "Длина от 3 до 200 км": ["Length from 3 to 200 km", "אורך מ-3 עד 200 ק״מ"], "Кольцо или в одну сторону": ["Loop or one way", "מעגלי או בכיוון אחד"], "Кольцо": ["Loop", "מעגל"], "по дорогам": ["on roads", "בכבישים"], "смешанный": ["mixed", "מעורב"], "бездорожье": ["off-road", "שטח"], "ровно": ["flat", "מישורי"], "умеренные подъёмы": ["moderate climbs", "עליות מתונות"], "в горы": ["to the hills", "להרים"], "на север": ["to the north", "צפונה"], "на северо-восток": ["to the north-east", "לצפון-מזרח"], "на восток": ["to the east", "מזרחה"], "на юго-восток": ["to the south-east", "לדרום-מזרח"], "на юг": ["to the south", "דרומה"], "на юго-запад": ["to the south-west", "לדרום-מערב"], "на запад": ["to the west", "מערבה"], "на северо-запад": ["to the north-west", "לצפון-מערב"], "На север": ["To the north", "צפונה"], "На северо-восток": ["To the north-east", "לצפון-מזרח"], "На восток": ["To the east", "מזרחה"], "На юго-восток": ["To the south-east", "לדרום-מזרח"], "На юг": ["To the south", "דרומה"], "На юго-запад": ["To the south-west", "לדרום-מערב"], "На запад": ["To the west", "מערבה"], "На северо-запад": ["To the north-west", "לצפון-מערב"], "Построен": ["Built", "נבנה"], "Построено": ["Built", "נבנו"], "ошибка": ["error", "שגיאה"], "каталог Rochvim Kavuh загружается": ["the Rochvim Kavuh catalog is loading", "קטלוג רוכבים קבוע נטען"], "Подбираю маршруты…": ["Finding routes…", "מחפש מסלולים…"], "Ничего не подошло — попробуйте другую длину или «в любую сторону»": ["Nothing fits — try another length or «any direction»", "שום דבר לא מתאים — נסו אורך אחר או «לכל כיוון»"], "Построено генератором": ["Built by the generator", "נבנה על ידי המחולל"], "в одну сторону": ["one way", "בכיוון אחד"], "обновите код своего прокси (cloudflare-worker.js из репозитория, версия 4)": ["update your proxy's code (cloudflare-worker.js from the repository, version 4)", "עדכנו את קוד הפרוקסי שלכם (cloudflare-worker.js מהמאגר, גרסה 4)"], "сайт не даёт читать страницы из браузера — нужен свой прокси (Настройки → Для продвинутых) или «Через прокси»": ["the site does not let the browser read its pages — your own proxy (Settings → Advanced) or «Via proxy» is needed", "האתר לא מאפשר לקרוא את דפיו מהדפדפן — צריך פרוקסי משלכם (הגדרות ← מתקדם) או „דרך פרוקסי”"], "Линия и GPX — на сайте (после 3 скачиваний — бесплатный вход через Google). Скачанный файл добавьте: Маршруты → Файл GPX.": ["The line and GPX are on the site (after 3 downloads — free sign-in with Google). Add the downloaded file: Routes → GPX file.", "הקו וה-GPX באתר (אחרי 3 הורדות — כניסה חינמית עם Google). הוסיפו את הקובץ שהורד: מסלולים ← קובץ GPX."], "Вы уже у старта": ["You are already at the start", "אתם כבר בהתחלה"], "Строю путь до старта…": ["Building the way to the start…", "בונה דרך להתחלה…"], "Подбираю маршруты": ["Finding routes", "מחפש מסלולים"]});
@@ -1129,6 +1131,7 @@ body.n3 #map .leaflet-pane{visibility:hidden}
 .ad-hint{position:absolute;top:calc(var(--top) + 8px);left:16px;right:16px;padding:12px 14px;border-radius:14px;font-weight:600;text-align:center;pointer-events:none}
 .ad-bar{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:10px;border-radius:16px;display:flex;gap:8px}
 .ad-bar .btn{flex:1;justify-content:center}
+body.drawing #z-in,body.drawing #z-out{z-index:61!important;opacity:1!important;pointer-events:auto!important}   /* v163: zoom while drawing */
 .shimg span{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px}
 #sh-txt,#rs2-txt{width:100%;font:inherit;font-size:15px;line-height:1.35;color:var(--ink);background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:9px 11px;margin-bottom:10px;resize:vertical;-webkit-user-select:text;user-select:text}
 .rscard{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:rgba(30,41,59,.65);border:1px solid var(--line);border-radius:14px;padding:8px;margin:0 0 12px;min-width:0}
@@ -9485,7 +9488,7 @@ function genVoice(q) {
    (closed by itself), «Готово» → the generator's questions (no direction: the area is it) → up to 10 routes mostly inside it:
    loops and one-way rides built on the area's own roads and trails (their points kept inside it) and the ready ones (mine, OSM,
    Rochvim Kavuh) that lie in it. The start: where you are when inside, else the area's point nearest to you. ---- */
-const AreaD = { pts: [], line: null, poly: null, drawing: false, layer: null };
+const AreaD = { pts: [], line: null, poly: null, drawing: false, layer: null, ptrs: new Map(), g: null, hold: false };
 const areaLL = poly => poly.map(p => [p[0], p[1]]);
 // metres east / north of a point (local, flat — fine for an area of a few tens of km)
 const areaXY = (o, p) => [(p[1] - o[1]) * 111320 * Math.cos(o[0] * D2R), (p[0] - o[0]) * 110540];
@@ -9590,36 +9593,59 @@ async function genBuiltArea(q, me, my) {
 function areaDraw() {
   if (typeof N3 !== 'undefined' && N3.map) { toast(tr('Обвести участок можно на обычной карте — нажмите «2D»'), 3500); return; }
   showTab('rec'); areaShow(null);
-  const el = $('#area-draw'); el.hidden = false; AreaD.pts = []; AreaD.poly = null;
+  const el = $('#area-draw'); el.hidden = false; AreaD.pts = []; AreaD.poly = null; AreaD.ptrs.clear(); AreaD.g = null; AreaD.hold = false; document.body.classList.add('drawing');
   if (AreaD.line) { map.removeLayer(AreaD.line); AreaD.line = null; }
-  $('#ad-hint').textContent = tr('Обведите пальцем участок, где нужны маршруты'); $('#ad-ok').hidden = $('#ad-redo').hidden = true;
+  if (AreaD.stroke) { map.removeLayer(AreaD.stroke); AreaD.stroke = null; }
+  $('#ad-hint').textContent = tr('Обведите пальцем участок, где нужны маршруты') + ' · ' + tr('два пальца — двигать и увеличивать карту'); $('#ad-ok').hidden = $('#ad-redo').hidden = true;
 }
-function areaEnd() { $('#area-draw').hidden = true; AreaD.drawing = false; if (AreaD.line) { map.removeLayer(AreaD.line); AreaD.line = null; } }
+function areaEnd() { $('#area-draw').hidden = true; AreaD.drawing = false; document.body.classList.remove('drawing'); AreaD.ptrs.clear(); AreaD.g = null; if (AreaD.line) { map.removeLayer(AreaD.line); AreaD.line = null; } if (AreaD.stroke) { map.removeLayer(AreaD.stroke); AreaD.stroke = null; } }
 {
   const el = $('#area-draw'), pt = e => { const r = map.getContainer().getBoundingClientRect(); return L.point(e.clientX - r.left, e.clientY - r.top); };
+  // v163: two fingers move and zoom the map (before and after drawing — the drawn outline moves with it); one finger draws
+  const two = () => { const [a, b] = [...AreaD.ptrs.values()]; return { mid: L.point((a.x + b.x) / 2, (a.y + b.y) / 2), dist: Math.max(1, a.distanceTo(b)) }; };
+  // the second finger lands a moment after the first: the stroke it began is dropped, an area already drawn stays
+  const dropStroke = () => { AreaD.drawing = false; if (AreaD.stroke) { map.removeLayer(AreaD.stroke); AreaD.stroke = null; } };
   el.addEventListener('pointerdown', e => {
     if (e.target.closest('.ad-bar')) return;
     e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
-    AreaD.drawing = true; AreaD.pts = [pt(e)]; AreaD.poly = null; $('#ad-ok').hidden = $('#ad-redo').hidden = true;
-    if (AreaD.line) map.removeLayer(AreaD.line);
-    AreaD.line = L.polyline([], { color: '#ff9f1c', weight: 4, interactive: false }).addTo(map);
+    AreaD.ptrs.set(e.pointerId, pt(e));
+    if (AreaD.ptrs.size >= 2) { dropStroke(); AreaD.hold = true; const g = two(); AreaD.g = { mid: g.mid, dist: g.dist }; return; }
+    if (AreaD.hold) return;
+    AreaD.drawing = true; AreaD.pts = [pt(e)];
+    if (AreaD.stroke) map.removeLayer(AreaD.stroke);
+    AreaD.stroke = L.polyline([], { color: '#ff9f1c', weight: 4, interactive: false }).addTo(map);
   });
   el.addEventListener('pointermove', e => {
+    if (AreaD.ptrs.has(e.pointerId)) AreaD.ptrs.set(e.pointerId, pt(e));
+    if (AreaD.g && AreaD.ptrs.size >= 2) {
+      const g = two(), d = L.point(AreaD.g.mid.x - g.mid.x, AreaD.g.mid.y - g.mid.y);
+      if (Math.abs(d.x) + Math.abs(d.y) >= 1) { map.panBy(d, { animate: false }); AreaD.g.mid = g.mid; }
+      const r = Math.log2(g.dist / AreaD.g.dist);
+      if (Math.abs(r) >= .6) { const z = map.getZoom() + (r > 0 ? 1 : -1); if (z >= map.getMinZoom() && z <= map.getMaxZoom()) map.setZoomAround(g.mid, z, { animate: false }); AreaD.g.dist = g.dist; }
+      return;
+    }
     if (!AreaD.drawing) return; const p = pt(e), l = AreaD.pts[AreaD.pts.length - 1];
     if (l && p.distanceTo(l) < 4) return;
-    AreaD.pts.push(p); AreaD.line.addLatLng(map.containerPointToLatLng(p));
+    AreaD.pts.push(p); AreaD.stroke.addLatLng(map.containerPointToLatLng(p));
   });
-  const up = () => {
+  const up = e => {
+    AreaD.ptrs.delete(e.pointerId);
+    if (AreaD.ptrs.size < 2) AreaD.g = null;
+    if (!AreaD.ptrs.size) AreaD.hold = false;   // after a two-finger move the last finger lifted does not draw
     if (!AreaD.drawing) return; AreaD.drawing = false;
     const simp = L.LineUtil.simplify(AreaD.pts, 3).slice(0, 120), poly = simp.map(p => { const ll = map.containerPointToLatLng(p); return [ll.lat, ll.lng]; });
     const km2 = poly.length >= 3 ? areaKm2Of(poly) : 0;
-    if (km2 < 0.1) { if (AreaD.line) { map.removeLayer(AreaD.line); AreaD.line = null; } $('#ad-hint').textContent = tr('Слишком маленький участок — обведите побольше'); return; }
-    AreaD.poly = poly; map.removeLayer(AreaD.line);
+    if (AreaD.stroke) { map.removeLayer(AreaD.stroke); AreaD.stroke = null; }
+    if (km2 < 0.1) { $('#ad-hint').textContent = tr('Слишком маленький участок — обведите побольше'); return; }   // an area drawn before stays
+    AreaD.poly = poly; if (AreaD.line) map.removeLayer(AreaD.line);
     AreaD.line = L.polygon(areaLL(poly), { color: '#ff9f1c', weight: 3, fillColor: '#ff9f1c', fillOpacity: .12, interactive: false }).addTo(map);
     $('#ad-hint').textContent = `${tr('Участок')}: ≈ ${km2.toFixed(1).replace('.', LANG === 'ru' ? ',' : '.')} ${tr('км²')} · ${tr('«Готово» — дальше вопросы')}`;
     $('#ad-ok').hidden = $('#ad-redo').hidden = false;
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  // a mouse wheel zooms on a computer
+  el.addEventListener('wheel', e => { e.preventDefault(); const now = Date.now(); if (now - (AreaD.wt || 0) < 250) return; AreaD.wt = now;
+    const z = map.getZoom() + (e.deltaY < 0 ? 1 : -1); if (z >= map.getMinZoom() && z <= map.getMaxZoom()) map.setZoomAround(pt(e), z, { animate: false }); }, { passive: false });
   $('#ad-x').onclick = () => areaEnd();
   $('#ad-redo').onclick = () => areaDraw();
   $('#ad-ok').onclick = () => { const poly = AreaD.poly; areaEnd(); if (!poly) return; showTab('routes'); routeSeg('plan'); genOpen({ area: poly }, true); };
@@ -10979,10 +11005,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '162';
+const APP_BUILD = '163';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-28', APP_NEWS = "«✏️ Маршруты в обведённом участке»: обведите пальцем участок на карте — до 10 разных маршрутов внутри него";
+const APP_DATE = '2026-11-28', APP_NEWS = "обвод участка: «+» и «−» работают, два пальца двигают и увеличивают карту, нарисованный участок не стирается";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
