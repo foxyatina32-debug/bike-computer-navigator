@@ -1,6 +1,6 @@
 # v159: 3D navigation, like Google Maps and Waze — checked with the real MapLibre 5.24.0 (WebGL). During navigation «3D» tilts
 # the map (pitch 60°), the camera rides behind the arrow and turns with the direction of travel, the ridden part of the route
-# turns grey (by the pixels), «+» / «−» zoom the 3D camera; v160: the fingers move and turn the 3D map, following stops and comes
+# turns grey (by the pixels), «+» / «−» zoom the 3D camera; v161: no internet → 3D on the offline maps (tests/nav3doff.py); v160: the fingers move and turn the 3D map, following stops and comes
 # back by «моё место» or 15 s after the last touch; remembered: after a reload the navigation comes back in 3D; no
 # internet → 2D with a message, back online → 3D again; «2D» → the normal map; navigation ended → 3D off and the button opens
 # the 3D view again; ru / he / en. Run: python3 tests/nav3d.py
@@ -109,13 +109,14 @@ async def main():
         await ready(pg); await pg.wait_for_timeout(500)
         st = await pg.evaluate(STATE)
         check('5.1 after a reload: navigation in 3D again by itself', st['on'] and st['btn'] == '2D' and await pg.evaluate("!!Nav.route"), st)
-        # no internet → 2D with a message; back online → 3D
-        await pg.evaluate("window.__lastToasts = ''"); await ctx.set_offline(True); await pg.wait_for_timeout(1200)
+        # v161: no internet → 3D goes on, on the offline maps (tests/nav3doff.py checks them); back online → still 3D
+        await pg.evaluate("window.__lastToasts = ''"); await ctx.set_offline(True); await pg.evaluate("window.dispatchEvent(new Event('offline'))")
+        await pg.wait_for_function("N3.map && N3.kind === 'off'", timeout=20000); await ready(pg)
         st = await pg.evaluate(STATE); t = await pg.evaluate("window.__lastToasts")
-        check('6.1 no internet: back to 2D, with a message', not st['on'] and not st['n3'] and not st['body'] and 'Нет интернета' in t, [st, t])
-        await ctx.set_offline(False); await pg.evaluate("window.dispatchEvent(new Event('online'))")
-        await ready(pg); st = await pg.evaluate(STATE)
-        check('6.2 back online: 3D again', st['on'], st)
+        check('6.1 no internet: 3D goes on, on the offline maps, with a message', st['on'] and st['btn'] == '2D' and 'офлайн-картах' in t, [st, t])
+        await ctx.set_offline(False); await pg.evaluate("window.dispatchEvent(new Event('online'))"); await pg.wait_for_timeout(1500)
+        st = await pg.evaluate(STATE)
+        check('6.2 back online: still 3D', st['on'], st)
         # «2D»
         await pg.click('#t-3d'); await pg.wait_for_timeout(600)
         st = await pg.evaluate(STATE)
