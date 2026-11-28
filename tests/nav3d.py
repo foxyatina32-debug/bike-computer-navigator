@@ -1,6 +1,7 @@
 # v159: 3D navigation, like Google Maps and Waze — checked with the real MapLibre 5.24.0 (WebGL). During navigation «3D» tilts
 # the map (pitch 60°), the camera rides behind the arrow and turns with the direction of travel, the ridden part of the route
-# turns grey (by the pixels), «+» / «−» zoom the 3D camera; remembered: after a reload the navigation comes back in 3D; no
+# turns grey (by the pixels), «+» / «−» zoom the 3D camera; v160: the fingers move and turn the 3D map, following stops and comes
+# back by «моё место» or 15 s after the last touch; remembered: after a reload the navigation comes back in 3D; no
 # internet → 2D with a message, back online → 3D again; «2D» → the normal map; navigation ended → 3D off and the button opens
 # the 3D view again; ru / he / en. Run: python3 tests/nav3d.py
 import asyncio, sys, os, json, math
@@ -35,6 +36,10 @@ PIX = """async (ds) => {
 }"""
 def h2(c): c = c.lstrip('#'); return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
 def near(a, b, t=60): return sum((x - y) ** 2 for x, y in zip(a, b)) < t * t
+async def drag(pg, pts, button='left'):   # like a finger: frames pass between the moves (the camera used to cut the gesture off)
+    await pg.mouse.move(*pts[0]); await pg.mouse.down(button=button); await pg.wait_for_timeout(150)
+    for x, y in pts[1:]: await pg.mouse.move(x, y, steps=6); await pg.wait_for_timeout(120)
+    await pg.mouse.up(button=button)
 async def ready(pg):   # the test style has no tiles to set off a second frame — MapLibre's «load» waits for one
     await pg.wait_for_function("N3.map && (N3.ready || (N3.map.triggerRepaint(), false))", timeout=90000)
 def along(d): return (LAT0 + d / KY, LON0) if d <= NORTH else (LAT0 + NORTH / KY, LON0 + (d - NORTH) / KX)
@@ -80,6 +85,24 @@ async def main():
         check('4.1 «+» zooms the 3D camera in', st['zOff'] == 1 and st['zoom'] > z0 + .5, [round(z0, 2), round(st['zoom'], 2), st['zOff']])
         await pg.click('#z-out'); await pg.click('#z-out'); await pg.wait_for_timeout(300)
         check('4.2 «−» zooms out', await pg.evaluate("N3.zOff") == -1)
+        # v160: the fingers move and turn the 3D map, as in 2D
+        await pg.click('#z-out'); await pg.wait_for_timeout(1500)   # back to zoom offset 0
+        st0 = await pg.evaluate(STATE)
+        await drag(pg, [(200, 560), (150, 450), (110, 320)]); await pg.wait_for_timeout(600)
+        st = await pg.evaluate(STATE); fol = await pg.evaluate("GPS.follow")
+        check('10.1 a drag moves the 3D map, following the arrow stops (as in 2D)', not fol and hav(st['c'], st['ll']) > 40, {'cam_m': round(hav(st['c'], st['ll'])), 'follow': fol})
+        c1 = st['c']; await ride(ctx, pg, 425, 440); st = await pg.evaluate(STATE)
+        check('10.2 new GPS fixes do not pull the map back while you look around', hav(st['c'], c1) < 3 and st['mk'] and hav(st['mk'], st['ll']) < 3, {'moved_m': round(hav(st['c'], c1), 1)})
+        b0 = st['brg']; await drag(pg, [(200, 500), (260, 500), (320, 500)], 'right'); await pg.wait_for_timeout(500)
+        b1 = (await pg.evaluate(STATE))['brg']
+        check('10.3 the map turns by hand (two fingers / right mouse button)', abs(((b1 - b0 + 540) % 360) - 180) > 10, [round(b0, 1), round(b1, 1)])
+        await pg.evaluate("document.getElementById('z-me').click()"); await pg.wait_for_timeout(1800)
+        st = await pg.evaluate(STATE); fol = await pg.evaluate("GPS.follow")
+        check('10.4 «моё место»: the camera glides back behind the arrow, tilted, looking the way of travel', fol and hav(st['c'], st['ll']) < 25 and abs(st['pitch'] - 60) < 1 and abs(((st['brg'] - 90 + 540) % 360) - 180) < 15, {'cam_m': round(hav(st['c'], st['ll'])), 'pitch': st['pitch'], 'brg': round(st['brg'], 1)})
+        await drag(pg, [(200, 560), (160, 450), (120, 330)]); await pg.wait_for_timeout(300)
+        await ride(ctx, pg, 445, 530)   # 18 s riding, no touch
+        st = await pg.evaluate(STATE); fol = await pg.evaluate("GPS.follow")
+        check('10.5 15 s after the last touch the camera comes back by itself (the 2D rule)', fol and hav(st['c'], st['ll']) < 25, {'cam_m': round(hav(st['c'], st['ll'])), 'follow': fol})
         # reload in the middle of navigation: navigation comes back, in 3D by itself
         await pg.reload(); await pg.wait_for_timeout(2500)
         await pg.evaluate("hasWebGL = () => true; sync3DBtn.gl = true; (() => { const b = document.getElementById('rs-cont'); if (b && !document.getElementById('ask-resume').hidden) b.click(); })()")
