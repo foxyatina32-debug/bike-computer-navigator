@@ -1,4 +1,5 @@
-# v167: the new name «Веллобанда» and the splash — the gang's video (splash.mp4, 720×1280, H.264, no sound, ~5 s): plays
+# v167: the new name «Веллобанда» and the splash; v168: «the bike computer boots» readout under the video (what it is, the systems
+# ticked one by one, «ПОЕХАЛИ»), Russo One kept in the app; — the gang's video (splash.mp4, 720×1280, H.264, no sound, ~5 s): plays
 # muted inline, whole on the phone (contain), its last frame blurred fills a wide screen; gone when the video ends (well
 # before 6.5 s) or on a tap; not shown again within 30 s; the video not playing (no autoplay — Low Power Mode, an error,
 # no network) or «reduce motion» → its last frame (splash-end.jpg) for a moment; the service worker keeps the last frame
@@ -11,6 +12,9 @@ from playwright.async_api import async_playwright
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
 DIMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dima')
+HUD = """(() => { const s = document.getElementById('splash'); if (!s) return null; const t = document.getElementById('sp-tag'), v = s.querySelector('.sp-vid');
+  return { tag: t.textContent, chips: [...document.querySelectorAll('#sp-chips span')].map(x => x.textContent), go: document.getElementById('sp-go').textContent, op: Math.min(+getComputedStyle(t).opacity, ...[...document.querySelectorAll('#sp-chips span')].map(x => +getComputedStyle(x).opacity)),
+    font: getComputedStyle(t).fontFamily, font_ok: document.fonts.check("20px 'Russo One'", 'ВЕЛО'), tagTop: t.getBoundingClientRect().top, vidBottom: v.getBoundingClientRect().bottom }; })()"""
 ST = """(() => { const s = document.getElementById('splash'); if (!s) return null; const v = s.querySelector('.sp-vid'), e = s.querySelector('.sp-end'), r = v.getBoundingClientRect();
   return { t: v.currentTime, paused: v.paused, muted: v.muted, inline: v.playsInline, vw: v.videoWidth, vh: v.videoHeight, box: [Math.round(r.width), Math.round(r.height)], fit: getComputedStyle(v).objectFit,
     still: s.classList.contains('still'), endW: e.naturalWidth, endOp: +getComputedStyle(e).opacity }; })()"""
@@ -39,9 +43,12 @@ async def main():
             b, pg, errs = await run(p, url, vp)
             await pg.wait_for_timeout(1500); r = await pg.evaluate(ST)
             check(f'[{vp[0]}px] the video plays, muted, inline, 720×1280', r and not r['paused'] and r['t'] > .3 and r['muted'] and r['inline'] and [r['vw'], r['vh']] == [720, 1280] and not r['still'], r)
-            check(f'[{vp[0]}px] the video is whole on the screen (contain)', r and r['fit'] == 'contain' and r['box'] == list(vp), r)
-            g = await gone_within(pg, 5500)
-            check(f'[{vp[0]}px] gone when the video ends (~5 s in all)', g is not None and g > 2500, g)
+            check(f'[{vp[0]}px] the video is whole (contain) above the readout (172 px kept below it)', r and r['fit'] == 'contain' and r['box'] == [vp[0], vp[1] - 172], r)
+            await pg.wait_for_timeout(2900)
+            h = await pg.evaluate(HUD)
+            check(f'[{vp[0]}px] «the bike computer boots»: what it is, 4 systems ticked, «ПОЕХАЛИ», in Russo One, below the video', h and h['tag'] == 'MTB-ВЕЛОКОМПЬЮТЕР + НАВИГАТОР' and h['chips'] == ['✓GPS', '✓ТРОПЫ', '✓КАРТЫ ОФЛАЙН', '✓SOS'] and h['go'] == 'ПОЕХАЛИ ▶' and h['op'] > .9 and 'Russo One' in h['font'] and h['font_ok'] and h['tagTop'] >= h['vidBottom'] - 2, h)
+            g = await gone_within(pg, 2500)
+            check(f'[{vp[0]}px] gone when the video ends (~5 s in all)', g is not None, g)
             await pg.reload(); await pg.wait_for_timeout(400)
             check(f'[{vp[0]}px] not shown again within 30 s', await pg.evaluate("!document.getElementById('splash')"))
             check(f'[{vp[0]}px] the name: title, home-screen name', await pg.evaluate("document.title === 'Веллобанда' && document.querySelector('meta[name=apple-mobile-web-app-title]').content === 'Веллобанда'"))
@@ -59,13 +66,15 @@ async def main():
         for lang, name in (('en', 'Vellobanda'), ('he', 'Vellobanda')):
             b, pg, errs = await run(p, url, (390, 844), lang)
             await pg.wait_for_timeout(1500)
-            check(f'{lang}: the title «{name}», the video plays', await pg.evaluate("document.title") == name and (await pg.evaluate(ST) or {}).get('t', 0) > .3 and not errs, errs[:2]); await b.close()
+            check(f'{lang}: the title «{name}», the video plays', await pg.evaluate("document.title") == name and (await pg.evaluate(ST) or {}).get('t', 0) > .3 and not errs, errs[:2])
+            h = await pg.evaluate(HUD)
+            check(f'{lang}: the readout translated', h and (h['tag'], h['go']) == {'en': ('MTB BIKE COMPUTER + NAVIGATOR', "LET'S RIDE ▶"), 'he': ('מחשב רכיבה MTB + ניווט', 'יוצאים לדרך ◀')}[lang], h and [h['tag'], h['go']]); await b.close()
         m = json.load(open(os.path.join(DIMA, 'manifest.webmanifest'), encoding='utf-8'))
         check('the manifest: «Веллобанда»', m['name'] == 'Веллобанда' and m['short_name'] == 'Веллобанда', m['name'])
         b, ctx, pg, log = await open_app(p, url, Mocks(), sw=True); await pg.wait_for_timeout(2500)
         await pg.evaluate("fetch('splash.mp4', { headers: { Range: 'bytes=0-1000' } }).then(r => r.status)"); await pg.wait_for_timeout(500)
         c = await pg.evaluate("caches.open('velo-me-shell-v2').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.split('/').pop()))")
-        check('the service worker keeps the last frame for offline starts and leaves the video alone', 'splash-end.jpg' in c and 'splash.mp4' not in c, c)
+        check('the service worker keeps the last frame and the font for offline starts and leaves the video alone', 'splash-end.jpg' in c and 'russo-cyr.woff2' in c and 'russo-lat.woff2' in c and 'splash.mp4' not in c, c)
         check('no JS errors (service worker page)', not log['errors'], log['errors'][:3])
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
