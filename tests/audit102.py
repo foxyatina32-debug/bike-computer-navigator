@@ -102,7 +102,7 @@ async def main():
         raw = await pg.evaluate("window.__shared") or ''
         d = json.loads(raw) if raw else {}
         check('backup file: no Google / Thunderforest / Mapy.com keys', raw and 'AIzaTEST' not in raw and 'TF-SECRET' not in raw and 'MAPY-SECRET' not in raw and 'settings' in d.get('ls', {}), list(d.get('ls', {}))[:10])
-        check('backup file named velocomp-backup-…', (await pg.evaluate("window.__fname") or '').startswith('velocomp-backup-'))
+        check('backup file named vellobanda-backup-… (v167: the new name)', (await pg.evaluate("window.__fname") or '').startswith('vellobanda-backup-'))
         await pg.evaluate("localStorage.removeItem('velo:gkey'); localStorage.removeItem('velo:tfkey')")
         old = {'app': 'velokomp', 'ver': 2, 'rides': [], 'routes': [], 'ls': {'gkey': json.dumps('AIzaOLD'), 'tfkey': json.dumps('TF-OLD')}}
         path = os.path.join(tempfile.mkdtemp(prefix='velo-'), 'old.json'); open(path, 'w').write(json.dumps(old))
