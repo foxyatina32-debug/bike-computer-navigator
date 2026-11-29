@@ -175,6 +175,8 @@ const tr = (() => {
   Object.assign(D, {"Диагностика компаса": ["Compass diagnostics", "אבחון מצפן"], "Запись не начата — нет доступа к геолокации": ["Recording not started — no access to location", "ההקלטה לא התחילה — אין גישה למיקום"]});
   Object.assign(D, {"заставка: кадр виден целиком — верх больше не прячется под строкой состояния iPhone": ["splash screen: the whole frame is visible — its top no longer hides under the iPhone status bar", "מסך הפתיחה: כל הפריים נראה — החלק העליון כבר לא מוסתר מתחת לשורת המצב של האייפון"]});
   Object.assign(D, {"Отменить": ["Cancel", "ביטול"], "Автовыбор": ["Auto", "אוטומטי"]});
+  Object.assign(D, {"Адрес приложения скопирован — откройте Safari и вставьте его": ["The app's address is copied — open Safari and paste it", "כתובת האפליקציה הועתקה — פתחו את Safari והדביקו אותה"]});
+  Object.assign(D, {"Вы уже в Safari": ["You are in Safari already", "אתם כבר ב-Safari"], "Safari есть только на iPhone, iPad и Mac. Адрес приложения скопирован": ["Safari is only on iPhone, iPad and Mac. The app's address is copied", "Safari קיים רק באייפון, באייפד ובמק. כתובת האפליקציה הועתקה"], "Safari не открылся (нужна iOS 17 или новее). Адрес приложения скопирован: откройте Safari и вставьте его": ["Safari did not open (iOS 17 or later is needed). The app's address is copied: open Safari and paste it", "Safari לא נפתח (נדרשת iOS 17 ומעלה). כתובת האפליקציה הועתקה: פתחו את Safari והדביקו אותה"], "Последняя известная позиция": ["Last known position", "המיקום הידוע האחרון"], "Мои координаты": ["My coordinates", "הקואורדינטות שלי"], "Запись уже идёт в другой вкладке — завершите её там": ["A ride is already being recorded in another tab — finish it there", "כבר מתבצעת הקלטה בלשונית אחרת — סיימו אותה שם"], "В Историю (в «Мои маршруты» — поездки от 500 м)": ["To History (to «My routes» — rides from 500 m)", "להיסטוריה (ל«המסלולים שלי» — רכיבות מ-500 מ׳)"], "В Историю и в «Мои маршруты»": ["To History and «My routes»", "להיסטוריה ול«המסלולים שלי»"], "В файле — поездки, маршруты, настройки и место дома. Ключи карт и адрес вашего прокси в файл не попадают.": ["The file holds rides, routes, settings and your home place. Map keys and your proxy address are not written into it.", "בקובץ — רכיבות, מסלולים, הגדרות ומיקום הבית. מפתחות המפות וכתובת הפרוקסי שלכם לא נכתבים אליו."], "по аудиту: офлайн-карта не открывается пустой, private-дороги, честные подсказки, SOS со старой точкой, без обновления в поездке; кнопки Chrome и Safari": ["by the audit: the offline map no longer opens blank, private ways, honest hints, SOS with an old fix, no update during a ride; Chrome and Safari buttons", "לפי הביקורת: המפה האופליין לא נפתחת ריקה, דרכים פרטיות, רמזים כנים, SOS עם מיקום ישן, בלי עדכון באמצע רכיבה; כפתורי Chrome ו-Safari"]});
   Object.assign(D, {"Кнопка Chrome сработает, если Chrome установлен; если нет — приложение скажет об этом и скопирует адрес. Сохранённые поездки и маршруты у каждого браузера свои.": ["The Chrome button works if Chrome is installed; if not, the app says so and copies the address. Each browser keeps its own rides and routes.", "כפתור Chrome עובד אם Chrome מותקן; אם לא — האפליקציה תגיד זאת ותעתיק את הכתובת. לכל דפדפן הנסיעות והמסלולים שלו."]});
   Object.assign(D, {"Вы уже в Chrome": ["You are in Chrome already", "אתם כבר ב-Chrome"], "Chrome не открылся — возможно, он не установлен. Адрес приложения скопирован: откройте Chrome и вставьте его": ["Chrome did not open — maybe it is not installed. The app's address is copied: open Chrome and paste it", "Chrome לא נפתח — אולי הוא לא מותקן. כתובת האפליקציה הועתקה: פתחו את Chrome והדביקו אותה"], "Адрес приложения скопирован — откройте Chrome и вставьте его": ["The app's address is copied — open Chrome and paste it", "כתובת האפליקציה הועתקה — פתחו את Chrome והדביקו אותה"], "кнопка «Открыть в Chrome» работает на iPhone и Android и подсказывает, если Chrome не открылся": ["the «Open in Chrome» button works on iPhone and Android and tells you if Chrome did not open", "הכפתור «פתח ב-Chrome» עובד באייפון ובאנדרואיד ומודיע אם Chrome לא נפתח"]});
   Object.assign(D, {"Любая длина": ["Any length", "כל אורך"], "до 20 км": ["up to 20 km", "עד 20 ק״מ"], "40+ км": ["40+ km", "40+ ק״מ"], "Только кольца": ["Loops only", "רק מעגליים"], "Под фильтр ничего не подошло": ["Nothing fits the filter", "שום דבר לא מתאים לסינון"], "всего рядом": ["nearby in all", "בסך הכול בסביבה"], "кольцо": ["loop", "מעגלי"], "«Трассы рядом»: фильтр по длине и «только кольца»": ["«Trails nearby»: a length filter and «loops only»", "«שבילים בסביבה»: סינון לפי אורך ו«רק מעגליים»"]});
@@ -1217,6 +1219,7 @@ body.ridemode #t-ret.offer{opacity:1!important;pointer-events:auto!important}
 .trafb{font-size:20px}
 .trafb.on{background:var(--accent);border-color:var(--accent)}
 .trafb.ovh{display:none}
+.sos-old{color:#ffb020!important;font-weight:800}
 .sos-ll{font:800 24px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3px;margin:2px 0 0;user-select:all;-webkit-user-select:all}
 .sos-call{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}.sos-call .btn{justify-content:flex-start;gap:10px;text-decoration:none;color:inherit}.sos-call .btn b{color:#f87171;min-width:34px}
 .nv-then{display:block;opacity:.8;font-size:.82em;margin-top:1px}
@@ -1812,6 +1815,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <details class="grp" data-g="data"><summary><span>💾 Данные</span><small>Копия всех поездок и маршрутов, восстановление</small></summary>
   <h3>Данные</h3>
   <p class="note" style="margin-top:0">Все поездки, маршруты и настройки одним файлом — на всякий случай или для переноса на другой телефон. Куда сохранить, выбираете вы.</p>
+  <p class="note" style="margin:0 0 8px">В файле — поездки, маршруты, настройки и место дома. Ключи карт и адрес вашего прокси в файл не попадают.</p>
   <div class="row"><button class="btn pri" id="bk-exp">📦 Сохранить копию</button><label class="btn" for="bk-file">Восстановить из файла</label></div>
   <p class="note" id="bk-last"></p>
   <input type="file" id="bk-file" hidden>
@@ -1841,7 +1845,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <h3>О приложении</h3>
   <p class="note" id="ver-note" style="margin-top:0"></p>
   <div class="row" style="margin:0 0 8px;align-items:center"><button class="btn" id="upd-go">Проверить обновление</button><span class="note" style="margin:0">Сборка <b id="upd-build"></b></span></div>
-  <div class="row" style="margin-bottom:8px"><a class="btn" id="open-chrome" href="googlechromes://foxyatina32-debug.github.io/bike-computer-navigator/dima/">Открыть в Chrome</a><a class="btn" href="https://foxyatina32-debug.github.io/bike-computer-navigator/dima/" target="_blank" rel="noopener">Открыть в Safari</a></div>
+  <div class="row" style="margin-bottom:8px"><a class="btn" id="open-chrome" href="googlechromes://foxyatina32-debug.github.io/bike-computer-navigator/dima/">Открыть в Chrome</a><a class="btn" id="open-safari" href="https://foxyatina32-debug.github.io/bike-computer-navigator/dima/" target="_blank" rel="noopener">Открыть в Safari</a></div>
   <p class="note">Кнопка Chrome сработает, если Chrome установлен; если нет — приложение скажет об этом и скопирует адрес. Сохранённые поездки и маршруты у каждого браузера свои.</p>
   <p class="note">Safari передаёт GPS только при включённом экране. Установите приложение: «Поделиться» → «На экран Домой».</p>
   <p class="note">Карты: Israel Hiking Map (CC BY-NC-SA 3.0), CyclOSM, OpenTopoMap, Esri, © участники OpenStreetMap. Маршруты: BRouter, OSRM. Поиск: Nominatim. Трассы: Overpass API.</p>
@@ -1873,7 +1877,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 <button class="sosfab" id="t-sos" aria-label="Экстренно">SOS</button>
 <div class="ask" id="ask-sos" hidden><div class="box">
   <h2>Экстренно</h2>
-  <p class="note" style="margin:0">Мои координаты</p>
+  <p class="note" id="sos-lbl" style="margin:0">Мои координаты</p>
   <div class="sos-ll" id="sos-ll">Жду GPS…</div>
   <p class="note" id="sos-meta" style="margin:2px 0 10px"></p>
   <button class="btn" id="sos-geo" hidden style="margin:-4px 0 10px">Повторить</button>
@@ -2292,7 +2296,9 @@ const OVERS = {
 const TILE_CACHE = 'velo-tiles-v1';
 let tileCache = null;
 const canCache = 'caches' in window && window.isSecureContext;
-if (canCache) caches.open(TILE_CACHE).then(c => tileCache = c).catch(() => {});
+// v172 (audit 3): the store opens a moment after the map asks for its first tiles — those wait for it (they used to go to the
+// network and stayed blank with no network although they were saved)
+const tileCacheP = canCache ? caches.open(TILE_CACHE).then(c => (tileCache = c)).catch(() => null) : Promise.resolve(null);
 // Tile layer that serves tiles saved for offline use first, then the network.
 const CachedTileLayer = L.TileLayer.extend({
   createTile(coords, done) {
@@ -2301,7 +2307,8 @@ const CachedTileLayer = L.TileLayer.extend({
     L.DomEvent.on(img, 'error', L.Util.bind(this._tileOnError, this, done, img));
     img.addEventListener('load', () => { if (img._blob) { URL.revokeObjectURL(img._blob); img._blob = null; } });
     const url = this.getTileUrl(coords); const net = () => { img.src = url; };
-    if (!tileCache) { net(); return img; }
+    if (!tileCache) { tileCacheP.then(c => c ? c.match(url) : null).then(r => r && r.type !== 'opaque' ? r.blob() : null)
+      .then(b => { if (b) { img._blob = URL.createObjectURL(b); img.src = img._blob; } else net(); }).catch(net); return img; }
     tileCache.match(url).then(r => r && r.type !== 'opaque' ? r.blob() : null)
       .then(b => { if (b) { img._blob = URL.createObjectURL(b); img.src = img._blob; } else net(); }).catch(net);
     return img;
@@ -3574,6 +3581,10 @@ const SOS = {
     const f = this.fix();
     const no = !f && GPS.denied;   // v166 (audit): no location access — said here, not in a second window over this one
     $('#sos-ll').textContent = f ? `${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}` : no ? 'Нет доступа к геолокации' : 'Жду GPS…';
+    // v172 (audit 3): an old fix (over a minute) is called «last known position» with its age, beside the coordinates
+    const age = f ? Date.now() - (f.t || Date.now()) : 0, old = f && age > 60000;
+    $('#sos-lbl').textContent = old ? `⚠️ ${tr('Последняя известная позиция')} · ${Math.round(age / 60000)} ${tr('мин назад')}` : tr('Мои координаты');
+    $('#sos-lbl').classList.toggle('sos-old', !!old);
     $('#sos-meta').textContent = f ? `Точность ±${Math.round(f.acc)} м` + (Places.cur ? ` · Рядом: ${Places.cur}` : '') + ` · ${new Date(f.t || Date.now()).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : no ? GEO_HOW[geoPlatform()] : '';
     $('#sos-geo').hidden = !no;
     ['#sos-wa', '#sos-share', '#sos-copy'].forEach(k => $(k).disabled = !f);
@@ -3717,7 +3728,7 @@ document.addEventListener('keydown', e => {
   const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
   if (e.key === 'Escape') { const ask = $$('.ask').find(a => !a.hidden); if (ask) { const x = ask.querySelector('.cancel'); if (x) x.click(); else ask.hidden = true; } else if (!$('#v3d').hidden) close3D(); else showTab('rec'); return; }
   if (!$$('.ask').every(a => a.hidden)) return;
-  if (e.code === 'Space') { e.preventDefault(); $('#c-play').click(); }
+  if (e.code === 'Space' && $$('.sheet').every(x => x.hidden)) { e.preventDefault(); $('#c-play').click(); }   // v172: only on the map
   else if (e.key === '+' || e.key === '=') map.zoomIn();
   else if (e.key === '-' || e.key === '_') map.zoomOut();
   else if (e.key === 'c' || e.key === 'C' || e.key === 'с' || e.key === 'С') $('#z-me').click();
@@ -3838,6 +3849,9 @@ function gapAlong(a, b, d, gapMs) {
 const Ride = {
   status: 'idle', startTs: 0, movingMs: 0, dist: 0, max: 0, asc: 0, desc: 0, altRef: null, track: [], autoPaused: false, slowSince: 0, lastTick: 0, line: null,
   start() {
+    // v172 (audit 3): another tab of the app records already → this one does not start (their saved copies overwrote each other)
+    let other = false; try { other = RideTabs.busy(); } catch {}   // (RideTabs is set up further down; a ride restored at start comes later)
+    if (this.status === 'idle' && other) { toast(tr('Запись уже идёт в другой вкладке — завершите её там'), 5000); return; }
     if (this.status === 'idle') Object.assign(this, { startTs: Date.now(), movingMs: 0, dist: 0, max: 0, asc: 0, desc: 0, altRef: null, altS: null, track: [], brk: [], est: [], autoPaused: false });
     if (!this.brk) this.brk = [];
     if (!Array.isArray(this.est)) this.est = [];
@@ -4019,6 +4033,7 @@ $('#c-stop').onclick = () => {
   if (Ride.status === 'idle') return;
   delArmed = 0; $('#st-del b').textContent = 'Удалить без сохранения';
   $('#ask-stop-info').textContent = `${fmtKm(Ride.dist)} км · ${fmtClock(Ride.movingMs)} в движении`;
+  $('#st-save span').textContent = tr(Ride.dist >= 500 ? 'В Историю и в «Мои маршруты»' : 'В Историю (в «Мои маршруты» — поездки от 500 м)');   // v172 (audit 3)
   $('#ask-stop').hidden = false;
 };
 $('#st-save').onclick = async () => { $('#ask-stop').hidden = true; if (await Ride.stop(true)) quickSave(Ride.lastSaved); };
@@ -4314,7 +4329,7 @@ const NO_HW = /^(motorway|motorway_link|construction|proposed|platform|raceway|b
 function wayCost(t, bk, terrain, loose) {
   const h = t.highway; if (!h || NO_HW.test(h)) return null;
   const B = BIKES[bk], bic = t.bicycle || '', acc = t.access || '';
-  if (bic === 'no' || bic === 'use_sidepath') return null;
+  if (bic === 'no' || bic === 'use_sidepath' || bic === 'private') return null;   // v172 (audit 3): bicycle=private is closed to bikes too
   const bikeOk = /^(yes|designated|permissive)$/.test(bic);
   if (!bikeOk && /^(private|no)$/.test(acc)) return null;
   const sc = surfClass(t); const ms = t['mtb:scale'] != null ? parseInt(t['mtb:scale']) : null;
@@ -7738,7 +7753,7 @@ async function preRender() {
   const HW = { steps: PR3('лестница', 'steps', 'מדרגות'), ford: PR3('брод', 'ford', 'מעבר מים'), rail: PR3('ж/д переезд', 'level crossing', 'מפגש רכבת'), gate: PR3('шлагбаум или ворота', 'gate', 'מחסום או שער'), bollard: PR3('столбики', 'bollards', 'עמודונים'), desc: PR3(`крутой спуск до ${dmax}%`, `steep descent up to ${dmax}%`, `ירידה תלולה עד ${dmax}%`), serp: PR3('серпантин', 'switchbacks', 'סרפנטינות') };
   const hard = Object.keys(HW).filter(k => cnt[k]).map(k => HW[k] + (cnt[k] > 1 && k !== 'desc' ? ' ×' + cnt[k] : ''));
   if (hard.length) row('⚠️', PR3('По пути: ', 'On the way: ', 'בדרך: ') + hard.join(', '), cnt.steps || cnt.ford ? PR3('Подсказка придёт заранее, на карточке «Впереди…»', 'You get a heads-up in advance on the «Ahead…» card', 'תקבלו התראה מראש בכרטיס «לפנים…»') : '', !!(cnt.steps || cnt.ford || dmax >= 15));
-  else if (RoadAlerts.els) row('✅', PR3('Лестниц, бродов и крутых спусков на маршруте нет', 'No steps, fords or steep descents on the route', 'אין במסלול מדרגות, מעברי מים או ירידות תלולות'));
+  else if (RoadAlerts.els) row('✅', PR3('По данным карты лестниц, бродов и крутых спусков на маршруте не найдено', 'No steps, fords or steep descents found on the route in the map data', 'לפי נתוני המפה לא נמצאו במסלול מדרגות, מעברי מים או ירידות תלולות'));
   // --- surface
   if (ins && ins.data) {
     const mx = ins.data.mix, known = mx[0] + mx[1] + mx[2];
@@ -8426,7 +8441,7 @@ $('#act-file').onchange = async e => {
 // ---- backup: all rides, routes and settings in one file ----
 /* ---- Backup: one file with rides, routes and settings through the share menu (the rider chooses where) ---- */
 const BK_SKIP = ['gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast'];   // acct: sign-in tokens — never in a file
-const BK_KEYS = ['gkey', 'tfkey', 'mapykey'];   // personal API keys: not written into the file (it may be sent to someone)
+const BK_KEYS = ['gkey', 'tfkey', 'mapykey', 'worker', 'lastFix'];   // v172 (audit 3): your proxy's address holds its access key; the last position is not needed   // personal API keys: not written into the file (it may be sent to someone)
 try { localStorage.removeItem('velo:bkNag'); } catch {}
 async function makeBackupFile() {
   const ls = {};
@@ -11216,10 +11231,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '171';
+const APP_BUILD = '172';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "кнопка «Открыть в Chrome» работает на iPhone и Android и подсказывает, если Chrome не открылся";
+const APP_DATE = '2026-11-29', APP_NEWS = "по аудиту: офлайн-карта не открывается пустой, private-дороги, честные подсказки, SOS со старой точкой, без обновления в поездке; кнопки Chrome и Safari";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -11248,6 +11263,14 @@ async function manualUpdate() {
   finally { b.disabled = false; b.textContent = tr('Проверить обновление'); }
 }
 $('#upd-go').onclick = manualUpdate;
+// v172 (audit 3): the tabs of the app tell each other when one records (BroadcastChannel), so a second one does not start a ride
+const RideTabs = { ch: null, heard: 0,
+  busy() { return Date.now() - this.heard < 15000; },
+  init() { try { this.ch = new BroadcastChannel('velo-ride'); this.ch.onmessage = e => { if (e.data && e.data.rec) this.heard = Date.now(); }; } catch {}
+    setInterval(() => { try { if (Ride.status !== 'idle' && this.ch) this.ch.postMessage({ rec: 1 }); } catch {} }, 5000); } };
+RideTabs.init();
+try { const mo = new MutationObserver(ms => ms.forEach(m => { const a = m.target; if (!a.hidden) { const b = a.querySelector('.box button:not([hidden]), .box a.btn'); if (b) try { b.focus({ preventScroll: true }); } catch {} } }));
+  $$('.ask').forEach(a => mo.observe(a, { attributes: true, attributeFilter: ['hidden'] })); } catch {}   // v172 (audit 3): a dialog takes the focus
 // v171: «Открыть в Chrome» — it used to be a plain googlechromes:// link: silent when Chrome is not installed, dead on Android
 // (Chrome opens there by an intent:// link) and on a computer. Now: iPhone — Chrome's own link; Android — the intent link;
 // already in Chrome — said so; Chrome did not open within 2 s (the page is still on screen) — said why, the address copied.
@@ -11260,22 +11283,37 @@ function chromeTarget(ua = navigator.userAgent, touch = navigator.maxTouchPoints
   return { url: null };
 }
 function copyAppUrl() { try { return navigator.clipboard.writeText(APP_URL).then(() => true, () => false); } catch { return Promise.resolve(false); } }
-function openChrome(e) {
-  if (e) e.preventDefault();
-  const t = chromeTarget();
-  if (t.already) { toast(tr('Вы уже в Chrome'), 3000); return; }
-  if (!t.url) { copyAppUrl(); toast(tr('Адрес приложения скопирован — откройте Chrome и вставьте его'), 6000); return; }
-  let left = false; const gone = () => { left = true; };
-  document.addEventListener('visibilitychange', gone, { once: true }); addEventListener('pagehide', gone, { once: true }); addEventListener('blur', gone, { once: true });
-  openChrome.last = t.url;
-  try { location.href = t.url; } catch {}
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', gone); removeEventListener('pagehide', gone); removeEventListener('blur', gone);
-    if (left || document.hidden) return;
-    copyAppUrl(); toast(tr('Chrome не открылся — возможно, он не установлен. Адрес приложения скопирован: откройте Chrome и вставьте его'), 8000);
-  }, 2000);
+// v172: Safari too. iPhone / iPad (any browser, or the app from the home screen, where a plain link stayed inside the app):
+// x-safari-https:// opens Safari itself (iOS 17+); in Safari's own tab — «already»; elsewhere there is no Safari.
+function safariTarget(ua = navigator.userAgent, touch = navigator.maxTouchPoints || 0, standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1), mac = /Macintosh/.test(ua) && !ios;
+  const safariTab = /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser|GSA\/|Chrome|Chromium|Edg\//.test(ua);
+  if ((ios || mac) && safariTab && !standalone) return { already: true };
+  if (ios) return { url: APP_URL.replace(/^https:/, 'x-safari-https:') };
+  return { url: null, none: !mac };
 }
-$('#open-chrome').onclick = openChrome;
+// the link itself is followed by the tap (iPhone lets a tap open another app; a script-made jump is often ignored there);
+// if the page is still on screen 2 s later, the browser did not open — said why, the address copied
+function browserLink(a, target, msgs) {
+  a.addEventListener('click', e => {
+    const t = target();
+    if (t.already) { e.preventDefault(); toast(tr(msgs.already), 3000); return; }
+    if (!t.url) { e.preventDefault(); copyAppUrl(); toast(tr(msgs.none(t)), 6000); return; }
+    a.href = t.url; a.removeAttribute('target'); browserLink.last = t.url;
+    let left = false; const gone = () => { left = true; };
+    document.addEventListener('visibilitychange', gone, { once: true }); addEventListener('pagehide', gone, { once: true }); addEventListener('blur', gone, { once: true });
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', gone); removeEventListener('pagehide', gone); removeEventListener('blur', gone);
+      if (left || document.hidden) return;
+      copyAppUrl(); toast(tr(msgs.fail), 8000);
+    }, 2000);
+  });
+  const t = target(); if (t.url) { a.href = t.url; a.removeAttribute('target'); }   // the right link from the start
+}
+browserLink($('#open-chrome'), () => chromeTarget(), { already: 'Вы уже в Chrome', none: () => 'Адрес приложения скопирован — откройте Chrome и вставьте его',
+  fail: 'Chrome не открылся — возможно, он не установлен. Адрес приложения скопирован: откройте Chrome и вставьте его' });
+browserLink($('#open-safari'), () => safariTarget(), { already: 'Вы уже в Safari', none: t => t.none ? 'Safari есть только на iPhone, iPad и Mac. Адрес приложения скопирован' : 'Адрес приложения скопирован — откройте Safari и вставьте его',
+  fail: 'Safari не открылся (нужна iOS 17 или новее). Адрес приложения скопирован: откройте Safari и вставьте его' });
 $('#upd-build').textContent = APP_BUILD;
 function applyUpdate() {
   if (!Upd.pending) return;
@@ -11283,7 +11321,8 @@ function applyUpdate() {
   // Held back only while really riding (recording or moving in the last 2 minutes); standing still it is safe:
   // the ride is kept on the phone and navigation continues by itself after the reload.
   const moving = Date.now() - Upd.mv < 120000, navOn = !!Nav.route && Nav.route.total - Nav.progress > 60;
-  const busyRide = (Ride.status === 'rec' && !Ride.autoPaused) || (moving && (Ride.status !== 'idle' || navOn));
+  // v172 (audit 3): never during a ride (a stop / pause included) or a navigation — it waits until both are finished
+  const busyRide = Ride.status !== 'idle' || navOn || (moving && !!Nav.route);
   if (busyRide) { if (!Upd.told) { Upd.told = true; toast('Вышла новая версия — обновлю, когда закончите поездку', 4500); } return; }
   Upd.pending = false;
   try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', Upd.build); } catch {}

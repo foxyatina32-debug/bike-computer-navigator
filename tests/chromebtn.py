@@ -34,7 +34,7 @@ async def main():
         early = await pg.evaluate("window.__lastToasts")
         await pg.wait_for_timeout(1900)
         t = await pg.evaluate("window.__lastToasts"); clip = await pg.evaluate("navigator.clipboard.readText()")
-        check('tap: Chrome\'s link tried first (no message at once)', await pg.evaluate("openChrome.last") == 'googlechromes://foxyatina32-debug.github.io/bike-computer-navigator/dima/' and 'Chrome не открылся' not in early, early)
+        check('tap: Chrome\'s link tried first (no message at once)', await pg.evaluate("browserLink.last") == 'googlechromes://foxyatina32-debug.github.io/bike-computer-navigator/dima/' and 'Chrome не открылся' not in early, early)
         check('Chrome did not open in 2 s: the reason said and the address copied (not silent)', 'Chrome не открылся' in t and clip == 'https://foxyatina32-debug.github.io/bike-computer-navigator/dima/', [t[-120:], clip])
         note = await pg.evaluate("document.getElementById('open-chrome').closest('details').textContent")
         check('the note under the button tells what happens without Chrome', 'скажет об этом и скопирует адрес' in note)
