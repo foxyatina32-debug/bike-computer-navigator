@@ -174,6 +174,7 @@ const tr = (() => {
   Object.assign(D, {"Не удалось построить маршруты": ["Could not build routes", "לא הצלחתי לבנות מסלולים"], "Проверьте интернет и нажмите «Ещё варианты»": ["Check the internet and tap «More options»", "בדקו את האינטרנט והקישו «עוד אפשרויות»"]});
   Object.assign(D, {"Диагностика компаса": ["Compass diagnostics", "אבחון מצפן"], "Запись не начата — нет доступа к геолокации": ["Recording not started — no access to location", "ההקלטה לא התחילה — אין גישה למיקום"]});
   Object.assign(D, {"Отменить": ["Cancel", "ביטול"], "Автовыбор": ["Auto", "אוטומטי"]});
+  Object.assign(D, {"Любая длина": ["Any length", "כל אורך"], "до 20 км": ["up to 20 km", "עד 20 ק״מ"], "40+ км": ["40+ km", "40+ ק״מ"], "Только кольца": ["Loops only", "רק מעגליים"], "Под фильтр ничего не подошло": ["Nothing fits the filter", "שום דבר לא מתאים לסינון"], "всего рядом": ["nearby in all", "בסך הכול בסביבה"], "кольцо": ["loop", "מעגלי"], "«Трассы рядом»: фильтр по длине и «только кольца»": ["«Trails nearby»: a length filter and «loops only»", "«שבילים בסביבה»: סינון לפי אורך ו«רק מעגליים»"]});
   Object.assign(D, {"новая заставка: «ВЕЛЛОБАНДА» новым шрифтом и запуск велокомпьютера": ["a new splash screen: «VELLOBANDA» in a new font and the bike computer booting", "מסך פתיחה חדש: «VELLOBANDA» בגופן חדש ומחשב הרכיבה עולה"]});
   Object.assign(D, {"новое название — Веллобанда, новый значок, заставка — видео с друзьями": ["a new name — Vellobanda, a new icon, the splash screen is a video with the friends", "שם חדש — Vellobanda, סמל חדש, מסך הפתיחה הוא סרטון עם החברים"]});
   Object.assign(D, {"запись без GPS не начинается, SOS без второго окна, поворот карты при обводке участка, одинаковые набор высоты и время в сводке и анализе, поиск не заходит на приборы": ["no recording without GPS, SOS without a second window, turning the map while drawing an area, the same climb and time in the summary and the analysis, the search no longer covers the instruments", "אין הקלטה בלי GPS, SOS בלי חלון שני, סיבוב המפה בזמן סימון אזור, אותם טיפוס וזמן בסיכום ובניתוח, החיפוש כבר לא מכסה את המכשירים"]});
@@ -1591,6 +1592,8 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
     <h3 style="margin-top:4px">Маршруты рядом со мной</h3>
     <div class="seg" id="nr-r"><button data-r="5000">5 км</button><button data-r="15000">15 км</button><button data-r="30000">30 км</button></div>
     <div class="seg" id="nr-k" style="margin-top:6px"><button data-k="all" class="on">Все</button><button data-k="mtb">MTB</button><button data-k="bike">Вело</button><button data-k="mine">Мои</button></div>
+    <div class="seg" id="nr-len" style="margin-top:6px"><button data-l="0" class="on">Любая длина</button><button data-l="1">до 20 км</button><button data-l="2">20–40</button><button data-l="3">40+ км</button></div>
+    <label class="chk" style="margin:8px 0 0"><input type="checkbox" id="nr-loop"> Только кольца</label>
     <p class="note" id="nr-status" style="margin:8px 0 0"></p>
     <div class="list" id="nr-list" style="margin-top:8px"></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="nr-load">Обновить</button></div>
@@ -9175,7 +9178,7 @@ async function loadRelation(id, btn) {
 }
 
 /* ================= Routes near me: OpenStreetMap (Israel Hiking base) + my saved routes, nearest first ================= */
-const Near = { seq: 0, at: 0, from: null, r: 0, items: [], kind: 'all' };   // kind (v151, R17): all / mtb / bike / mine
+const Near = { seq: 0, at: 0, from: null, r: 0, items: [], kind: 'all', len: [0, 1, 2, 3].includes(+lsGet('nearLen', 0)) ? +lsGet('nearLen', 0) : 0, loop: !!lsGet('nearLoop', false) };   // v169: len 0 any / 1 up to 20 / 2 20–40 / 3 40+ km; loop: loops only   // kind (v151, R17): all / mtb / bike / mine
 // Metres from p to the nearest point of a line (long lines are sampled so a 10 000-point track stays fast).
 function lineDist(p, c) {
   if (!c || !c.length) return Infinity; if (c.length === 1) return hav(p, c[0]);
@@ -9230,18 +9233,24 @@ async function loadNear() {
 function renderNear() {
   // v151 (R17): MTB apart from ordinary bike routes; the 15 nearest of the chosen kind
   const okK = it => Near.kind === 'all' || (Near.kind === 'mine' ? it.kind === 'mine' : Near.kind === 'mtb' ? it.kind === 'mtb' : it.kind !== 'mine' && it.kind !== 'mtb');
-  const L0 = Near.items.filter(okK).slice(0, 15), km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м';
+  // v169: by length and loops only (the separate «poisk» page had them; the list here did not)
+  const LR = [[0, Infinity], [0, 20000], [20000, 40000], [40000, Infinity]][Near.len] || [0, Infinity];
+  const isLoop = it => it.loop != null ? it.loop : (it.loop = !!(it.line && it.line.length > 1 && isLoopCoords(it.line)));
+  const okF = it => (it.len || 0) >= LR[0] && (it.len || 0) < LR[1] && (!Near.loop || isLoop(it));
+  const kinded = Near.items.filter(okK), L0 = kinded.filter(okF).slice(0, 15), km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м';
   Near.shown = L0; $$('#nr-k button').forEach(b => b.classList.toggle('on', b.dataset.k === Near.kind));
   const where = Near.fromMap ? tr('от центра карты (нет GPS)') : tr('от вас');
-  $('#nr-status').textContent = (L0.length ? `${tr('Найдено')}: ${L0.length} · ${tr('радиус')} ${fmtKm(Near.r)} км · ${where}` : `${tr('В радиусе')} ${fmtKm(Near.r)} км ${tr('маршрутов не нашлось')} · ${where}`)
+  $$('#nr-len button').forEach(b => b.classList.toggle('on', +b.dataset.l === Near.len)); $('#nr-loop').checked = Near.loop;
+  $('#nr-status').textContent = (L0.length ? `${tr('Найдено')}: ${L0.length} · ${tr('радиус')} ${fmtKm(Near.r)} км · ${where}`
+    : kinded.length ? `${tr('Под фильтр ничего не подошло')} · ${tr('всего рядом')}: ${kinded.length}` : `${tr('В радиусе')} ${fmtKm(Near.r)} км ${tr('маршрутов не нашлось')} · ${where}`)
     + (Near.err ? ` · ${tr('OpenStreetMap не ответил')}: ${Near.err}` : '');
   $$('#nr-r button').forEach(b => b.classList.toggle('on', +b.dataset.r === Near.r));
   $('#nr-list').innerHTML = L0.map((it, i) => {
     const kind = it.kind === 'mine' ? tr('Мой') + (it.src ? ' · ' + esc(String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40)) : '') : it.kind === 'mtb' ? 'MTB · OSM' : tr('Вело') + ' · OSM';
     const name = it.name || (it.kind === 'mtb' ? tr('MTB без названия') : it.kind === 'mine' ? tr('Маршрут') : tr('Веломаршрут без названия'));
     const at = it.d < 60 ? tr('вы на маршруте') : `${tr('до него')} ${km(it.d)}`;
-    return `<div class="item nrit" data-nv="${i}"><span class="t">${esc(name)}</span><span class="s">${kind} · ${fmtKm(it.len)} км · ${at}</span><span class="a"><button class="btn sm pri" data-nm="${i}">${tr('Смотреть')}</button><button class="btn sm" data-ng="${i}">${tr('Поехали')}</button></span></div>`;
-  }).join('') || `<div class="empty">${tr('Попробуйте радиус побольше')}</div>`;
+    return `<div class="item nrit" data-nv="${i}"><span class="t">${esc(name)}</span><span class="s">${kind} · ${fmtKm(it.len)} км${isLoop(it) ? ' · ⟳ ' + tr('кольцо') : ''} · ${at}</span><span class="a"><button class="btn sm pri" data-nm="${i}">${tr('Смотреть')}</button><button class="btn sm" data-ng="${i}">${tr('Поехали')}</button></span></div>`;
+  }).join('') || `<div class="empty">${kinded.length ? tr('Под фильтр ничего не подошло') : tr('Попробуйте радиус побольше')}</div>`;
   $$('#nr-list [data-ng]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.ng]); });
   $$('#nr-list [data-nm]').forEach(b => b.onclick = e => { e.stopPropagation(); nearPreview(L0[+b.dataset.nm]); });
   $$('#nr-list [data-nv]').forEach(el => el.onclick = () => nearPreview(L0[+el.dataset.nv]));
@@ -9301,6 +9310,8 @@ $('#nr-pv-back').onclick = () => { const b = NPV.back; nearPvClose(); if (b) b()
 $('#nr-pv-go').onclick = () => nearGo(NPV.it);
 $$('#nr-r button').forEach(b => b.onclick = () => { lsSet('nearR', +b.dataset.r); loadNear(); });
 $$('#nr-k button').forEach(b => b.onclick = () => { Near.kind = b.dataset.k; renderNear(); });
+$$('#nr-len button').forEach(b => b.onclick = () => { Near.len = +b.dataset.l; lsSet('nearLen', Near.len); renderNear(); });
+$('#nr-loop').onchange = e => { Near.loop = e.target.checked; lsSet('nearLoop', Near.loop); renderNear(); };
 $('#nr-load').onclick = () => loadNear();
 
 /* ================= v157: route generator — a few questions, then up to 10 routes ================= */
@@ -11202,10 +11213,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '168';
+const APP_BUILD = '169';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "новая заставка: «ВЕЛЛОБАНДА» новым шрифтом и запуск велокомпьютера";
+const APP_DATE = '2026-11-29', APP_NEWS = "«Трассы рядом»: фильтр по длине и «только кольца»";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
