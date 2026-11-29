@@ -1,8 +1,8 @@
 // Velokomp service worker: keeps the app shell and libraries available offline.
 // Map tiles are cached by the page itself (Cache Storage "velo-tiles-v1").
-const SHELL = 'velo-me-shell-v1';   // v129: pages never wait for a slow network more than 4 s
+const SHELL = 'velo-me-shell-v2';   // v167: + splash.jpg   // v129: pages never wait for a slow network more than 4 s
 const LIBS = 'velo-libs-v1';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html'];
+const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash.jpg'];
 const LIB_HOSTS = ['cdn.jsdelivr.net'];
 // Libraries are cached at install, so the app opens with no network even on the second ever launch.
 const LIB_URLS = [

@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<link rel="preload" as="image" href="splash.jpg" fetchpriority="high">
 <script>
 /* ================= Язык интерфейса =================
    Приложение говорит на языке телефона: русский — как написано в коде, иврит и английский — через словарь ниже,
@@ -171,6 +172,7 @@ const tr = (() => {
   Object.assign(D, {"Не удалось построить маршруты": ["Could not build routes", "לא הצלחתי לבנות מסלולים"], "Проверьте интернет и нажмите «Ещё варианты»": ["Check the internet and tap «More options»", "בדקו את האינטרנט והקישו «עוד אפשרויות»"]});
   Object.assign(D, {"Диагностика компаса": ["Compass diagnostics", "אבחון מצפן"], "Запись не начата — нет доступа к геолокации": ["Recording not started — no access to location", "ההקלטה לא התחילה — אין גישה למיקום"]});
   Object.assign(D, {"Отменить": ["Cancel", "ביטול"], "Автовыбор": ["Auto", "אוטומטי"]});
+  Object.assign(D, {"новая заставка — фотография «Веллобанды»": ["a new splash screen — a picture of «Velloband»", "מסך פתיחה חדש — תמונה של «Velloband»"]});
   Object.assign(D, {"запись без GPS не начинается, SOS без второго окна, поворот карты при обводке участка, одинаковые набор высоты и время в сводке и анализе, поиск не заходит на приборы": ["no recording without GPS, SOS without a second window, turning the map while drawing an area, the same climb and time in the summary and the analysis, the search no longer covers the instruments", "אין הקלטה בלי GPS, SOS בלי חלון שני, סיבוב המפה בזמן סימון אזור, אותם טיפוס וזמן בסיכום ובניתוח, החיפוש כבר לא מכסה את המכשירים"]});
   Object.assign(D, {"Загрузка из OpenStreetMap… сервер иногда отвечает до минуты": ["Loading from OpenStreetMap… the server sometimes takes up to a minute", "טוען מ-OpenStreetMap… השרת עונה לפעמים עד דקה"], "Отменено": ["Cancelled", "בוטל"], "Нажмите «Загрузить», чтобы попробовать ещё раз": ["Tap «Load» to try again", "הקישו «טען» כדי לנסות שוב"], "Overpass не ответил": ["Overpass did not answer", "Overpass לא ענה"], "маршрутов не нашлось": ["no routes found", "לא נמצאו מסלולים"]});
   Object.assign(D, {"GPS недоступен — откуда начать?": ["GPS unavailable — where to start?", "GPS לא זמין — מאיפה להתחיל?"], "Старт — точка на карте": ["Start — a point on the map", "התחלה — נקודה במפה"], "Повторить GPS": ["Retry GPS", "נסה GPS שוב"], "Нажмите на карту — там будет старт": ["Tap the map — the start will be there", "הקישו על המפה — שם תהיה ההתחלה"], "Старт — выбранная точка на карте": ["Start — the point chosen on the map", "התחלה — הנקודה שנבחרה במפה"], "Другая точка": ["Another point", "נקודה אחרת"]});
@@ -785,23 +787,15 @@ body.pv-on #hud{display:none!important}
 .rte-fin{width:36px;height:43px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 #splash{direction:ltr;position:fixed;inset:0;z-index:1000;background:radial-gradient(120% 80% at 50% 40%,#16202d 0%,#0d131b 60%,#090d13 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
 #splash.out{opacity:0;transform:scale(1.04)}
-.sp-bike{width:min(78vw,420px);height:auto;overflow:visible}
-.sp-d{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:spd .5s cubic-bezier(.6,0,.2,1) forwards;animation-delay:var(--d,0s)}
-.sp-wheel .sp-d{animation-delay:var(--d,0s)}
-.sp-tyre{stroke:#e8eef5;stroke-width:11}.sp-rim{stroke:#55606e;stroke-width:3}
-.sp-spk{stroke:#55606e;stroke-width:1.6;fill:none;opacity:0;animation:spf .3s .4s forwards}
-.sp-hub{fill:#e2e08a;opacity:0;animation:spf .25s .45s forwards}
-.sp-frame{stroke:url(#spg);stroke-width:14}.sp-head{stroke:#e2e08a;stroke-width:17}
-.sp-fork{stroke:#e8eef5;stroke-width:9}.sp-lower{stroke:#e8eef5;stroke-width:14}.sp-cock{stroke:#e8eef5;stroke-width:7}.sp-saddle{stroke:#e8eef5;stroke-width:10}.sp-ring{stroke:#e2e08a;stroke-width:5}
-.sp-knob{fill:none;stroke:#e8eef5;stroke-width:7;stroke-dasharray:4 7;opacity:0;animation:spf .3s .4s forwards}
-.sp-trail{stroke:#b6dd78;stroke-width:4;stroke-dasharray:1;opacity:.55;animation-duration:.8s}
-.sp-spin{transform-box:fill-box;transform-origin:center;animation:spr 1s linear infinite}
-.sp-ride{animation:spm 1.3s cubic-bezier(.3,0,.2,1) both}
-.sp-name{font:900 clamp(30px,9vw,44px)/1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:.32em;padding-left:.32em;color:#f2f5f8;opacity:0;transform:translateY(8px);animation:spt .4s .5s forwards}
-.sp-sub{font:600 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:.38em;padding-left:.38em;color:#b6dd78;opacity:0;animation:spt .4s .6s forwards}
-@keyframes spd{to{stroke-dashoffset:0}}@keyframes spf{to{opacity:1}}@keyframes spr{to{transform:rotate(360deg)}}
-@keyframes spt{to{opacity:1;transform:none}}@keyframes spm{0%{transform:translateX(-26px)}100%{transform:translateX(10px)}}
-@media (prefers-reduced-motion:reduce){.sp-d,.sp-spk,.sp-hub,.sp-knob,.sp-name,.sp-sub{animation:none;stroke-dashoffset:0;opacity:1;transform:none}.sp-spin,.sp-ride{animation:none}}
+/* v167: the splash is a picture — the rider with his Trek and «Веллобанда» (splash.jpg, 1080×2160): whole on the phone,
+   the same picture blurred behind it fills a wide screen */
+#splash::before{content:'';position:absolute;inset:-40px;background:url(splash.jpg) center/cover;filter:blur(28px) brightness(.45);opacity:0;transition:opacity .3s}
+#splash.ld::before{opacity:1}
+.sp-img{position:relative;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.03);transition:opacity .35s ease,transform 1.6s ease-out}
+#splash.ld .sp-img{opacity:1;transform:none}
+.sp-name{position:absolute;font:900 clamp(30px,9vw,44px)/1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:.32em;padding-left:.32em;color:#f2f5f8}
+#splash.ld .sp-name{display:none}
+@media (prefers-reduced-motion:reduce){.sp-img{transition:none;transform:none}}
 .ask{position:fixed;inset:0;z-index:90;background:rgba(5,8,12,.55);display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(var(--tabs-b) + 12px)}
 .ask.nb{background:none;pointer-events:none;align-items:flex-end;padding-bottom:var(--nw-b,calc(var(--hud-b) + 200px))}
 .ask.nb .box{pointer-events:auto;max-width:360px;padding:12px 14px 10px;box-shadow:0 10px 40px rgba(0,0,0,.65)}
@@ -1331,32 +1325,8 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </head>
 <body>
 <div id="splash" aria-hidden="true">
-  <svg viewBox="0 0 600 380" class="sp-bike">
-    <defs>
-      <linearGradient id="spg" x1="0" x2="1"><stop offset="0" stop-color="#e2e08a"/><stop offset="1" stop-color="#b6dd78"/></linearGradient>
-      <radialGradient id="spglow"><stop offset="0" stop-color="#e2e08a" stop-opacity=".22"/><stop offset="1" stop-color="#e2e08a" stop-opacity="0"/></radialGradient>
-    </defs>
-    <ellipse cx="300" cy="260" rx="290" ry="120" fill="url(#spglow)"/>
-    <path class="sp-d sp-trail" pathLength="1" d="M10 352 C90 340 140 360 210 350 S330 338 400 350 S520 362 590 346"/>
-    <g class="sp-ride">
-      <g class="sp-wheel" style="--d:0.025s"><circle class="sp-knob" cx="140" cy="250" r="97"/><circle class="sp-d sp-tyre" pathLength="1" cx="140" cy="250" r="90"/><circle class="sp-d sp-rim" pathLength="1" cx="140" cy="250" r="76"/>
-        <g class="sp-spin"><circle cx="140" cy="250" r="76" fill="none" stroke="none"/><path class="sp-spk" d="M140 174V326M64 250H216M86 196 194 304M194 196 86 304"/></g><circle cx="140" cy="250" r="8" class="sp-hub"/></g>
-      <g class="sp-wheel" style="--d:0.075s"><circle class="sp-knob" cx="474" cy="250" r="97"/><circle class="sp-d sp-tyre" pathLength="1" cx="474" cy="250" r="90"/><circle class="sp-d sp-rim" pathLength="1" cx="474" cy="250" r="76"/>
-        <g class="sp-spin"><circle cx="474" cy="250" r="76" fill="none" stroke="none"/><path class="sp-spk" d="M474 174V326M398 250H550M420 196 528 304M528 196 420 304"/></g><circle cx="474" cy="250" r="8" class="sp-hub"/></g>
-      <!-- XC hardtail: big down tube, top tube dropping to a low seat cluster, compact rear triangle, 100 mm fork -->
-      <path class="sp-d sp-frame" pathLength="1" style="--d:0.15s" d="M276 266 L424 160 M424 128 L254 150 L276 266 L140 250 L252 158"/>
-      <path class="sp-d sp-head" pathLength="1" style="--d:0.225s" d="M420 112 L430 166"/>
-      <path class="sp-d sp-fork" pathLength="1" style="--d:0.275s" d="M430 168 L450 216"/>
-      <path class="sp-d sp-lower" pathLength="1" style="--d:0.325s" d="M447 210 L474 250"/>
-      <path class="sp-d sp-cock" pathLength="1" style="--d:0.35s" d="M254 150 L244 104"/>
-      <path class="sp-d sp-saddle" pathLength="1" style="--d:0.4s" d="M210 98 Q240 90 270 100"/>
-      <path class="sp-d sp-cock" pathLength="1" style="--d:0.375s" d="M420 112 L442 106 M434 99 Q447 100 449 111"/>
-      <circle class="sp-d sp-ring" pathLength="1" style="--d:0.4s" cx="276" cy="266" r="20"/>
-      <path class="sp-d sp-cock" pathLength="1" style="--d:0.425s" d="M276 266 L298 302 M285 302 H311"/>
-    </g>
-  </svg>
+  <img class="sp-img" src="splash.jpg" alt="" decoding="async" fetchpriority="high" onload="this.parentNode.classList.add('ld')">
   <div class="sp-name">VELOCOMP</div>
-  <div class="sp-sub">XC · MTB · ISRAEL</div>
 </div>
 <script>
 (() => {
@@ -1365,7 +1335,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   try { const k = 'velo:splashAt', t = +sessionStorage.getItem(k) || 0; if (Date.now() - t < 30000) skip = true; sessionStorage.setItem(k, Date.now()); } catch {}
   if (skip) { el.remove(); return; }
   const hide = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 450); };
-  setTimeout(hide, matchMedia('(prefers-reduced-motion: reduce)').matches ? 700 : 1300);
+  setTimeout(hide, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 1800);
   addEventListener('pointerdown', hide, { once: true, capture: true });
 })();
 </script>
@@ -11183,10 +11153,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '166';
+const APP_BUILD = '167';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "запись без GPS не начинается, SOS без второго окна, поворот карты при обводке участка, одинаковые набор высоты и время в сводке и анализе, поиск не заходит на приборы";
+const APP_DATE = '2026-11-29', APP_NEWS = "новая заставка — фотография «Веллобанды»";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
