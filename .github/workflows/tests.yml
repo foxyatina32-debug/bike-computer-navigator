@@ -1,0 +1,53 @@
+# Автоматическая проверка: на каждый запрос на слияние в main GitHub запускает основные тесты приложения.
+# Каждый набор — отдельная задача (параллельно); итоговая отметка «Все тесты» зелёная, только если прошли все.
+# Запустить вручную: вкладка Actions → «Тесты» → Run workflow.
+name: Тесты
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.t }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        t: [splash, v166, regression, startup153, update, swslow, screens, wide, backup, account, stopbtn,
+            generator, areagen, homeways, minifit, compassperm, google, modes, share, gmsearch]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Playwright и Chromium
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Исходники Leaflet для тестов (кэш)
+        uses: actions/cache@v4
+        with:
+          path: tests/.cache/libs
+          key: leaflet-1.9.4-rotate-0.2.8
+      - name: Тест ${{ matrix.t }}
+        run: python3 tests/${{ matrix.t }}.py
+
+  all:
+    name: Все тесты
+    if: always()
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Итог
+        run: |
+          if [ "${{ needs.test.result }}" = "success" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi
