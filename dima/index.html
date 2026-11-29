@@ -168,6 +168,8 @@ const tr = (() => {
   Object.assign(D, {"До дома по прямой": ["To home in a straight line", "עד הבית בקו ישר"], "Самая короткая": ["The shortest", "הקצרה ביותר"], "Вы уже у дома — для прогулки выберите «Кольцо от дома»": ["You are at home already — for a ride choose «Loop from home»", "אתם כבר ליד הבית — לרכיבה בחרו «מעגלי מהבית»"], "самая короткая и похожие": ["the shortest and similar ones", "הקצרה ביותר ודומות לה"], "Домой — самая короткая дорога": ["Home — the shortest way", "הביתה — הדרך הקצרה ביותר"], "крюк": ["detour", "עיקוף"]});
   Object.assign(D, {"Домой": ["Home", "הביתה"]});
   Object.assign(D, {"генератор маршрутов: «🏠 Домой — разными дорогами» — от того места, где вы сейчас, до дома: самая короткая дорога или с крюком нужной длины": ["route generator: «🏠 Home — different ways» — from where you are to home: the shortest way or a detour of the length you want", "מחולל מסלולים: «🏠 הביתה — בדרכים שונות» — מהמקום שבו אתם נמצאים עד הבית: הדרך הקצרה ביותר או עם עיקוף באורך הרצוי"]});
+  Object.assign(D, {"Не удалось построить маршруты": ["Could not build routes", "לא הצלחתי לבנות מסלולים"], "Проверьте интернет и нажмите «Ещё варианты»": ["Check the internet and tap «More options»", "בדקו את האינטרנט והקישו «עוד אפשרויות»"]});
+  Object.assign(D, {"цифры на нижней панели больше не налезают друг на друга; «Домой — разными дорогами» и генератор надёжнее на бездорожье": ["the numbers on the bottom panel no longer run into each other; «Home — different ways» and the generator are more reliable off road", "המספרים בלוח התחתון כבר לא עולים זה על זה; «הביתה — בדרכים שונות» והמחולל אמינים יותר בשטח"]});
   Object.assign(D, {"Вернуть обычную карту (2D)": ["Back to the normal map (2D)", "חזרה למפה הרגילה (2D)"], "Навигация в 3D, как в Google Maps и Waze": ["3D navigation, like Google Maps and Waze", "ניווט בתלת־ממד, כמו ב-Google Maps וב-Waze"], "Обычная карта (2D)": ["Normal map (2D)", "מפה רגילה (2D)"], "3D-навигация работает только с интернетом": ["3D navigation needs the internet", "ניווט בתלת־ממד דורש אינטרנט"], "3D-карта не загрузилась — навигация в 2D": ["The 3D map did not load — navigating in 2D", "מפת התלת־ממד לא נטענה — ניווט ב-2D"], "3D-карта остановилась — навигация в 2D": ["The 3D map stopped — navigating in 2D", "מפת התלת־ממד נעצרה — ניווט ב-2D"], "Навигация в 3D · «2D» — обычная карта": ["3D navigation · «2D» — the normal map", "ניווט בתלת־ממד · «2D» — המפה הרגילה"], "Нет интернета — навигация в 2D": ["No internet — navigating in 2D", "אין אינטרנט — ניווט ב-2D"]});
   Object.assign(D, {"Пропавшее с телефона восстановлено из аккаунта — в аккаунте ничего не удалено": ["What went missing from the phone is restored from the account — nothing was deleted there", "מה שנעלם מהטלפון שוחזר מהחשבון — שום דבר לא נמחק שם"]});
   Object.assign(D, {"Генератор маршрутов": ["Route generator", "מחולל מסלולים"], "Ответьте на несколько вопросов — приложение подберёт до 10 маршрутов: кольца и маршруты в нужную сторону, трассы OpenStreetMap, ваши маршруты и каталог Rochvim Kavuh.": ["Answer a few questions — the app picks up to 10 routes: loops and rides in the direction you want, OpenStreetMap trails, your routes and the Rochvim Kavuh catalog.", "ענו על כמה שאלות — האפליקציה תבחר עד 10 מסלולים: מעגלים ומסלולים לכיוון הרצוי, שבילי OpenStreetMap, המסלולים שלכם וקטלוג רוכבים קבוע."], "Ещё варианты": ["More options", "עוד אפשרויות"], "Изменить запрос": ["Change the request", "שינוי הבקשה"], "← Назад": ["← Back", "← חזרה"], "Открыть на сайте": ["Open on the site", "פתח באתר"], "К старту": ["To the start", "להתחלה"], "Вопрос": ["Question", "שאלה"], "Какой маршрут?": ["What kind of route?", "איזה מסלול?"], "⟳ Кольцо": ["⟳ Loop", "⟳ מעגלי"], "Вернуться туда, откуда выехал": ["Come back to where you set off", "לחזור לנקודת היציאה"], "→ В одну сторону": ["→ One way", "→ בכיוון אחד"], "Финиш в другом месте": ["Finish somewhere else", "סיום במקום אחר"], "Неважно": ["Doesn't matter", "לא משנה"], "Покажи и то, и другое": ["Show both", "הראה את שניהם"], "Какой длины?": ["How long?", "באיזה אורך?"], "Или по времени в седле": ["Or by time in the saddle", "או לפי זמן רכיבה"], "Своя длина, км": ["Own length, km", "אורך משלך, ק״מ"], "В какую сторону?": ["Which direction?", "לאיזה כיוון?"], "В любую сторону": ["Any direction", "לכל כיוון"], "в любую сторону": ["any direction", "לכל כיוון"], "Варианты в разные стороны": ["Options in different directions", "אפשרויות לכיוונים שונים"], "Какое покрытие?": ["What surface?", "איזה משטח?"], "Асфальт и велодорожки": ["Asphalt and bike lanes", "אספלט ושבילי אופניים"], "Грунтовки и немного троп": ["Dirt roads and a few trails", "דרכי עפר ומעט שבילים"], "Тропы и синглы": ["Trails and singletracks", "שבילים וסינגלים"], "Сколько подъёмов?": ["How much climbing?", "כמה עליות?"], "Ровно": ["Flat", "מישורי"], "Почти без подъёмов": ["Almost no climbs", "כמעט בלי עליות"], "Умеренно": ["Moderate", "מתון"], "Холмы без долгих подъёмов": ["Hills without long climbs", "גבעות בלי עליות ארוכות"], "В горы": ["To the hills", "להרים"], "Побольше набора высоты": ["More climbing", "יותר טיפוס"], "Примерно": ["About", "בערך"], "Длина от 3 до 200 км": ["Length from 3 to 200 km", "אורך מ-3 עד 200 ק״מ"], "Кольцо или в одну сторону": ["Loop or one way", "מעגלי או בכיוון אחד"], "Кольцо": ["Loop", "מעגל"], "по дорогам": ["on roads", "בכבישים"], "смешанный": ["mixed", "מעורב"], "бездорожье": ["off-road", "שטח"], "ровно": ["flat", "מישורי"], "умеренные подъёмы": ["moderate climbs", "עליות מתונות"], "в горы": ["to the hills", "להרים"], "на север": ["to the north", "צפונה"], "на северо-восток": ["to the north-east", "לצפון-מזרח"], "на восток": ["to the east", "מזרחה"], "на юго-восток": ["to the south-east", "לדרום-מזרח"], "на юг": ["to the south", "דרומה"], "на юго-запад": ["to the south-west", "לדרום-מערב"], "на запад": ["to the west", "מערבה"], "на северо-запад": ["to the north-west", "לצפון-מערב"], "На север": ["To the north", "צפונה"], "На северо-восток": ["To the north-east", "לצפון-מזרח"], "На восток": ["To the east", "מזרחה"], "На юго-восток": ["To the south-east", "לדרום-מזרח"], "На юг": ["To the south", "דרומה"], "На юго-запад": ["To the south-west", "לדרום-מערב"], "На запад": ["To the west", "מערבה"], "На северо-запад": ["To the north-west", "לצפון-מערב"], "Построен": ["Built", "נבנה"], "Построено": ["Built", "נבנו"], "ошибка": ["error", "שגיאה"], "каталог Rochvim Kavuh загружается": ["the Rochvim Kavuh catalog is loading", "קטלוג רוכבים קבוע נטען"], "Подбираю маршруты…": ["Finding routes…", "מחפש מסלולים…"], "Ничего не подошло — попробуйте другую длину или «в любую сторону»": ["Nothing fits — try another length or «any direction»", "שום דבר לא מתאים — נסו אורך אחר או «לכל כיוון»"], "Построено генератором": ["Built by the generator", "נבנה על ידי המחולל"], "в одну сторону": ["one way", "בכיוון אחד"], "обновите код своего прокси (cloudflare-worker.js из репозитория, версия 4)": ["update your proxy's code (cloudflare-worker.js from the repository, version 4)", "עדכנו את קוד הפרוקסי שלכם (cloudflare-worker.js מהמאגר, גרסה 4)"], "сайт не даёт читать страницы из браузера — нужен свой прокси (Настройки → Для продвинутых) или «Через прокси»": ["the site does not let the browser read its pages — your own proxy (Settings → Advanced) or «Via proxy» is needed", "האתר לא מאפשר לקרוא את דפיו מהדפדפן — צריך פרוקסי משלכם (הגדרות ← מתקדם) או „דרך פרוקסי”"], "Линия и GPX — на сайте (после 3 скачиваний — бесплатный вход через Google). Скачанный файл добавьте: Маршруты → Файл GPX.": ["The line and GPX are on the site (after 3 downloads — free sign-in with Google). Add the downloaded file: Routes → GPX file.", "הקו וה-GPX באתר (אחרי 3 הורדות — כניסה חינמית עם Google). הוסיפו את הקובץ שהורד: מסלולים ← קובץ GPX."], "Вы уже у старта": ["You are already at the start", "אתם כבר בהתחלה"], "Строю путь до старта…": ["Building the way to the start…", "בונה דרך להתחלה…"], "Подбираю маршруты": ["Finding routes", "מחפש מסלולים"]});
@@ -3937,7 +3939,7 @@ function renderRecUI() {
   $('#c-stop').disabled = Ride.status === 'idle' || !!Ride.stopping; $('#c-stop').hidden = Ride.status === 'idle'; $('#m-stop').disabled = !!Ride.stopping;
   $$('#ask-stop button').forEach(b => b.disabled = !!Ride.stopping);
   if (renderRecUI.st !== Ride.status) { const was = renderRecUI.st; renderRecUI.st = Ride.status; if (was !== undefined) setCompact(hudWant()); }
-  $('#m-stop').hidden = Ride.status === 'idle'; $('#mini').classList.toggle('has-stop', Ride.status !== 'idle');
+  $('#m-stop').hidden = Ride.status === 'idle'; $('#mini').classList.toggle('has-stop', Ride.status !== 'idle'); fitMini.k = '';
   setOnride(Ride.status !== 'idle' || !!tdzGet(() => Nav.route));
   renderMetrics();
 }
@@ -4089,8 +4091,26 @@ function renderMetrics() {
 function renderDash() {
   const v = curSpeed();
   $('#m-speed').textContent = kmh0(v); $('#m-dist').textContent = fmtKm(Ride.dist); $('#m-time').textContent = fmtClock(Ride.movingMs);
-  renderMetrics();
+  renderMetrics(); fitMini();
 }
+// v165: the folded panel's numbers never run into each other. Its columns are as wide as there is room (riding, the play and
+// stop buttons take some; «1:17:31» after an hour is long), the numbers were not: a number wider than its cell gets a smaller
+// font, just enough (a few passes — a smaller one gives the others room); back to the normal size when it fits again.
+function fitMini() {
+  const bs = $$('#mini .c b').filter(b => b.offsetParent); if (!bs.length) return;
+  const key = bs.map(b => b.textContent).join('|') + '|' + innerWidth + '|' + $('#mini').className + '|' + document.body.className;
+  if (key === fitMini.k) return; fitMini.k = key;
+  bs.forEach(b => b.style.fontSize = '');
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (const b of bs) {
+      const room = b.parentElement.clientWidth, need = b.scrollWidth;
+      if (need > room + .5 && room > 0) { const fs = parseFloat(getComputedStyle(b).fontSize); b.style.fontSize = Math.max(9, fs * room / need - .3).toFixed(2) + 'px'; changed = true; }
+    }
+    if (!changed) break;
+  }
+}
+window.addEventListener('resize', () => { fitMini.k = ''; fitMini(); });
 function renderTicks() {
   const top = Math.max(20, ...spdHist.map(s => s * 3.6));
   $$('.mtk').forEach(t => t.querySelectorAll('i').forEach((el, i) => el.style.height = Math.max(20, spdHist[i] * 3.6 / top * 100) + '%'));
@@ -4428,7 +4448,7 @@ async function brouterRoute(points, bk, terrain, x = {}) {
       if (prof !== cands[0] && !x.quiet && !x.single) toast(`Профиль «${cands[0]}» недоступен — построено по «${prof}»`, 4000);
       return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null,
         ascent: pr['filtered ascend'] != null ? +pr['filtered ascend'] : null, mix: brMix(pr), engine: `BRouter · ${prof} · ${BIKES[bk].name}` };
-    } catch (e) { lastErr = e; if (e.name === 'AbortError') break; }
+    } catch (e) { lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
   }
   throw lastErr || new Error('BRouter не ответил');
 }
@@ -4451,7 +4471,7 @@ async function brouterMode(points, mode, x = {}) {
       const f = j.features[0], pr = f.properties || {};
       return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null, dur: +pr['total-time'] || null,
         ascent: pr['filtered ascend'] != null ? +pr['filtered ascend'] : null, mix: mode === 'foot' ? brMix(pr) : null, engine: `BRouter · ${prof} · ${MODES[mode].n.toLowerCase()}` };
-    } catch (e) { lastErr = e; if (e.name === 'AbortError') break; }
+    } catch (e) { lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
   }
   throw lastErr || new Error('BRouter не ответил');
 }
@@ -9282,6 +9302,9 @@ function genSummary(q) {
   if (q.type === 'tohome') return [PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), q.short ? tr('самая короткая и похожие') : q.km + ' км', tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
   return [q.area ? '✏️ ' + tr('В участке') : '', q.from === 'home' ? PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית') : tr(ty), q.km + ' км', q.area ? '' : tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
 }
+// v165: the options the generator builds with — Google's bicycle routes know no trails: off road and mixed it builds with
+// BRouter (and the built-in engine as its backup) even when Google is the chosen engine
+function genOpts(q) { const o = { ...curOpts(), terrain: q.terrain }; if (o.engine === 'google' && q.terrain !== 'road') o.engine = 'auto'; return o; }
 // One candidate: its length, loop or not, start, middle (for the direction), climb and how far it is from you.
 function genItem(it, me) {
   const c = it.line, len = it.len || cumDist(c).pop(), a = c[0], z = c[c.length - 1];
@@ -9425,7 +9448,7 @@ async function genOneAt(me, th, L, o) {
   return best;
 }
 async function genBuilt(q, me, my) {
-  const o = { ...curOpts(), terrain: q.terrain }, L = q.km * 1000, t = Gen.turn || 0;
+  const o = genOpts(q), L = q.km * 1000, t = Gen.turn || 0;
   const sh = t ? (t % 2 ? 1 : -1) * 20 * Math.ceil(t / 2) : 0;   // «Ещё варианты»: turned a little each time
   const base = q.dir != null ? q.dir + sh : (t * 50 + 20) % 360, V = [];
   if (q.type !== 'one') (q.dir != null ? [0, -40, 40] : [0, 120, 240]).forEach(x => V.push({ loop: true, th: base + x }));
@@ -9465,7 +9488,7 @@ function genRenderList() {
   $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
   $('#gen-more').disabled = Gen.st.built === 'run';
   $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
-    || `<div class="empty">${run ? tr('Ищу…') : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
+    || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
   const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
   $$('#gen-list [data-gg]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.gg]); });
   $$('#gen-list [data-gm]').forEach(b => b.onclick = e => { e.stopPropagation(); pv(L0[+b.dataset.gm]); });
@@ -9509,21 +9532,25 @@ function genVoice(q) {
 function planStartQuiet() { if (GPS.fix) return [GPS.fix.lat, GPS.fix.lon]; const l = lsGet('lastFix', null); return l && Date.now() - l.t < 30 * 60e3 ? [l.lat, l.lon] : null; }
 async function genHomeVia(me, H, L, phi, o) {
   const c = hav(me, H) / 2, th = bearing(me, H), C = genAt(me, th, c);
-  let a = Math.max(L / 1.3 / 2, c * 1.08), best = null;
-  for (let k = 0; k < 3; k++) {
+  let a = Math.max(L / 1.3 / 2, c * 1.08), best = null, lastErr = null;
+  for (let k = 0; k < 4; k++) {
     const b = Math.sqrt(Math.max(1, a * a - c * c)), x = a * Math.cos(phi * D2R), y = b * Math.sin(phi * D2R);
     const P = genAt(genAt(C, th, x), th + 90, y);
-    const res = noSpurs(await routeVia([me, P, H], o, { quiet: true, timeout: 20000 })), len = cumDist(res.coords).pop();
+    let res;
+    try { res = noSpurs(await routeVia([me, P, H], o, { quiet: true, timeout: 30000 })); }
+    catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }   // no way near the point: a little closer to the straight line
+    const len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, P };
     if (Math.abs(len - L) / L <= 0.12) break;
     a = Math.max(c * 1.03, a * Math.max(0.5, Math.min(1.8, L / len)));
   }
+  if (!best && lastErr) throw lastErr;
   return best;
 }
 async function genBuiltHome(q, me, my) {
-  const o = { ...curOpts(), terrain: q.terrain }, H = q.to, out = [], t = Gen.turn || 0;
+  const o = genOpts(q), H = q.to, out = [], t = Gen.turn || 0;
   let direct = null, err = null;
-  if (!t) { try { direct = noSpurs(await routeVia([me, H], o, { quiet: true, timeout: 20000 })); } catch (e) { err = e; } }
+  if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await routeVia([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
   if (my !== Gen.seq) return out;
   if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
   const dl = direct ? cumDist(direct.coords).pop() : hav(me, H) * 1.3;
@@ -9539,11 +9566,12 @@ async function genBuiltHome(q, me, my) {
         const r = await genHomeVia(me, H, L, phi, o); if (!r || my !== Gen.seq) continue;
         const it = genItem({ kind: 'gen', name: `${tr('Домой')} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same way twice: once
+        { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }   // two detours the same way round: told apart
         out.push(it); genAdd(my, 'built', out); genRenderList();
       } catch (e) { err = e; }
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
   if (!out.length && err) throw err;
   return out;
 }
@@ -9625,7 +9653,7 @@ async function genEdgeLoop(me, poly, cen, o, back) {
   return { ...res, len: cumDist(res.coords).pop(), ins: insideFrac(res.coords, poly) };
 }
 async function genBuiltArea(q, me, my) {
-  const o = { ...curOpts(), terrain: q.terrain }, L = q.km * 1000, poly = q.area, cen = areaCentre(poly), t = Gen.turn || 0, V = [];
+  const o = genOpts(q), L = q.km * 1000, poly = q.area, cen = areaCentre(poly), t = Gen.turn || 0, V = [];
   const base = (t * 22 + (hav(me, cen) > 200 ? bearing(me, cen) : 0)) % 360;   // first towards the area's middle; «Ещё варианты» turns them
   // asked about as long as the area's edge or longer: the longest it holds — loops along its edge (points a little inside it)
   if (q.type !== 'one' && L > areaPerim(poly) * .6) V.push({ edge: 1, th: base }, { edge: 2, th: base + 180 });
@@ -11069,10 +11097,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '164';
+const APP_BUILD = '165';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-28', APP_NEWS = "генератор маршрутов: «🏠 Домой — разными дорогами» — от того места, где вы сейчас, до дома: самая короткая дорога или с крюком нужной длины";
+const APP_DATE = '2026-11-28', APP_NEWS = "цифры на нижней панели больше не налезают друг на друга; «Домой — разными дорогами» и генератор надёжнее на бездорожье";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

@@ -2,7 +2,10 @@
 # (with the home's name; no home → a hint; at home already → «Кольцо от дома» suggested); no direction question; the length:
 # «Самая короткая» or lengths from the distance to home (shown); the shortest → the shortest way and similar ones; a length →
 # detours on both sides of the straight line, each about that long; every way starts here and ends at home; «Ещё варианты»;
-# «Поехали» → navigation to home; voice «домой 30 км»; ru / he / en. Run: python3 tests/homeways.py
+# «Поехали» → navigation to home; voice «домой 30 км»; ru / he / en.
+# v165 (no ways home off road): a slow MTB profile timing out → the next profile is tried (the generator); a detour point off
+# the roads (BRouter finds no way near it) → moved towards the straight line and built; Google chosen + off road → BRouter;
+# every build failing → the reason in the list, not «try another length». Run: python3 tests/homeways.py
 import asyncio, sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import serve, Mocks, open_app
@@ -27,7 +30,8 @@ async def main():
     url = serve(9171)
     async with async_playwright() as p:
         st = [['velo:routeOpts', json.dumps({'bike': 'xc', 'terrain': 'mixed', 'engine': 'auto'})]]
-        b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), geo=ME, storage=st)
+        m = Mocks()
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=ME, storage=st)
         await pg.wait_for_timeout(1500)
         await pg.evaluate("showTab('routes'); routeSeg('plan'); genOpen({}, false)"); await pg.wait_for_timeout(200)
         t = await pg.evaluate(OPT)
@@ -66,6 +70,44 @@ async def main():
         await pg.evaluate("document.getElementById('ask-gen').hidden = true")
         g = await pg.evaluate("[genParse('домой 30 км'), genParse('дорога домой 20 km'), genParse('home 25 km'), genParse('הביתה 20 קילומטר'), genParse('домой'), genParse('кольцо 30 км от дома')]")
         check('5.1 voice «домой 30 км» → the way home of 30 km; «домой» alone stays the plain way home; «от дома» stays the loop', g[0] == {'type': 'tohome', 'km': 30} and g[1]['type'] == 'tohome' and g[2]['type'] == 'tohome' and g[3]['type'] == 'tohome' and g[4] is None and g[5]['type'] == 'loop', g)
+        # ---- v165: off road
+        await ctx.set_geolocation({'latitude': ME[0], 'longitude': ME[1], 'accuracy': 5}); await pg.wait_for_timeout(2500)
+        async def slow(route):   # the slow MTB profile does not answer in time; the others do
+            if 'profile=mtb-zossebart' in route.request.url:
+                await asyncio.sleep(3)
+                try: return await route.abort('timedout')
+                except Exception: return   # the app gave up waiting already
+            return await route.fallback()
+        await pg.route('**/brouter.de/**', slow)
+        r = await pg.evaluate("brouterRoute([[32.09, 34.88], [32.1, 34.88]], 'xc', 'off', { quiet: true, timeout: 1500 }).then(x => x.engine, e => 'ERR ' + e.name)")
+        check('7.1 the generator: the slow MTB profile times out → the next profile (trekking) builds it', 'trekking' in r, r)
+        r = await pg.evaluate("brouterRoute([[32.09, 34.88], [32.1, 34.88]], 'xc', 'off', { timeout: 1500 }).then(x => x.engine, e => 'ERR ' + e.name)")
+        check('7.2 a route built by a tap keeps stopping on a timeout (as before)', r == 'ERR AbortError', r)
+        await pg.unroute('**/brouter.de/**', slow)
+        # a detour point more than 3.5 km off the straight line: «no way near it»
+        async def field(route):
+            u = route.request.url; import re as _re
+            pts = [list(map(float, x.split(','))) for x in _re.search(r'lonlats=([^&]+)', u).group(1).replace('%7C', '|').split('|')]
+            if len(pts) == 3 and abs(pts[1][0] - ME[1]) * 111320 * math.cos(math.radians(ME[0])) > 3500:
+                return await route.fulfill(status=400, body='via-position not mapped in existing datafile', headers={'Access-Control-Allow-Origin': '*'})
+            return await route.fallback()
+        await pg.route('**/brouter.de/**', field)
+        await pg.evaluate("RO.terrain = 'off'"); await run_q(pg, 15)
+        r = await pg.evaluate(RESULTS)
+        check('7.3 detour points off the roads: moved closer to the straight line and built — ways home found, all ending at home', len([x for x in r if not x['direct']]) >= 3 and all(x['e'] <= 30 for x in r), [(x['n'], x['len']) for x in r])
+        await pg.unroute('**/brouter.de/**', field)
+        # Google chosen as the engine, off road: built with BRouter (Google knows no trails)
+        n0 = len(m.calls); await pg.evaluate("lsSet('gkey', 'AIza-test'); RO.engine = 'google'; RO.terrain = 'off'")
+        await run_q(pg, 0)
+        calls = m.calls[n0:]
+        check('7.4 Google chosen + off road: the ways home built with BRouter, not Google', any('brouter.de' in c for c in calls) and not any('routes.googleapis.com' in c for c in calls) and len(await pg.evaluate(RESULTS)) >= 1, [len([c for c in calls if 'brouter' in c]), len([c for c in calls if 'routes.googleapis' in c])])
+        await pg.evaluate("RO.engine = 'auto'")
+        # every build failing: the reason in the list
+        m.fail.update({'brouter.de', 'overpass'})
+        await run_q(pg, 0)
+        t = await pg.evaluate("document.getElementById('gen-list').textContent")
+        check('7.5 nothing could be built: the list says why, not «try another length»', 'Не удалось построить маршруты' in t and 'другую длину' not in t, t[:140])
+        m.fail.difference_update({'brouter.de', 'overpass'})
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         for lang, word in (('en', 'home'), ('he', 'הביתה')):
