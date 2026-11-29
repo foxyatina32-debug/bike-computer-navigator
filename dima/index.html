@@ -175,6 +175,8 @@ const tr = (() => {
   Object.assign(D, {"Диагностика компаса": ["Compass diagnostics", "אבחון מצפן"], "Запись не начата — нет доступа к геолокации": ["Recording not started — no access to location", "ההקלטה לא התחילה — אין גישה למיקום"]});
   Object.assign(D, {"заставка: кадр виден целиком — верх больше не прячется под строкой состояния iPhone": ["splash screen: the whole frame is visible — its top no longer hides under the iPhone status bar", "מסך הפתיחה: כל הפריים נראה — החלק העליון כבר לא מוסתר מתחת לשורת המצב של האייפון"]});
   Object.assign(D, {"Отменить": ["Cancel", "ביטול"], "Автовыбор": ["Auto", "אוטומטי"]});
+  Object.assign(D, {"Кнопка Chrome сработает, если Chrome установлен; если нет — приложение скажет об этом и скопирует адрес. Сохранённые поездки и маршруты у каждого браузера свои.": ["The Chrome button works if Chrome is installed; if not, the app says so and copies the address. Each browser keeps its own rides and routes.", "כפתור Chrome עובד אם Chrome מותקן; אם לא — האפליקציה תגיד זאת ותעתיק את הכתובת. לכל דפדפן הנסיעות והמסלולים שלו."]});
+  Object.assign(D, {"Вы уже в Chrome": ["You are in Chrome already", "אתם כבר ב-Chrome"], "Chrome не открылся — возможно, он не установлен. Адрес приложения скопирован: откройте Chrome и вставьте его": ["Chrome did not open — maybe it is not installed. The app's address is copied: open Chrome and paste it", "Chrome לא נפתח — אולי הוא לא מותקן. כתובת האפליקציה הועתקה: פתחו את Chrome והדביקו אותה"], "Адрес приложения скопирован — откройте Chrome и вставьте его": ["The app's address is copied — open Chrome and paste it", "כתובת האפליקציה הועתקה — פתחו את Chrome והדביקו אותה"], "кнопка «Открыть в Chrome» работает на iPhone и Android и подсказывает, если Chrome не открылся": ["the «Open in Chrome» button works on iPhone and Android and tells you if Chrome did not open", "הכפתור «פתח ב-Chrome» עובד באייפון ובאנדרואיד ומודיע אם Chrome לא נפתח"]});
   Object.assign(D, {"Любая длина": ["Any length", "כל אורך"], "до 20 км": ["up to 20 km", "עד 20 ק״מ"], "40+ км": ["40+ km", "40+ ק״מ"], "Только кольца": ["Loops only", "רק מעגליים"], "Под фильтр ничего не подошло": ["Nothing fits the filter", "שום דבר לא מתאים לסינון"], "всего рядом": ["nearby in all", "בסך הכול בסביבה"], "кольцо": ["loop", "מעגלי"], "«Трассы рядом»: фильтр по длине и «только кольца»": ["«Trails nearby»: a length filter and «loops only»", "«שבילים בסביבה»: סינון לפי אורך ו«רק מעגליים»"]});
   Object.assign(D, {"новая заставка: «ВЕЛЛОБАНДА» новым шрифтом и запуск велокомпьютера": ["a new splash screen: «VELLOBANDA» in a new font and the bike computer booting", "מסך פתיחה חדש: «VELLOBANDA» בגופן חדש ומחשב הרכיבה עולה"]});
   Object.assign(D, {"новое название — Веллобанда, новый значок, заставка — видео с друзьями": ["a new name — Vellobanda, a new icon, the splash screen is a video with the friends", "שם חדש — Vellobanda, סמל חדש, מסך הפתיחה הוא סרטון עם החברים"]});
@@ -1840,7 +1842,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <p class="note" id="ver-note" style="margin-top:0"></p>
   <div class="row" style="margin:0 0 8px;align-items:center"><button class="btn" id="upd-go">Проверить обновление</button><span class="note" style="margin:0">Сборка <b id="upd-build"></b></span></div>
   <div class="row" style="margin-bottom:8px"><a class="btn" id="open-chrome" href="googlechromes://foxyatina32-debug.github.io/bike-computer-navigator/dima/">Открыть в Chrome</a><a class="btn" href="https://foxyatina32-debug.github.io/bike-computer-navigator/dima/" target="_blank" rel="noopener">Открыть в Safari</a></div>
-  <p class="note">Кнопка Chrome сработает, если Chrome установлен. Сохранённые поездки и маршруты у каждого браузера свои.</p>
+  <p class="note">Кнопка Chrome сработает, если Chrome установлен; если нет — приложение скажет об этом и скопирует адрес. Сохранённые поездки и маршруты у каждого браузера свои.</p>
   <p class="note">Safari передаёт GPS только при включённом экране. Установите приложение: «Поделиться» → «На экран Домой».</p>
   <p class="note">Карты: Israel Hiking Map (CC BY-NC-SA 3.0), CyclOSM, OpenTopoMap, Esri, © участники OpenStreetMap. Маршруты: BRouter, OSRM. Поиск: Nominatim. Трассы: Overpass API.</p>
   </details>
@@ -11214,10 +11216,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '170';
+const APP_BUILD = '171';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "заставка: кадр виден целиком — верх больше не прячется под строкой состояния iPhone";
+const APP_DATE = '2026-11-29', APP_NEWS = "кнопка «Открыть в Chrome» работает на iPhone и Android и подсказывает, если Chrome не открылся";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -11246,6 +11248,34 @@ async function manualUpdate() {
   finally { b.disabled = false; b.textContent = tr('Проверить обновление'); }
 }
 $('#upd-go').onclick = manualUpdate;
+// v171: «Открыть в Chrome» — it used to be a plain googlechromes:// link: silent when Chrome is not installed, dead on Android
+// (Chrome opens there by an intent:// link) and on a computer. Now: iPhone — Chrome's own link; Android — the intent link;
+// already in Chrome — said so; Chrome did not open within 2 s (the page is still on screen) — said why, the address copied.
+const APP_URL = 'https://foxyatina32-debug.github.io/bike-computer-navigator/dima/';
+function chromeTarget(ua = navigator.userAgent, touch = navigator.maxTouchPoints || 0) {
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1), android = /Android/.test(ua);
+  if (/CriOS/.test(ua) || (android && /Chrome\/\d/.test(ua) && !/EdgA|SamsungBrowser|OPR|YaBrowser|Firefox|wv\)/.test(ua))) return { already: true };
+  if (ios) return { url: APP_URL.replace(/^https:/, 'googlechromes:') };
+  if (android) return { url: 'intent://' + APP_URL.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end' };
+  return { url: null };
+}
+function copyAppUrl() { try { return navigator.clipboard.writeText(APP_URL).then(() => true, () => false); } catch { return Promise.resolve(false); } }
+function openChrome(e) {
+  if (e) e.preventDefault();
+  const t = chromeTarget();
+  if (t.already) { toast(tr('Вы уже в Chrome'), 3000); return; }
+  if (!t.url) { copyAppUrl(); toast(tr('Адрес приложения скопирован — откройте Chrome и вставьте его'), 6000); return; }
+  let left = false; const gone = () => { left = true; };
+  document.addEventListener('visibilitychange', gone, { once: true }); addEventListener('pagehide', gone, { once: true }); addEventListener('blur', gone, { once: true });
+  openChrome.last = t.url;
+  try { location.href = t.url; } catch {}
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', gone); removeEventListener('pagehide', gone); removeEventListener('blur', gone);
+    if (left || document.hidden) return;
+    copyAppUrl(); toast(tr('Chrome не открылся — возможно, он не установлен. Адрес приложения скопирован: откройте Chrome и вставьте его'), 8000);
+  }, 2000);
+}
+$('#open-chrome').onclick = openChrome;
 $('#upd-build').textContent = APP_BUILD;
 function applyUpdate() {
   if (!Upd.pending) return;
