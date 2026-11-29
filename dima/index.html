@@ -172,6 +172,7 @@ const tr = (() => {
   Object.assign(D, {"Не удалось построить маршруты": ["Could not build routes", "לא הצלחתי לבנות מסלולים"], "Проверьте интернет и нажмите «Ещё варианты»": ["Check the internet and tap «More options»", "בדקו את האינטרנט והקישו «עוד אפשרויות»"]});
   Object.assign(D, {"Диагностика компаса": ["Compass diagnostics", "אבחון מצפן"], "Запись не начата — нет доступа к геолокации": ["Recording not started — no access to location", "ההקלטה לא התחילה — אין גישה למיקום"]});
   Object.assign(D, {"Отменить": ["Cancel", "ביטול"], "Автовыбор": ["Auto", "אוטומטי"]});
+  Object.assign(D, {"на заставке название одним словом — «Веллобанда»": ["the splash screen shows the name as one word — «Vellobanda»", "במסך הפתיחה השם במילה אחת — «Vellobanda»"]});
   Object.assign(D, {"новое название — Веллобанда, новый значок, заставка — видео с друзьями": ["a new name — Vellobanda, a new icon, the splash screen is a video with the friends", "שם חדש — Vellobanda, סמל חדש, מסך הפתיחה הוא סרטון עם החברים"]});
   Object.assign(D, {"запись без GPS не начинается, SOS без второго окна, поворот карты при обводке участка, одинаковые набор высоты и время в сводке и анализе, поиск не заходит на приборы": ["no recording without GPS, SOS without a second window, turning the map while drawing an area, the same climb and time in the summary and the analysis, the search no longer covers the instruments", "אין הקלטה בלי GPS, SOS בלי חלון שני, סיבוב המפה בזמן סימון אזור, אותם טיפוס וזמן בסיכום ובניתוח, החיפוש כבר לא מכסה את המכשירים"]});
   Object.assign(D, {"Загрузка из OpenStreetMap… сервер иногда отвечает до минуты": ["Loading from OpenStreetMap… the server sometimes takes up to a minute", "טוען מ-OpenStreetMap… השרת עונה לפעמים עד דקה"], "Отменено": ["Cancelled", "בוטל"], "Нажмите «Загрузить», чтобы попробовать ещё раз": ["Tap «Load» to try again", "הקישו «טען» כדי לנסות שוב"], "Overpass не ответил": ["Overpass did not answer", "Overpass לא ענה"], "маршрутов не нашлось": ["no routes found", "לא נמצאו מסלולים"]});
@@ -11162,10 +11163,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '167';
+const APP_BUILD = '168';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "новое название — Веллобанда, новый значок, заставка — видео с друзьями";
+const APP_DATE = '2026-11-29', APP_NEWS = "на заставке название одним словом — «Веллобанда»";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
