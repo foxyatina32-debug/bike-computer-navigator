@@ -29,7 +29,7 @@ async def run(p, url, m, vp, lang):
     await pg.click('#m-play'); await pg.clock.run_for(500)
     await rd.go([(0, 0), (0, 300)], v=6)
     # the worst case from a real ride: 3+ hours, tens of km, «осталось» shown while navigating
-    await pg.evaluate("document.getElementById('m-rem-c').hidden = false; document.getElementById('m-dist').textContent = '46.3'; document.getElementById('m-time').textContent = '3:33:12'; document.getElementById('m-rem').textContent = '10.00'")
+    await pg.evaluate("document.getElementById('m-rem-c').hidden = false; document.getElementById('m-dist').textContent = '46.3'; document.getElementById('m-time').textContent = '3:33:12'; document.getElementById('m-rem').textContent = '10.00'; fitMini.k = ''; fitMini()")   # the app fits the numbers on every update of the panel (v165); a font wider than ours (GitHub's machines) needs it
     st = await pg.evaluate(STATE)
     check(f'{tag}: recording — red ■ visible in the folded panel', st['vis'] and st['bg'] == 'rgb(220, 38, 38)' and st['op'] == 1 and st['inside'], st)
     check(f'{tag}: folded panel — nothing overlaps or sticks out', not st['overlap'] and not st['out'], st)
