@@ -172,7 +172,7 @@ const tr = (() => {
   Object.assign(D, {"Не удалось построить маршруты": ["Could not build routes", "לא הצלחתי לבנות מסלולים"], "Проверьте интернет и нажмите «Ещё варианты»": ["Check the internet and tap «More options»", "בדקו את האינטרנט והקישו «עוד אפשרויות»"]});
   Object.assign(D, {"Диагностика компаса": ["Compass diagnostics", "אבחון מצפן"], "Запись не начата — нет доступа к геолокации": ["Recording not started — no access to location", "ההקלטה לא התחילה — אין גישה למיקום"]});
   Object.assign(D, {"Отменить": ["Cancel", "ביטול"], "Автовыбор": ["Auto", "אוטומטי"]});
-  Object.assign(D, {"новое название — Веллобанда, заставка — видео с друзьями": ["a new name — Vellobanda, the splash screen is a video with the friends", "שם חדש — Vellobanda, מסך הפתיחה הוא סרטון עם החברים"]});
+  Object.assign(D, {"новое название — Веллобанда, новый значок, заставка — видео с друзьями": ["a new name — Vellobanda, a new icon, the splash screen is a video with the friends", "שם חדש — Vellobanda, סמל חדש, מסך הפתיחה הוא סרטון עם החברים"]});
   Object.assign(D, {"запись без GPS не начинается, SOS без второго окна, поворот карты при обводке участка, одинаковые набор высоты и время в сводке и анализе, поиск не заходит на приборы": ["no recording without GPS, SOS without a second window, turning the map while drawing an area, the same climb and time in the summary and the analysis, the search no longer covers the instruments", "אין הקלטה בלי GPS, SOS בלי חלון שני, סיבוב המפה בזמן סימון אזור, אותם טיפוס וזמן בסיכום ובניתוח, החיפוש כבר לא מכסה את המכשירים"]});
   Object.assign(D, {"Загрузка из OpenStreetMap… сервер иногда отвечает до минуты": ["Loading from OpenStreetMap… the server sometimes takes up to a minute", "טוען מ-OpenStreetMap… השרת עונה לפעמים עד דקה"], "Отменено": ["Cancelled", "בוטל"], "Нажмите «Загрузить», чтобы попробовать ещё раз": ["Tap «Load» to try again", "הקישו «טען» כדי לנסות שוב"], "Overpass не ответил": ["Overpass did not answer", "Overpass לא ענה"], "маршрутов не нашлось": ["no routes found", "לא נמצאו מסלולים"]});
   Object.assign(D, {"GPS недоступен — откуда начать?": ["GPS unavailable — where to start?", "GPS לא זמין — מאיפה להתחיל?"], "Старт — точка на карте": ["Start — a point on the map", "התחלה — נקודה במפה"], "Повторить GPS": ["Retry GPS", "נסה GPS שוב"], "Нажмите на карту — там будет старт": ["Tap the map — the start will be there", "הקישו על המפה — שם תהיה ההתחלה"], "Старт — выбранная точка на карте": ["Start — the point chosen on the map", "התחלה — הנקודה שנבחרה במפה"], "Другая точка": ["Another point", "נקודה אחרת"]});
@@ -260,7 +260,7 @@ if (LANG !== 'ru') {
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Веллобанда">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
 /* Layout: full-screen dark map; floating glass controls on top; ride cards (swipeable 2x2 pages) and a pill tab bar at the bottom; sheets slide over the cards. Single dark look, by choice. */
@@ -11165,7 +11165,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 const APP_BUILD = '167';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "новое название — Веллобанда, заставка — видео с друзьями";
+const APP_DATE = '2026-11-29', APP_NEWS = "новое название — Веллобанда, новый значок, заставка — видео с друзьями";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
