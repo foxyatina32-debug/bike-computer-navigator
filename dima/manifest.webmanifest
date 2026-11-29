@@ -1,6 +1,6 @@
 {
-  "name": "Велокомпьютер Израиль",
-  "short_name": "Велокомп",
+  "name": "Веллобанда",
+  "short_name": "Веллобанда",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,72 @@
+# v167: the new name «Веллобанда» and the splash — the gang's video (splash.mp4, 720×1280, H.264, no sound, ~5 s): plays
+# muted inline, whole on the phone (contain), its last frame blurred fills a wide screen; gone when the video ends (well
+# before 6.5 s) or on a tap; not shown again within 30 s; the video not playing (no autoplay — Low Power Mode, an error,
+# no network) or «reduce motion» → its last frame (splash-end.jpg) for a moment; the service worker keeps the last frame
+# and leaves the video to the browser (Safari asks for it in pieces); the name in the title, the home screen, the manifest.
+# Run: python3 tests/splash.py
+import asyncio, sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from harness import serve, Mocks, open_app
+from playwright.async_api import async_playwright
+RES = []
+def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
+DIMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dima')
+ST = """(() => { const s = document.getElementById('splash'); if (!s) return null; const v = s.querySelector('.sp-vid'), e = s.querySelector('.sp-end'), r = v.getBoundingClientRect();
+  return { t: v.currentTime, paused: v.paused, muted: v.muted, inline: v.playsInline, vw: v.videoWidth, vh: v.videoHeight, box: [Math.round(r.width), Math.round(r.height)], fit: getComputedStyle(v).objectFit,
+    still: s.classList.contains('still'), endW: e.naturalWidth, endOp: +getComputedStyle(e).opacity }; })()"""
+async def run(p, url, vp, lang='ru', reduced=False, block_video=False):
+    b = await p.chromium.launch(); ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]}, device_scale_factor=1, reduced_motion='reduce' if reduced else 'no-preference')
+    await ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })")
+    m = Mocks()
+    async def handle(route):
+        if block_video and route.request.url.endswith('/splash.mp4'): return await route.abort()
+        return await m.handle(route)
+    await ctx.route('**/*', handle); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.goto(url + f'?lang={lang}')
+    return b, pg, errs
+async def gone_within(pg, ms):
+    t0 = time.time()
+    while time.time() - t0 < ms / 1000:
+        if await pg.evaluate("!document.getElementById('splash')"): return round((time.time() - t0) * 1000)
+        await pg.wait_for_timeout(100)
+    return None
+async def main():
+    sz = os.path.getsize(os.path.join(DIMA, 'splash.mp4')); head = open(os.path.join(DIMA, 'splash.mp4'), 'rb').read(64)
+    check('splash.mp4: small (< 1 MB), ready to start playing at once (moov before mdat)', sz < 1_000_000 and b'moov' in open(os.path.join(DIMA, 'splash.mp4'), 'rb').read(4096), sz)
+    url = serve(9167)
+    async with async_playwright() as p:
+        for vp in ((390, 844), (1280, 800)):
+            b, pg, errs = await run(p, url, vp)
+            await pg.wait_for_timeout(1500); r = await pg.evaluate(ST)
+            check(f'[{vp[0]}px] the video plays, muted, inline, 720×1280', r and not r['paused'] and r['t'] > .3 and r['muted'] and r['inline'] and [r['vw'], r['vh']] == [720, 1280] and not r['still'], r)
+            check(f'[{vp[0]}px] the video is whole on the screen (contain)', r and r['fit'] == 'contain' and r['box'] == list(vp), r)
+            g = await gone_within(pg, 5500)
+            check(f'[{vp[0]}px] gone when the video ends (~5 s in all)', g is not None and g > 2500, g)
+            await pg.reload(); await pg.wait_for_timeout(400)
+            check(f'[{vp[0]}px] not shown again within 30 s', await pg.evaluate("!document.getElementById('splash')"))
+            check(f'[{vp[0]}px] the name: title, home-screen name', await pg.evaluate("document.title === 'Веллобанда' && document.querySelector('meta[name=apple-mobile-web-app-title]').content === 'Веллобанда'"))
+            check(f'[{vp[0]}px] no JS errors', not errs, errs[:3])
+            await b.close()
+        b, pg, errs = await run(p, url, (390, 844))
+        await pg.wait_for_timeout(900); await pg.mouse.click(200, 400); await pg.wait_for_timeout(600)
+        check('a tap ends the splash at once', await pg.evaluate("!document.getElementById('splash')")); await b.close()
+        b, pg, errs = await run(p, url, (390, 844), block_video=True)
+        await pg.wait_for_timeout(600); r = await pg.evaluate(ST); g = await gone_within(pg, 2500)
+        check('the video does not load: its last frame instead, gone soon', r and r['still'] and r['endW'] == 720 and r['endOp'] > .5 and g is not None, [r, g]); await b.close()
+        b, pg, errs = await run(p, url, (390, 844), reduced=True)
+        await pg.wait_for_timeout(500); r = await pg.evaluate(ST); g = await gone_within(pg, 2000)
+        check('reduce motion: no video, the last frame for a moment', r and r['still'] and g is not None, [r, g]); await b.close()
+        for lang, name in (('en', 'Vellobanda'), ('he', 'Vellobanda')):
+            b, pg, errs = await run(p, url, (390, 844), lang)
+            await pg.wait_for_timeout(1500)
+            check(f'{lang}: the title «{name}», the video plays', await pg.evaluate("document.title") == name and (await pg.evaluate(ST) or {}).get('t', 0) > .3 and not errs, errs[:2]); await b.close()
+        m = json.load(open(os.path.join(DIMA, 'manifest.webmanifest'), encoding='utf-8'))
+        check('the manifest: «Веллобанда»', m['name'] == 'Веллобанда' and m['short_name'] == 'Веллобанда', m['name'])
+        b, ctx, pg, log = await open_app(p, url, Mocks(), sw=True); await pg.wait_for_timeout(2500)
+        await pg.evaluate("fetch('splash.mp4', { headers: { Range: 'bytes=0-1000' } }).then(r => r.status)"); await pg.wait_for_timeout(500)
+        c = await pg.evaluate("caches.open('velo-me-shell-v2').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.split('/').pop()))")
+        check('the service worker keeps the last frame for offline starts and leaves the video alone', 'splash-end.jpg' in c and 'splash.mp4' not in c, c)
+        check('no JS errors (service worker page)', not log['errors'], log['errors'][:3])
+        await b.close()
+    print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
+if __name__ == '__main__': asyncio.run(main())
