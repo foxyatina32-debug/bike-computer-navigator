@@ -58,6 +58,15 @@ async def main():
             check(f'[{vp[0]}px] the name: title, home-screen name', await pg.evaluate("document.title === 'Веллобанда' && document.querySelector('meta[name=apple-mobile-web-app-title]').content === 'Веллобанда'"))
             check(f'[{vp[0]}px] no JS errors', not errs, errs[:3])
             await b.close()
+        # v170: an iPhone with the island — the status bar (59 px) is see-through over the app: the whole frame below it
+        for vp in ((390, 844), (430, 932), (375, 667)):
+            b, pg, errs = await run(p, url, vp)
+            await pg.evaluate("document.getElementById('splash').style.setProperty('--sat', '59px')"); await pg.wait_for_timeout(1200)
+            g = await pg.evaluate("""(() => { const v = document.querySelector('.sp-vid'), r = v.getBoundingClientRect(), k = v.videoWidth / v.videoHeight;
+              const w = Math.min(r.width, r.height * k), h = w / k, top = r.top + (r.height - h) / 2, hud = document.querySelector('.sp-hud').getBoundingClientRect().top;
+              return { boxTop: r.top, top: Math.round(top), bottom: Math.round(top + h), hud: Math.round(hud), h: Math.round(h) }; })()""")
+            check(f'[{vp[0]}×{vp[1]}] iPhone status bar 59 px: the whole frame is below it (the head at the top not hidden) and above the readout', g['boxTop'] >= 59 and g['top'] >= 59 and g['bottom'] <= g['hud'] + 1 and g['h'] > 300, g)
+            await b.close()
         b, pg, errs = await run(p, url, (390, 844))
         await pg.wait_for_timeout(900); await pg.mouse.click(200, 400); await pg.wait_for_timeout(600)
         check('a tap ends the splash at once', await pg.evaluate("!document.getElementById('splash')")); await b.close()
