@@ -2,8 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<link rel="preload" as="image" href="splash-me.jpg" fetchpriority="high">
-<link rel="preload" as="image" href="splash-gang.jpg">
+<link rel="preload" as="image" href="splash-end.jpg">
 <script>
 /* ================= Язык интерфейса =================
    Приложение говорит на языке телефона: русский — как написано в коде, иврит и английский — через словарь ниже,
@@ -173,7 +172,7 @@ const tr = (() => {
   Object.assign(D, {"Не удалось построить маршруты": ["Could not build routes", "לא הצלחתי לבנות מסלולים"], "Проверьте интернет и нажмите «Ещё варианты»": ["Check the internet and tap «More options»", "בדקו את האינטרנט והקישו «עוד אפשרויות»"]});
   Object.assign(D, {"Диагностика компаса": ["Compass diagnostics", "אבחון מצפן"], "Запись не начата — нет доступа к геолокации": ["Recording not started — no access to location", "ההקלטה לא התחילה — אין גישה למיקום"]});
   Object.assign(D, {"Отменить": ["Cancel", "ביטול"], "Автовыбор": ["Auto", "אוטומטי"]});
-  Object.assign(D, {"новое название — Веллобанда, анимированная заставка с друзьями": ["a new name — Vellobanda, an animated splash screen with the friends", "שם חדש — Vellobanda, מסך פתיחה מונפש עם החברים"]});
+  Object.assign(D, {"новое название — Веллобанда, заставка — видео с друзьями": ["a new name — Vellobanda, the splash screen is a video with the friends", "שם חדש — Vellobanda, מסך הפתיחה הוא סרטון עם החברים"]});
   Object.assign(D, {"запись без GPS не начинается, SOS без второго окна, поворот карты при обводке участка, одинаковые набор высоты и время в сводке и анализе, поиск не заходит на приборы": ["no recording without GPS, SOS without a second window, turning the map while drawing an area, the same climb and time in the summary and the analysis, the search no longer covers the instruments", "אין הקלטה בלי GPS, SOS בלי חלון שני, סיבוב המפה בזמן סימון אזור, אותם טיפוס וזמן בסיכום ובניתוח, החיפוש כבר לא מכסה את המכשירים"]});
   Object.assign(D, {"Загрузка из OpenStreetMap… сервер иногда отвечает до минуты": ["Loading from OpenStreetMap… the server sometimes takes up to a minute", "טוען מ-OpenStreetMap… השרת עונה לפעמים עד דקה"], "Отменено": ["Cancelled", "בוטל"], "Нажмите «Загрузить», чтобы попробовать ещё раз": ["Tap «Load» to try again", "הקישו «טען» כדי לנסות שוב"], "Overpass не ответил": ["Overpass did not answer", "Overpass לא ענה"], "маршрутов не нашлось": ["no routes found", "לא נמצאו מסלולים"]});
   Object.assign(D, {"GPS недоступен — откуда начать?": ["GPS unavailable — where to start?", "GPS לא זמין — מאיפה להתחיל?"], "Старт — точка на карте": ["Start — a point on the map", "התחלה — נקודה במפה"], "Повторить GPS": ["Retry GPS", "נסה GPS שוב"], "Нажмите на карту — там будет старт": ["Tap the map — the start will be there", "הקישו על המפה — שם תהיה ההתחלה"], "Старт — выбранная точка на карте": ["Start — the point chosen on the map", "התחלה — הנקודה שנבחרה במפה"], "Другая точка": ["Another point", "נקודה אחרת"]});
@@ -788,21 +787,14 @@ body.pv-on #hud{display:none!important}
 .rte-fin{width:36px;height:43px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 #splash{direction:ltr;position:fixed;inset:0;z-index:1000;background:radial-gradient(120% 80% at 50% 40%,#16202d 0%,#0d131b 60%,#090d13 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
 #splash.out{opacity:0;transform:scale(1.04)}
-/* v167: the splash is animated — the rider with his Trek (splash-me.jpg), then the gang (splash-gang.jpg) with the camera
-   running along the faces, «ВЕЛЛОБАНДА» letter by letter; about 3 s, a tap ends it */
+/* v167: the splash is the gang's video (splash.mp4, 720×1280, 5 s, no sound): whole on the phone, its last frame blurred
+   fills a wide screen; it ends with the video or on a tap. No autoplay (iPhone in Low Power Mode), no network on the first
+   start or «reduce motion» → the last frame (splash-end.jpg) for a moment instead */
 #splash{overflow:hidden}
-.sp-me,.sp-gang{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.sp-me{object-position:50% 18%;opacity:0;animation:spMe 1.7s ease-out .05s forwards}
-.sp-gang{object-position:88% 50%;opacity:0;animation:spGang 1.9s cubic-bezier(.3,0,.2,1) 1.15s forwards}
-.sp-shade{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(rgba(9,13,19,0),rgba(9,13,19,.55) 45%,rgba(9,13,19,.92));opacity:0;animation:spf .5s 1.5s forwards}
-.sp-name{position:absolute;left:0;right:0;bottom:calc(14% + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;font:900 clamp(34px,10.5vw,72px)/1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 3px 18px rgba(0,0,0,.6)}
-.sp-name i{font-style:normal;display:inline-block;opacity:0;animation:spL .42s cubic-bezier(.2,1.4,.4,1) calc(1.75s + var(--i) * .055s) forwards}
-.sp-sub{position:absolute;left:0;right:0;bottom:calc(14% + env(safe-area-inset-bottom,0px) - 34px);text-align:center;font:800 clamp(12px,3.4vw,18px)/1 -apple-system,system-ui,sans-serif;letter-spacing:.38em;padding-left:.38em;color:#e2e08a;opacity:0;animation:spf .4s 2.45s forwards}
-@keyframes spMe{0%{opacity:0;transform:scale(1.12)}14%{opacity:1}72%{opacity:1}100%{opacity:0;transform:scale(1.01)}}
-@keyframes spGang{0%{opacity:0;transform:scale(1.06);object-position:88% 50%}18%{opacity:1}100%{opacity:1;transform:scale(1);object-position:38% 50%}}
-@keyframes spL{0%{opacity:0;transform:translateY(34px) scale(.5)}100%{opacity:1;transform:none}}
-@keyframes spf{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.sp-me{display:none}.sp-gang,.sp-shade,.sp-name i,.sp-sub{animation:none;opacity:1;transform:none}}
+#splash::before{content:'';position:absolute;inset:-40px;background:url(splash-end.jpg) center/cover;filter:blur(28px) brightness(.45)}
+.sp-vid,.sp-end{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sp-end{opacity:0;transition:opacity .35s}
+#splash.still .sp-end{opacity:1}#splash.still .sp-vid{display:none}
 .ask{position:fixed;inset:0;z-index:90;background:rgba(5,8,12,.55);display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(var(--tabs-b) + 12px)}
 .ask.nb{background:none;pointer-events:none;align-items:flex-end;padding-bottom:var(--nw-b,calc(var(--hud-b) + 200px))}
 .ask.nb .box{pointer-events:auto;max-width:360px;padding:12px 14px 10px;box-shadow:0 10px 40px rgba(0,0,0,.65)}
@@ -1332,11 +1324,8 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </head>
 <body>
 <div id="splash" aria-hidden="true">
-  <img class="sp-me" src="splash-me.jpg" alt="" decoding="async" fetchpriority="high">
-  <img class="sp-gang" src="splash-gang.jpg" alt="" decoding="async" fetchpriority="high">
-  <div class="sp-shade"></div>
-  <div class="sp-name" id="sp-name"></div>
-  <div class="sp-sub">XC · MTB · ISRAEL</div>
+  <video class="sp-vid" src="splash.mp4" muted playsinline autoplay preload="auto" disablepictureinpicture></video>
+  <img class="sp-end" src="splash-end.jpg" alt="" decoding="async">
 </div>
 <script>
 (() => {
@@ -1344,11 +1333,18 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   let skip = navigator.webdriver || /[?&]nosplash/.test(location.search);
   try { const k = 'velo:splashAt', t = +sessionStorage.getItem(k) || 0; if (Date.now() - t < 30000) skip = true; sessionStorage.setItem(k, Date.now()); } catch {}
   if (skip) { el.remove(); return; }
-  // the name letter by letter, in the app's language (Cyrillic in Russian, Latin in English and Hebrew)
-  { const n = document.getElementById('sp-name'), w = typeof LANG !== 'undefined' && LANG !== 'ru' ? 'VELLOBANDA' : 'ВЕЛЛОБАНДА';
-    n.innerHTML = [...w].map((c, i) => `<i style="--i:${i}">${c}</i>`).join(''); }
   const hide = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 450); };
-  setTimeout(hide, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1200 : 3100);
+  // the video plays to its end (≈5 s; never longer than 6.5 s); not playing within 1.2 s (Low Power Mode, no network,
+  // reduce motion) → its last frame for a moment
+  const v = el.querySelector('.sp-vid'), still = () => { if (!el.isConnected) return; el.classList.add('still'); try { v.pause(); } catch {} setTimeout(hide, 1300); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) still();
+  else {
+    v.addEventListener('ended', hide); v.addEventListener('error', still);
+    const t = setTimeout(() => { if (v.paused || v.currentTime < 0.05) still(); }, 1200);
+    v.addEventListener('playing', () => clearTimeout(t), { once: true });
+    try { const p = v.play(); if (p && p.catch) p.catch(still); } catch { still(); }
+    setTimeout(hide, 6500);
+  }
   addEventListener('pointerdown', hide, { once: true, capture: true });
 })();
 </script>
@@ -11169,7 +11165,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 const APP_BUILD = '167';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "новое название — Веллобанда, анимированная заставка с друзьями";
+const APP_DATE = '2026-11-29', APP_NEWS = "новое название — Веллобанда, заставка — видео с друзьями";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

@@ -2,7 +2,7 @@
 // Map tiles are cached by the page itself (Cache Storage "velo-tiles-v1").
 const SHELL = 'velo-me-shell-v2';   // v167: + the splash pictures   // v129: pages never wait for a slow network more than 4 s
 const LIBS = 'velo-libs-v1';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash-me.jpg', './splash-gang.jpg'];
+const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash-end.jpg'];
 const LIB_HOSTS = ['cdn.jsdelivr.net'];
 // Libraries are cached at install, so the app opens with no network even on the second ever launch.
 const LIB_URLS = [
@@ -39,6 +39,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname.endsWith('/version.json')) return; // update check: always the network, never cached
+  // v167: the splash video — Safari asks for it in pieces (Range); the browser's own cache handles that, not this one
+  if (req.headers.has('range') || url.pathname.endsWith('.mp4')) return;
   if (url.origin === self.location.origin) {
     // The app itself is checked with the server (no stale copy from the browser's HTTP cache) — but a page never waits for
     // a weak connection more than 4 s: then the copy on the phone opens at once and the fresh one is saved for next time.
