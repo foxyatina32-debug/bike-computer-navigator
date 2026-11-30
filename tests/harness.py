@@ -177,8 +177,18 @@ async def geo_deny(ctx, pg):
     if WEBKIT: await pg.evaluate("window.__geoDeny = true")
     else: await ctx.clear_permissions()
 async def geo_allow(ctx, pg):
-    if WEBKIT: await pg.evaluate("window.__geoDeny = false")
     await ctx.grant_permissions(['geolocation'])
+    if WEBKIT:
+        await pg.evaluate("window.__geoDeny = false")
+        # WebKit sends a position only when it changes; a phone keeps sending — the next fixes arrive (a hair apart) as the test
+        # asks for the location again
+        la, lo = getattr(ctx, '_velo_geo', (32.09, 34.88))
+        async def nudge():
+            for k in range(1, 9):
+                await asyncio.sleep(0.4)
+                try: await ctx.set_geolocation({'latitude': la + (k % 2) * 1e-6, 'longitude': lo, 'accuracy': 5})
+                except Exception: return
+        asyncio.ensure_future(nudge())
 async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), storage=None, sw=False, locale='ru-RU'):
     # VELO_BROWSER=webkit runs the same test in WebKit — the engine of Safari on iPhone (GitHub: the «WebKit» group)
     opts = dict(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
@@ -194,6 +204,7 @@ async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), stora
     # on (tests/gmsearch.py, tests/audit142.py, tests/screens.py), so the older tests keep the layout they were written for.
     await ctx.add_init_script("try { const k = 'velo:settings', v = JSON.parse(localStorage.getItem(k) || '{}'); let ch = false; if (!('preRide' in v)) { v.preRide = false; ch = true; } if (!('gsearch' in v)) { v.gsearch = false; ch = true; } if (ch) localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}")
     if WEBKIT: await ctx.add_init_script(GEO_WRAP)
+    ctx._velo_geo = geo
     await ctx.route('**/*', mocks.handle)
     pg = await ctx.new_page()
     log = {'errors': [], 'console': []}
