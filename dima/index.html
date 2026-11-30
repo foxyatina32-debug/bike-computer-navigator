@@ -4767,12 +4767,12 @@ function sugCached(key, fn) {
   return p;
 }
 // v175 (audit, BUG-06.1): one place once in the results — the same name nearby (a town as a point and as its boundary, two
-// pieces of one street) or the same spot is kept the first time only
+// pieces of one street) or the very same point is kept the first time only
 function dedupPlaces(a) {
   const out = [], seen = [];
   for (const x of a || []) {
-    const n = String(x.name || x.display_name || '').split(',')[0].trim().toLowerCase(), ll = [+x.lat, +x.lon];
-    if (seen.some(y => (n && y.n === n && hav(ll, y.ll) < 5000) || hav(ll, y.ll) < 30)) continue;
+    const n = String(x.name || String(x.display_name || '').split(',')[0]).trim().toLowerCase(), ll = [+x.lat, +x.lon];
+    if (seen.some(y => (n && y.n === n && hav(ll, y.ll) < 5000) || hav(ll, y.ll) < 8)) continue;
     seen.push({ n, ll }); out.push(x);
   }
   return out;
@@ -7826,8 +7826,8 @@ async function preRender() {
   else if (RoadAlerts.els) row('✅', PR3('По данным карты лестниц, бродов и крутых спусков на маршруте не найдено', 'No steps, fords or steep descents found on the route in the map data', 'לפי נתוני המפה לא נמצאו במסלול מדרגות, מעברי מים או ירידות תלולות'));
   // --- surface
   if (ins && ins.data) {
-    const mx = ins.data.mix, known = mx[0] + mx[1] + mx[2];
-    if (known > ins.total * 0.3) row('🛣', [0, 1, 2].filter(k => mx[k] / known >= 0.03).map(k => `${tr(INS_CLS[k])} ${Math.round(mx[k] / known * 100)}%`).join(' · '), PR3('Покрытие по OpenStreetMap', 'Surface from OpenStreetMap', 'משטח לפי OpenStreetMap'));
+    const mx = ins.data.mix, known = mx[0] + mx[1] + mx[2], all = known + (mx[3] || 0);   // v175 (audit 4): shares of the whole route, «нет данных» said
+    if (known > ins.total * 0.3) row('🛣', [0, 1, 2, 3].filter(k => (mx[k] || 0) / all >= 0.03).map(k => `${tr(INS_CLS[k])} ${Math.round(mx[k] / all * 100)}%`).join(' · '), PR3('Покрытие по OpenStreetMap', 'Surface from OpenStreetMap', 'משטח לפי OpenStreetMap'));
   }
   $('#pre-list').innerHTML = rows.join('');
   // data still to come: weather and water (once per route started; kept through added stops)

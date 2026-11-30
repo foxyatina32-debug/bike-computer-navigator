@@ -91,7 +91,7 @@ async def main():
         check('10d. Chrome: iPhone Safari → googlechromes://; already in Chrome → «already»', r['c']['iphone_safari'].get('url', '').startswith('googlechromes://') and r['c']['iphone_chrome'].get('already') and r['c']['android_chrome'].get('already'), r['c'])
         h = await pg.evaluate("[document.getElementById('open-chrome').getAttribute('href'), document.getElementById('open-safari').getAttribute('href'), document.getElementById('open-safari').hasAttribute('target')]")
         check('10e. the buttons are real links to the browsers from the start (a tap opens another app on iPhone)', h[0].startswith('googlechromes://') and (h[1].startswith('x-safari-https://') or h[1].startswith('https://')), h)
-        await ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
+        if os.environ.get('VELO_BROWSER') != 'webkit': await ctx.grant_permissions(['clipboard-read', 'clipboard-write'])   # WebKit has no such permission (it allows the copy on a tap)
         await pg.evaluate("showTab('profile'); window.__lastToasts = ''; document.getElementById('open-safari').click()"); await pg.wait_for_timeout(500)
         t = await pg.evaluate("window.__lastToasts")
         check('10f. «Открыть в Safari» in this (iPhone Safari) browser: «Вы уже в Safari»', 'Вы уже в Safari' in t, t[-80:])

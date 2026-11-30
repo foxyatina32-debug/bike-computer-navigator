@@ -3,7 +3,7 @@
 # Run: python3 tests/ride.py
 import asyncio, sys, os, json, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, CHROME
+from harness import serve, Mocks, CHROME, launch
 from playwright.async_api import async_playwright
 RES = []
 def check(name, ok, info=''):
@@ -27,8 +27,7 @@ GPX = '<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.
       ''.join(f'<trkpt lat="{ll(x, y)[0]:.7f}" lon="{ll(x, y)[1]:.7f}"><ele>{ele(x, y):.1f}</ele></trkpt>' for x, y in PTS) + '</trkseg></trk></gpx>'
 
 async def open_app(p, url, m, viewport=(390, 844)):
-    b = await p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None)
-    ctx = await b.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
+    b, ctx = await launch(p, viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
                               user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
                               permissions=[], service_workers='block', locale='ru-RU')
     # GPS comes only from our feed: the browser's own geolocation never answers.

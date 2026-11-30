@@ -32,5 +32,15 @@ async def main():
               return { delayOk: window.__delayOk, store: !!tileCache, keys: k, n: t.length, blob: t.filter(i => i.src.startsWith('blob:')).length, blobOk: t.filter(i => i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0).length, sameUrl, srcs, inCache }; }""", tiles)
             print('reload' + (' (slow store)' if delay else ''), json.dumps(r, ensure_ascii=False))
         print('errors', log['errors'][:5], [c for c in log['console'] if 'tile' in c[1].lower() or 'cache' in c[1].lower()][:5])
+        # GPS in this engine: what watchPosition gets after set_geolocation, and what a refused permission does
+        await pg.evaluate("window.__fx = []; navigator.geolocation.watchPosition(p => window.__fx.push([p.timestamp, Date.now(), p.coords.latitude, p.coords.accuracy]), e => window.__fx.push(['err', e.code]), { enableHighAccuracy: true, maximumAge: 0 })")
+        lat = 32.09
+        for _ in range(5): lat += 0.00005; await ctx.set_geolocation({'latitude': lat, 'longitude': 34.88, 'accuracy': 5}); await pg.wait_for_timeout(1000)
+        print('watch fixes', await pg.evaluate("window.__fx"))
+        print('app GPS', await pg.evaluate("({ fix: GPS.fix && [GPS.fix.lat, GPS.fix.t, Date.now()], st: Ride.status })"))
+        await ctx.clear_permissions()
+        print('refused', await pg.evaluate("new Promise(r => { navigator.geolocation.getCurrentPosition(p => r(['pos', p.coords.latitude]), e => r(['err', e.code, e.message]), { timeout: 4000, maximumAge: 0 }); setTimeout(() => r('no answer 5 s'), 5000); })"))
+        try: await ctx.grant_permissions(['clipboard-write']); print('clipboard-write ok')
+        except Exception as e: print('clipboard-write', str(e)[:80])
         await b.close()
 if __name__ == '__main__': asyncio.run(main())

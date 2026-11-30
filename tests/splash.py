@@ -7,7 +7,7 @@
 # Run: python3 tests/splash.py
 import asyncio, sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, launch
 from playwright.async_api import async_playwright
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
@@ -22,7 +22,7 @@ ST = """(() => { const s = document.getElementById('splash'); if (!s) return nul
   return { t: v.currentTime, paused: v.paused, muted: v.muted, inline: v.playsInline, vw: v.videoWidth, vh: v.videoHeight, box: [Math.round(r.width), Math.round(r.height)], fit: getComputedStyle(v).objectFit,
     still: s.classList.contains('still'), endW: e.naturalWidth, endOp: +getComputedStyle(e).opacity }; })()"""
 async def run(p, url, vp, lang='ru', reduced=False, block_video=False):
-    b = await p.chromium.launch(); ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]}, device_scale_factor=1, reduced_motion='reduce' if reduced else 'no-preference')
+    b, ctx = await launch(p, viewport={'width': vp[0], 'height': vp[1]}, device_scale_factor=1, reduced_motion='reduce' if reduced else 'no-preference')
     await ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })")
     m = Mocks()
     async def handle(route):

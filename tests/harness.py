@@ -152,13 +152,24 @@ class Mocks:
             return await route.fulfill(body=PNG, content_type='image/png', headers={'Access-Control-Allow-Origin': '*'})
         return await route.fulfill(status=404, body='')
 
+WEBKIT = os.environ.get('VELO_BROWSER') == 'webkit'
+async def launch(p, **opts):
+    # v175: WebKit gets a profile on disk, as Safari on the phone has: Playwright's default WebKit context keeps nothing — the
+    # saved offline tiles (Cache Storage) were gone after a reload, so the offline-map check saw a blank map that a phone never
+    # shows. Returns (closable, context); `closable.close()` ends it either way.
+    if WEBKIT:
+        import tempfile
+        ctx = await p.webkit.launch_persistent_context(tempfile.mkdtemp(prefix='velo-wk-'), **opts)
+        return ctx, ctx
+    b = await p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None)
+    return b, await b.new_context(**opts)
 async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), storage=None, sw=False, locale='ru-RU'):
     # VELO_BROWSER=webkit runs the same test in WebKit — the engine of Safari on iPhone (GitHub: the «WebKit» group)
-    b = await (p.webkit.launch() if os.environ.get('VELO_BROWSER') == 'webkit' else p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None))
-    ctx = await b.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
-                              user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
-                              geolocation={'latitude': geo[0], 'longitude': geo[1], 'accuracy': 5}, permissions=['geolocation'],
-                              service_workers='allow' if sw else 'block', accept_downloads=True, locale=locale)
+    opts = dict(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+                geolocation={'latitude': geo[0], 'longitude': geo[1], 'accuracy': 5}, permissions=['geolocation'],
+                service_workers='allow' if sw else 'block', accept_downloads=True, locale=locale)
+    b, ctx = await launch(p, **opts)
     if storage: await ctx.add_init_script('(' + json.dumps(storage) + ').forEach(([k,v])=>{ if(!localStorage.getItem(k)) localStorage.setItem(k,v) })')
     # Settings groups all unfolded, so tests can reach every control (a test can preset velo:sgrp itself).
     await ctx.add_init_script("if(!localStorage.getItem('velo:sgrp')) localStorage.setItem('velo:sgrp', JSON.stringify(['ride','map','off','data','adv','about']))")
