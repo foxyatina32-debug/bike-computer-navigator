@@ -1,6 +1,6 @@
 // Velokomp service worker: keeps the app shell and libraries available offline.
 // Map tiles are cached by the page itself (Cache Storage "velo-tiles-v1").
-const SHELL = 'velo-me-shell-v2';   // v167: + the splash pictures   // v129: pages never wait for a slow network more than 4 s
+const SHELL = 'velo-me-shell-v3';   // v174   // v167: + the splash pictures   // v129: pages never wait for a slow network more than 4 s
 const LIBS = 'velo-libs-v1';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash-end.jpg', './russo-cyr.woff2', './russo-lat.woff2', './unbounded-cyr.woff2', './unbounded-lat.woff2'];
 const LIB_HOSTS = ['cdn.jsdelivr.net'];
@@ -48,6 +48,8 @@ self.addEventListener('fetch', e => {
     const doc = req.mode === 'navigate' || /\/(index\.html|sw\.js|manifest\.webmanifest|off\.html)?$/.test(url.pathname);
     const fresh = doc ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : req;
     const net = fetch(fresh).then(res => {
+      // v174 (audit 4): the app's page answered with a server error (503 / 504…) → like no network: the copy on the phone opens
+      if (doc && res.status >= 500) throw new Error('server ' + res.status);
       if (res.ok) { const copy = res.clone(); caches.open(SHELL).then(c => c.put(req, copy)); }
       return res;
     });

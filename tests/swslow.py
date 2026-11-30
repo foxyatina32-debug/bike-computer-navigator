@@ -25,7 +25,7 @@ async def main():
         await pg.reload(); await pg.wait_for_function('window.__appReady === true', timeout=20000); await pg.wait_for_timeout(1500)
         ctrl = await pg.evaluate("!!navigator.serviceWorker.controller")
         check('the service worker controls the page (the copy is saved on the phone)', ctrl)
-        cached = await pg.evaluate("caches.open('velo-me-shell-v2').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname))")
+        cached = await pg.evaluate("caches.open('velo-me-shell-v3').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname))")
         check('the page itself is in the copy on the phone', any(x.endswith('/app/') for x in cached), cached[:6])
         # the connection hangs 12 s: the app must still open in a few seconds
         SLOW['on'] = True

@@ -87,7 +87,7 @@ async def main():
         check('the manifest: «Веллобанда»', m['name'] == 'Веллобанда' and m['short_name'] == 'Веллобанда', m['name'])
         b, ctx, pg, log = await open_app(p, url, Mocks(), sw=True); await pg.wait_for_timeout(2500)
         await pg.evaluate("fetch('splash.mp4', { headers: { Range: 'bytes=0-1000' } }).then(r => r.status)"); await pg.wait_for_timeout(500)
-        c = await pg.evaluate("caches.open('velo-me-shell-v2').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.split('/').pop()))")
+        c = await pg.evaluate("caches.open('velo-me-shell-v3').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.split('/').pop()))")
         check('the service worker keeps the last frame and the font for offline starts and leaves the video alone', 'splash-end.jpg' in c and 'russo-cyr.woff2' in c and 'russo-lat.woff2' in c and 'unbounded-cyr.woff2' in c and 'unbounded-lat.woff2' in c and 'splash.mp4' not in c, c)
         check('no JS errors (service worker page)', not log['errors'], log['errors'][:3])
         await b.close()

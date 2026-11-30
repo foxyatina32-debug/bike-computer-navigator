@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         t: [splash, v166, regression, startup153, update, swslow, screens, wide, backup, account, stopbtn,
-            generator, areagen, homeways, minifit, compassperm, google, modes, share, gmsearch, v169, nearlist, chromebtn, v172, newdev]
+            generator, areagen, homeways, minifit, compassperm, google, modes, share, gmsearch, v169, nearlist, chromebtn, v172, newdev, v174]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,6 +40,36 @@ jobs:
           path: tests/.cache/libs
           key: leaflet-1.9.4-rotate-0.2.8
       - name: Тест ${{ matrix.t }}
+        run: python3 tests/${{ matrix.t }}.py
+
+  # WebKit — the engine of Safari on iPhone. Trial for now: shown, but it does not hold a release back (not in «Все тесты»)
+  # until it has run green; then it joins the required ones.
+  webkit:
+    name: WebKit · ${{ matrix.t }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        t: [regression, startup153, update, v166, v172, newdev, splash, stopbtn]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Playwright и WebKit
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps webkit
+      - name: Исходники Leaflet для тестов (кэш)
+        uses: actions/cache@v4
+        with:
+          path: tests/.cache/libs
+          key: leaflet-1.9.4-rotate-0.2.8
+      - name: Тест ${{ matrix.t }} в WebKit
+        env:
+          VELO_BROWSER: webkit
         run: python3 tests/${{ matrix.t }}.py
 
   all:
