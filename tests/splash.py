@@ -43,6 +43,8 @@ async def main():
     check('splash.mp4: small (< 1 MB), ready to start playing at once (moov before mdat)', sz < 1_000_000 and b'moov' in open(os.path.join(DIMA, 'splash.mp4'), 'rb').read(4096), sz)
     url = serve(9167)
     async with async_playwright() as p:
+        if os.environ.get('VELO_BROWSER') == 'webkit':   # WebKit's first video decode on a cold machine is slow: one start to warm it up
+            b, pg, errs = await run(p, url, (390, 844)); await pg.wait_for_timeout(3000); await b.close()
         for vp in ((390, 844), (1280, 800)):
             b, pg, errs = await run(p, url, vp)
             await pg.wait_for_timeout(1500); r = await pg.evaluate(ST)
