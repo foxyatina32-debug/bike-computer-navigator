@@ -41,6 +41,7 @@ const tr = (() => {
   "ключ Google не подходит":["the Google key is not valid","מפתח Google לא תקין"],
   "ключ Google запрещён для этого сайта (проверьте ограничения ключа)":["the Google key is not allowed for this site (check the key restrictions)","מפתח Google חסום לאתר הזה (בדקו את הגבלות המפתח)"],
   "ключ Google не подходит или не включён Routes API":["the Google key is not valid or the Routes API is not enabled","מפתח Google לא תקין או ש-Routes API לא מופעל"]});
+  Object.assign(D, {"честные подсказки: доля покрытия «нет данных», вероятность дождя, «Скачано частично»; SOS на одном месте, панель на широком экране, без повторов в поиске": ["honest hints: the «no data» share of the surface, the chance of rain, «Partly downloaded»; SOS stays put, the full-height panel on a wide screen, no repeats in search", "רמזים כנים: חלק המשטח «אין נתונים», סיכוי לגשם, «הורד חלקית»; SOS נשאר במקומו, לוח בגובה מלא במסך רחב, בלי כפילויות בחיפוש"]});
   Object.assign(D, {"Скачано частично": ["Partly downloaded", "הורד חלקית"], "Нажмите «Скачать» ещё раз — уже скачанное не повторится": ["Tap «Download» again — what is already downloaded is not fetched again", "הקישו «הורד» שוב — מה שכבר הורד לא יורד שוב"],
     "вероятность дождя": ["chance of rain", "סיכוי לגשם"], "Возьмите еду и воду с собой": ["Take food and water with you", "קחו אוכל ומים איתכם"], "о дожде нет данных": ["no rain data", "אין נתוני גשם"]});   // v175
   Object.assign(D, {"Стоп":["Stop","עצור"],"За мной":["Follow","עקוב"],"Голос":["Voice","קול"],"Свернуть":["Collapse","כווץ"],"Готов к записи":["Ready to record","מוכן להקלטה"],"Запись":["Recording","מקליט"]});
@@ -11313,10 +11314,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '174';
+const APP_BUILD = '175';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-29', APP_NEWS = "безопасность в поездке: непитьевая вода, закрытые ворота, старт не из старой точки, запуск при сбое сервера, «Трассы рядом» не дольше 25 с";
+const APP_DATE = '2026-11-30', APP_NEWS = "честные подсказки: доля покрытия «нет данных», вероятность дождя, «Скачано частично»; SOS на одном месте, панель на широком экране, без повторов в поиске";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
