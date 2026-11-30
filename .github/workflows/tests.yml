@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: [regression, startup153, update, v166, v172, newdev, splash, stopbtn]
+        t: [wkdiag, regression, startup153, update, v166, v172, newdev, splash, stopbtn]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
