@@ -1312,7 +1312,7 @@ body.wide #hello{left:calc((100vw - var(--mapr)) / 2)}
 body.wide.gsr .gsearch,body.wide.gsr .gsres:not([hidden]){right:calc(var(--mapr) + 12px)}
 @media (min-width:1200px){body.wide.gsr:has(.sheet:not([hidden]):not(.tapmode)) .gsearch,body.wide.gsr:has(.sheet:not([hidden]):not(.tapmode)) .gsres:not([hidden]){left:calc(min(480px,100vw - var(--mapr) - 20px) + 22px)}}
 @media (max-width:1199.98px){body.wide.gsr:has(.sheet:not([hidden]):not(.tapmode)) .gsearch,body.wide.gsr:has(.sheet:not([hidden]):not(.tapmode)) .gsres{display:none!important}}
-body.wide:has(.sheet:not([hidden]):not(.tapmode)) #legend-tab,body.wide:has(.sheet:not([hidden]):not(.tapmode)) #legend{display:none!important}
+body.wide:has(.sheet:not([hidden]):not(.tapmode)) #legend-tab,body.wide:has(.sheet:not([hidden]):not(.tapmode)) #legend,body.wide:has(.sheet:not([hidden]):not(.tapmode)) #t-compass,body.wide:has(.sheet:not([hidden]):not(.tapmode)) #compass-lbl,body.wide:has(.sheet:not([hidden]):not(.tapmode)) #locw{display:none!important}
 @media (max-height:520px){body.wide{--col:clamp(320px,42vw,400px)}body.wide .card{min-height:0;padding:8px 12px}body.wide .tabs{height:48px}body.wide .hud{bottom:calc(var(--tabs-b) + 54px)}body.wide .ctrls .cb span{display:none}body.wide .ctrls .cb{padding-left:0;padding-right:0;justify-content:center}}
 /* v114: a clean map — one «где я» button, Старт alone / Пауза + Стоп, voice in the route banner, no idle zeros */
 #z-me{display:none!important}

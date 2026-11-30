@@ -99,6 +99,8 @@ async def main():
         await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(500)
         r = await pg.evaluate("(() => { const s = document.getElementById('sheet-profile').getBoundingClientRect(); return { wide: document.body.classList.contains('wide'), top: Math.round(s.top), bottom: Math.round(s.bottom), h: innerHeight }; })()")
         check('6. wide screen: the panel from the top bar to the bottom of the screen', r['wide'] and r['top'] < 90 and r['bottom'] >= r['h'] - 30, r)
+        r = await pg.evaluate("['t-compass', 'compass-lbl', 'locw'].map(k => { const e = document.getElementById(k); return !e || getComputedStyle(e).display === 'none'; })")
+        check('6f. nothing of the map buttons peeks out from under the panel (compass, place name hidden while it is open)', all(r), r)
         await pg.mouse.click(900, 400); await pg.wait_for_timeout(400)
         check('6b. a tap on the map beside it does not close it', await pg.evaluate("!document.getElementById('sheet-profile').hidden"))
         await pg.evaluate("document.querySelector('#sheet-profile [data-close]').click()"); await pg.wait_for_timeout(300)
