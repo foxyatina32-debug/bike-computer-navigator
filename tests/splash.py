@@ -29,7 +29,8 @@ async def run(p, url, vp, lang='ru', reduced=False, block_video=False):
         if block_video and route.request.url.endswith('/splash.mp4'): return await route.abort()
         return await m.handle(route)
     await ctx.route('**/*', handle); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.goto(url + f'?lang={lang}')
+    # WebKit fires «load» late on a cold start (the splash is half over by then): the clock starts when the page arrives
+    await pg.goto(url + f'?lang={lang}', wait_until='commit' if os.environ.get('VELO_BROWSER') == 'webkit' else 'load')
     return b, pg, errs
 async def gone_within(pg, ms):
     t0 = time.time()

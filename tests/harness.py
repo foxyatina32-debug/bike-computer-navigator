@@ -167,7 +167,9 @@ async def launch(p, **opts):
 # by the page itself — geo_deny / geo_allow switch it (in Chromium they take / give the real permission)
 GEO_WRAP = """(() => { const g = navigator.geolocation; if (!g) return; const w = g.watchPosition.bind(g), c = g.getCurrentPosition.bind(g), cw = g.clearWatch.bind(g);
   const E = () => ({ code: 1, message: 'User denied Geolocation', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }); let k = 1e6;
-  g.watchPosition = (ok, err, o) => { if (window.__geoDeny) { setTimeout(() => err && err(E()), 30); return ++k; } return w(p => { if (!window.__geoDeny) ok(p); }, e => err && err(window.__geoDeny ? E() : e), o); };
+  g.watchPosition = (ok, err, o) => { if (window.__geoDeny) { setTimeout(() => err && err(E()), 30); return ++k; } const id = w(p => { if (!window.__geoDeny) ok(p); }, e => err && err(window.__geoDeny ? E() : e), o);
+    c(p => { if (!window.__geoDeny) ok(p); }, () => {}, { maximumAge: 0, timeout: 8000 });   // the first fix at once, as a phone gives it (WebKit waits for a change)
+    return id; };
   g.getCurrentPosition = (ok, err, o) => { if (window.__geoDeny) { setTimeout(() => err && err(E()), 30); return; } c(ok, err, o); };
   g.clearWatch = id => { if (id <= 1e6) cw(id); };
   if (navigator.permissions) { const q = navigator.permissions.query.bind(navigator.permissions); navigator.permissions.query = d => d && d.name === 'geolocation' && window.__geoDeny ? Promise.resolve({ state: 'denied', onchange: null }) : q(d); } })()"""
