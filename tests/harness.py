@@ -152,13 +152,50 @@ class Mocks:
             return await route.fulfill(body=PNG, content_type='image/png', headers={'Access-Control-Allow-Origin': '*'})
         return await route.fulfill(status=404, body='')
 
+WEBKIT = os.environ.get('VELO_BROWSER') == 'webkit'
+async def launch(p, **opts):
+    # v175: WebKit gets a profile on disk, as Safari on the phone has: Playwright's default WebKit context keeps nothing — the
+    # saved offline tiles (Cache Storage) were gone after a reload, so the offline-map check saw a blank map that a phone never
+    # shows. Returns (closable, context); `closable.close()` ends it either way.
+    if WEBKIT:
+        import tempfile
+        ctx = await p.webkit.launch_persistent_context(tempfile.mkdtemp(prefix='velo-wk-'), **opts)
+        return ctx, ctx
+    b = await p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None)
+    return b, await b.new_context(**opts)
+# WebKit cannot play a refused location (with the permission taken away it times out instead): there the refusal is played
+# by the page itself — geo_deny / geo_allow switch it (in Chromium they take / give the real permission)
+GEO_WRAP = """(() => { const g = navigator.geolocation; if (!g) return; const w = g.watchPosition.bind(g), c = g.getCurrentPosition.bind(g), cw = g.clearWatch.bind(g);
+  const E = () => ({ code: 1, message: 'User denied Geolocation', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }); let k = 1e6;
+  g.watchPosition = (ok, err, o) => { if (window.__geoDeny) { setTimeout(() => err && err(E()), 30); return ++k; } const id = w(p => { if (!window.__geoDeny) ok(p); }, e => err && err(window.__geoDeny ? E() : e), o);
+    c(p => { if (!window.__geoDeny) ok(p); }, () => {}, { maximumAge: 0, timeout: 8000 });   // the first fix at once, as a phone gives it (WebKit waits for a change)
+    return id; };
+  g.getCurrentPosition = (ok, err, o) => { if (window.__geoDeny) { setTimeout(() => err && err(E()), 30); return; } c(ok, err, o); };
+  g.clearWatch = id => { if (id <= 1e6) cw(id); };
+  if (navigator.permissions) { const q = navigator.permissions.query.bind(navigator.permissions); navigator.permissions.query = d => d && d.name === 'geolocation' && window.__geoDeny ? Promise.resolve({ state: 'denied', onchange: null }) : q(d); } })()"""
+async def geo_deny(ctx, pg):
+    if WEBKIT: await pg.evaluate("window.__geoDeny = true")
+    else: await ctx.clear_permissions()
+async def geo_allow(ctx, pg):
+    await ctx.grant_permissions(['geolocation'])
+    if WEBKIT:
+        await pg.evaluate("window.__geoDeny = false")
+        # WebKit sends a position only when it changes; a phone keeps sending — the next fixes arrive (a hair apart) as the test
+        # asks for the location again
+        la, lo = getattr(ctx, '_velo_geo', (32.09, 34.88))
+        async def nudge():
+            for k in range(1, 9):
+                await asyncio.sleep(0.4)
+                try: await ctx.set_geolocation({'latitude': la + (k % 2) * 1e-6, 'longitude': lo, 'accuracy': 5})
+                except Exception: return
+        asyncio.ensure_future(nudge())
 async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), storage=None, sw=False, locale='ru-RU'):
     # VELO_BROWSER=webkit runs the same test in WebKit — the engine of Safari on iPhone (GitHub: the «WebKit» group)
-    b = await (p.webkit.launch() if os.environ.get('VELO_BROWSER') == 'webkit' else p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None))
-    ctx = await b.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
-                              user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
-                              geolocation={'latitude': geo[0], 'longitude': geo[1], 'accuracy': 5}, permissions=['geolocation'],
-                              service_workers='allow' if sw else 'block', accept_downloads=True, locale=locale)
+    opts = dict(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+                geolocation={'latitude': geo[0], 'longitude': geo[1], 'accuracy': 5}, permissions=['geolocation'],
+                service_workers='allow' if sw else 'block', accept_downloads=True, locale=locale)
+    b, ctx = await launch(p, **opts)
     if storage: await ctx.add_init_script('(' + json.dumps(storage) + ').forEach(([k,v])=>{ if(!localStorage.getItem(k)) localStorage.setItem(k,v) })')
     # Settings groups all unfolded, so tests can reach every control (a test can preset velo:sgrp itself).
     await ctx.add_init_script("if(!localStorage.getItem('velo:sgrp')) localStorage.setItem('velo:sgrp', JSON.stringify(['ride','map','off','data','adv','about']))")
@@ -166,6 +203,8 @@ async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), stora
     # The search bar on top (v143, every look) moves the top buttons and takes «+ Маршрут» and 🎤: off unless a test turns it
     # on (tests/gmsearch.py, tests/audit142.py, tests/screens.py), so the older tests keep the layout they were written for.
     await ctx.add_init_script("try { const k = 'velo:settings', v = JSON.parse(localStorage.getItem(k) || '{}'); let ch = false; if (!('preRide' in v)) { v.preRide = false; ch = true; } if (!('gsearch' in v)) { v.gsearch = false; ch = true; } if (ch) localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}")
+    if WEBKIT: await ctx.add_init_script(GEO_WRAP)
+    ctx._velo_geo = geo
     await ctx.route('**/*', mocks.handle)
     pg = await ctx.new_page()
     log = {'errors': [], 'console': []}

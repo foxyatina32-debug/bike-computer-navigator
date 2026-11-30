@@ -58,8 +58,8 @@ async def main():
         await pg.click('#rt-list [data-nav]'); await pg.wait_for_timeout(600)
         check('«▶ Поехали» starts navigation on the map', await pg.evaluate("!!Nav.route && $('#sheet-routes').hidden"))
         # legend tab tap area
-        hit = await pg.evaluate("(() => { const t = document.getElementById('legend-tab'), cs = getComputedStyle(t, '::before'); return [cs.top, cs.right, cs.bottom]; })()")
-        check('legend tab: tap area 44 × 44', hit == ['-7px', '-24px', '-7px'], hit)
+        hit = await pg.evaluate("(() => { const t = document.getElementById('legend-tab'), cs = getComputedStyle(t, '::before'), r = t.getBoundingClientRect(), n = v => -parseFloat(v) || 0; return [Math.round(r.width + n(cs.left) + n(cs.right)), Math.round(r.height + n(cs.top) + n(cs.bottom))]; })()")
+        check('legend tab: tap area at least 44 × 44', hit[0] >= 44 and hit[1] >= 44, hit)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
 

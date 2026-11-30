@@ -7,7 +7,7 @@
 # Run: python3 tests/splash.py
 import asyncio, sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, launch
 from playwright.async_api import async_playwright
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
@@ -22,14 +22,15 @@ ST = """(() => { const s = document.getElementById('splash'); if (!s) return nul
   return { t: v.currentTime, paused: v.paused, muted: v.muted, inline: v.playsInline, vw: v.videoWidth, vh: v.videoHeight, box: [Math.round(r.width), Math.round(r.height)], fit: getComputedStyle(v).objectFit,
     still: s.classList.contains('still'), endW: e.naturalWidth, endOp: +getComputedStyle(e).opacity }; })()"""
 async def run(p, url, vp, lang='ru', reduced=False, block_video=False):
-    b = await p.chromium.launch(); ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]}, device_scale_factor=1, reduced_motion='reduce' if reduced else 'no-preference')
+    b, ctx = await launch(p, viewport={'width': vp[0], 'height': vp[1]}, device_scale_factor=1, reduced_motion='reduce' if reduced else 'no-preference')
     await ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })")
     m = Mocks()
     async def handle(route):
         if block_video and route.request.url.endswith('/splash.mp4'): return await route.abort()
         return await m.handle(route)
     await ctx.route('**/*', handle); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.goto(url + f'?lang={lang}')
+    # WebKit fires «load» late on a cold start (the splash is half over by then): the clock starts when the page arrives
+    await pg.goto(url + f'?lang={lang}', wait_until='commit' if os.environ.get('VELO_BROWSER') == 'webkit' else 'load')
     return b, pg, errs
 async def gone_within(pg, ms):
     t0 = time.time()
@@ -42,6 +43,8 @@ async def main():
     check('splash.mp4: small (< 1 MB), ready to start playing at once (moov before mdat)', sz < 1_000_000 and b'moov' in open(os.path.join(DIMA, 'splash.mp4'), 'rb').read(4096), sz)
     url = serve(9167)
     async with async_playwright() as p:
+        if os.environ.get('VELO_BROWSER') == 'webkit':   # WebKit's first video decode on a cold machine is slow: one start to warm it up
+            b, pg, errs = await run(p, url, (390, 844)); await pg.wait_for_timeout(3000); await b.close()
         for vp in ((390, 844), (1280, 800)):
             b, pg, errs = await run(p, url, vp)
             await pg.wait_for_timeout(1500); r = await pg.evaluate(ST)

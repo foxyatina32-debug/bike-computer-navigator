@@ -26,7 +26,7 @@ async def main():
         await pg.evaluate(SHOW, [VARS, 0, 'mixed']); await pg.wait_for_timeout(300)
         r = await pg.evaluate(ROWS)
         check('three variants, the chosen one has no comparison line', len(r) == 3 and r[0]['cmp'] == '', r)
-        check('badges: B — least climb and most asphalt, C — most trails', '⛰ меньше подъёма' in r[1]['bdg'] and '🛣 больше асфальта' in r[1]['bdg'] and '🌲 больше троп' in r[2]['bdg'], [x['bdg'] for x in r])
+        check('badges (two at most): B — fastest and least climb (its asphalt is said in the line), C — most trails', '⚡ самый быстрый' in r[1]['bdg'] and '⛰ меньше подъёма' in r[1]['bdg'] and '🌲 больше троп' in r[2]['bdg'] and 'больше асфальта' in r[1]['cmp'], [x['bdg'] for x in r] + [r[1]['cmp']])
         check('B against A: «на 180 м меньше подъёма», «больше асфальта: 83% против 30%»', r[1]['cmp'].startswith('По сравнению с выбранным: ') and 'на 180 м меньше подъёма' in r[1]['cmp'] and 'больше асфальта: 83% против 30%' in r[1]['cmp'], r[1]['cmp'])
         check('C against A: worse first, then «зато» (mixed terrain: trails told plainly)', 'больше троп: 58% против 20%' in r[2]['cmp'] and 'меньше асфальта: 11% против 30%' in r[2]['cmp'], r[2]['cmp'])
         t = await pg.evaluate("[0, 1, 2].map(i => Math.round((AB.vars[i].gdur || rideTime(AB.vars[i], RO.bike, 'bike')) / 60))")
