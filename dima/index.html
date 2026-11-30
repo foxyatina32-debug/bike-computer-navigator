@@ -3344,7 +3344,7 @@ function gpsWait(msg = 'Жду GPS…', ms) { startGPS(); if (GPS.denied) geoHel
 const FIX_FRESH = 120000;
 function startFix(max = 30 * 60e3) {   // automatic starts: up to 30 min; an explicit choice (the generator) up to 2 h
   const f = GPS.fix, now = Date.now();
-  if (f && now - (f.t || 0) <= FIX_FRESH) return { ll: [f.lat, f.lon], age: 0 };
+  if (f && now - (f.t || 0) <= FIX_FRESH && now - (f.t || 0) > -60000) return { ll: [f.lat, f.lon], age: 0 };   // v175: a time «from the future» is not «fresh»
   const l = lsGet('lastFix', null), c = [f && { lat: f.lat, lon: f.lon, t: f.t || 0 }, l].filter(x => x && okLL([x.lat, x.lon])).sort((a, b) => b.t - a.t)[0];
   const age = c ? now - c.t : Infinity;
   return age >= 0 && age < max ? { ll: [c.lat, c.lon], age: Math.max(age, FIX_FRESH + 1) } : null;
@@ -3364,12 +3364,15 @@ function startGPS() {
     if (err.code === 1) { GPS.denied = true; navigator.geolocation.clearWatch(GPS.watch); GPS.watch = null; geoHelp(); Ride.unstart(); renderRecUI(); }
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 }
+// v175: the time of a position in milliseconds whatever the browser gives — WebKit (in the tests) gave microseconds (×1000):
+// such a fix looked «from the future», never aged (an old point could pass for a fresh one) and the pace was never learned
+function posT(p) { let t = +p.timestamp || 0; const n = Date.now(); if (t > n * 100) t /= 1000; else if (t > 0 && t < n / 100) t *= 1000; return Math.round(t); }
 function onFix(pos) {
-  const c = pos.coords;
+  const c = pos.coords, T = posT(pos);
   // v151 (audit R06): a fix older than the last one (delivered out of order or twice) or a stale cached one is dropped before it
   // changes anything — one 71 s old added a kilometre of «ride» back to where the rider had been. Five older fixes in a row
   // that agree with each other are the phone's clock set back, not a stray fix: taken.
-  { const pv = GPS.fix, t = +pos.timestamp || 0;
+  { const pv = GPS.fix, t = T;
     if (pv && (t < pv.t || (t === pv.t && c.latitude === pv.lat && c.longitude === pv.lon))) {
       const o = GPS.olderRun = (GPS.olderRun || []).filter(x => hav([x[0], x[1]], [c.latitude, c.longitude]) < 300 && x[2] <= t + 30000); o.push([c.latitude, c.longitude, t]);
       if (o.length < 5) return;
@@ -3382,8 +3385,8 @@ function onFix(pos) {
   GPS.approx = c.accuracy > 1000 ? (GPS.approx || 0) + 1 : 0;
   if (GPS.approx === 3 && !geoHelp.approxShown) { geoHelp.approxShown = true; geoHelp(true, 'approx'); }
   if (!GPS.approx && $('#geohelp').dataset.kind === 'approx') geoHelp(false);
-  if (c.accuracy < 100 && pos.timestamp - (onFix.saved || 0) > 15000) { onFix.saved = pos.timestamp; lsSet('lastFix', { lat: c.latitude, lon: c.longitude, t: pos.timestamp }); }
-  const fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, altAcc: c.altitudeAccuracy, spd: c.speed, hdg: c.heading, t: pos.timestamp,
+  if (c.accuracy < 100 && T - (onFix.saved || 0) > 15000) { onFix.saved = T; lsSet('lastFix', { lat: c.latitude, lon: c.longitude, t: T }); }
+  const fix = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, altAcc: c.altitudeAccuracy, spd: c.speed, hdg: c.heading, t: T,
     rawSpd: c.speed != null && c.speed >= 0 && !Number.isNaN(c.speed) ? c.speed : null };   // the receiver's own speed, before the app's corrections
   const prev = GPS.fix;
   if (fix.spd == null || fix.spd < 0 || Number.isNaN(fix.spd)) {

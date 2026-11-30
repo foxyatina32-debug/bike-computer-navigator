@@ -163,6 +163,20 @@ async def launch(p, **opts):
         return ctx, ctx
     b = await p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None)
     return b, await b.new_context(**opts)
+# WebKit cannot play a refused location (with the permission taken away it times out instead): there the refusal is played
+# by the page itself — geo_deny / geo_allow switch it (in Chromium they take / give the real permission)
+GEO_WRAP = """(() => { const g = navigator.geolocation; if (!g) return; const w = g.watchPosition.bind(g), c = g.getCurrentPosition.bind(g), cw = g.clearWatch.bind(g);
+  const E = () => ({ code: 1, message: 'User denied Geolocation', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }); let k = 1e6;
+  g.watchPosition = (ok, err, o) => { if (window.__geoDeny) { setTimeout(() => err && err(E()), 30); return ++k; } return w(p => { if (!window.__geoDeny) ok(p); }, e => err && err(window.__geoDeny ? E() : e), o); };
+  g.getCurrentPosition = (ok, err, o) => { if (window.__geoDeny) { setTimeout(() => err && err(E()), 30); return; } c(ok, err, o); };
+  g.clearWatch = id => { if (id <= 1e6) cw(id); };
+  if (navigator.permissions) { const q = navigator.permissions.query.bind(navigator.permissions); navigator.permissions.query = d => d && d.name === 'geolocation' && window.__geoDeny ? Promise.resolve({ state: 'denied', onchange: null }) : q(d); } })()"""
+async def geo_deny(ctx, pg):
+    if WEBKIT: await pg.evaluate("window.__geoDeny = true")
+    else: await ctx.clear_permissions()
+async def geo_allow(ctx, pg):
+    if WEBKIT: await pg.evaluate("window.__geoDeny = false")
+    await ctx.grant_permissions(['geolocation'])
 async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), storage=None, sw=False, locale='ru-RU'):
     # VELO_BROWSER=webkit runs the same test in WebKit — the engine of Safari on iPhone (GitHub: the «WebKit» group)
     opts = dict(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
@@ -177,6 +191,7 @@ async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), stora
     # The search bar on top (v143, every look) moves the top buttons and takes «+ Маршрут» and 🎤: off unless a test turns it
     # on (tests/gmsearch.py, tests/audit142.py, tests/screens.py), so the older tests keep the layout they were written for.
     await ctx.add_init_script("try { const k = 'velo:settings', v = JSON.parse(localStorage.getItem(k) || '{}'); let ch = false; if (!('preRide' in v)) { v.preRide = false; ch = true; } if (!('gsearch' in v)) { v.gsearch = false; ch = true; } if (ch) localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}")
+    if WEBKIT: await ctx.add_init_script(GEO_WRAP)
     await ctx.route('**/*', mocks.handle)
     pg = await ctx.new_page()
     log = {'errors': [], 'console': []}

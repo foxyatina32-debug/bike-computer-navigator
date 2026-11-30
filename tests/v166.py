@@ -5,7 +5,7 @@
 # the turn goes back when drawing ends. ru / en / he. Run: python3 tests/v166.py
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, geo_deny, geo_allow
 from areagen import draw, fingers2, open_area, TOUCH
 from playwright.async_api import async_playwright
 import math
@@ -24,7 +24,7 @@ async def main():
     url = serve(9166)
     async with async_playwright() as p:
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks())
-        await ctx.clear_permissions()
+        await geo_deny(ctx, pg)
         # ---- 1. ▶ with no location access
         await pg.evaluate(FRESH); await pg.evaluate("window.__lastToasts = ''; document.getElementById('c-play').click()"); await pg.wait_for_timeout(1200)
         r = await pg.evaluate(ST)
@@ -44,14 +44,14 @@ async def main():
         check('2.1 SOS, location refused: one window — the location banner does not open over it', r['sos'] and not r['ban'], r)
         check('2.2 the SOS window itself says there is no location access, how to allow it, «Повторить»', 'Нет доступа к геолокации' in r['ll'] and len(r['meta']) > 20 and r['retry'], r)
         check('2.3 the emergency numbers stay there', r['call'] == ['tel:101', 'tel:100', 'tel:102'], r['call'])
-        await ctx.grant_permissions(['geolocation'])
+        await geo_allow(ctx, pg)
         await pg.evaluate("document.getElementById('sos-geo').click()"); await pg.wait_for_function("!!GPS.fix", timeout=8000); await pg.wait_for_timeout(2300)
         r = await pg.evaluate("({ ll: document.getElementById('sos-ll').textContent, retry: !document.getElementById('sos-geo').hidden, wa: document.getElementById('sos-wa').disabled })")
         check('2.4 allowed, «Повторить»: the coordinates appear, sending works', r['ll'].startswith('32.09') and not r['retry'] and not r['wa'], r)
         await pg.evaluate("SOS.close()")
-        await ctx.clear_permissions(); await pg.evaluate(FRESH); await pg.evaluate("geoRetry()"); await pg.wait_for_timeout(800)
+        await geo_deny(ctx, pg); await pg.evaluate(FRESH); await pg.evaluate("geoRetry()"); await pg.wait_for_timeout(800)
         check('2.5 SOS closed: the usual location banner still opens', await pg.evaluate("!document.getElementById('geohelp').hidden"))
-        await pg.evaluate("geoHelp(false)"); await ctx.grant_permissions(['geolocation']); await pg.evaluate("geoRetry()"); await pg.wait_for_function("!!GPS.fix", timeout=8000)
+        await pg.evaluate("geoHelp(false)"); await geo_allow(ctx, pg); await pg.evaluate("geoRetry()"); await pg.wait_for_function("!!GPS.fix", timeout=8000)
         # ---- 3. compass diagnostics folded
         await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(400)
         r = await pg.evaluate("(() => { const d = document.getElementById('compass-diag'), det = d.closest('details.diag'); return { det: !!det, open: det && det.open, vis: d.checkVisibility(), sum: det && det.querySelector('summary').textContent, sumVis: det && !!det.querySelector('summary').offsetParent }; })()")
@@ -101,7 +101,7 @@ async def main():
         # 5.3 the ride panel says what the GPS does
         await pg.wait_for_timeout(2200)
         a = await pg.evaluate("document.getElementById('hud-st').textContent")
-        await ctx.clear_permissions(); await pg.evaluate(FRESH); await pg.wait_for_timeout(2200)
+        await geo_deny(ctx, pg); await pg.evaluate(FRESH); await pg.wait_for_timeout(2200)
         b1 = await pg.evaluate("document.getElementById('hud-st').textContent")
         await pg.evaluate("geoRetry()"); await pg.wait_for_timeout(2400)
         c1 = await pg.evaluate("document.getElementById('hud-st').textContent")
@@ -118,7 +118,7 @@ async def main():
         check('5.5 «Старт — точка на карте»: the questions hide, a tap on the map, they come back with the start chosen', hid and r['vis'] and 'выбранная точка' in r['t'] and abs(r['s'][0] - 32.12) < 1e-6, r)
         await pg.evaluate("document.getElementById('ask-gen').hidden = true; genRun(Object.assign(Gen.ans, { type: 'loop', km: 10, terrain: 'road', climb: 'any' }))"); await pg.wait_for_timeout(600)
         check('5.6 the routes are built from that point', await pg.evaluate("!!Gen.me && Math.abs(Gen.me[0] - 32.12) < 1e-6 && Math.abs(Gen.me[1] - 34.9) < 1e-6"))
-        await pg.evaluate("Gen.seq++"); await ctx.grant_permissions(['geolocation']); await pg.evaluate("geoRetry()"); await pg.wait_for_function("!!GPS.fix", timeout=8000)
+        await pg.evaluate("Gen.seq++"); await geo_allow(ctx, pg); await pg.evaluate("geoRetry()"); await pg.wait_for_function("!!GPS.fix", timeout=8000)
         # 5.7 «Трассы рядом» with no GPS: a result for another part of the map is not shown again
         r = await pg.evaluate("""(() => { let n = 0; const ln = loadNear; window.loadNear = () => { n++; }; const g = GPS.fix; GPS.fix = null;
           Object.assign(Near, { items: [{ kind: 'mine', d: 1 }], r: nearR(), at: Date.now(), from: [32.09, 34.88], fromMap: true });
@@ -145,7 +145,7 @@ async def main():
         await b.close()
         for lang, words in (('en', ('Compass diagnostics', 'No access to location', 'Recording not started', 'Auto')), ('he', ('אבחון מצפן', 'אין גישה למיקום', 'ההקלטה לא התחילה', 'אוטומטי'))):
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await ctx.clear_permissions(); await pg.evaluate(FRESH)
+            await geo_deny(ctx, pg); await pg.evaluate(FRESH)
             await pg.evaluate("window.__lastToasts = ''; document.getElementById('c-play').click()"); await pg.wait_for_timeout(1200)
             t = await pg.evaluate("window.__lastToasts || ''")
             await pg.evaluate("geoHelp(false); document.getElementById('t-sos').click()"); await pg.wait_for_timeout(800)

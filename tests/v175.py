@@ -92,6 +92,13 @@ async def main():
         await pg.evaluate("lsSet('sites', [{ name: 'Израиль Хайкинг', url: 'https://israelhiking.osm.org.il' }, { name: 'Trailforks', url: 'https://www.trailforks.com' }]); renderSites()")
         r = await pg.evaluate("[...document.querySelectorAll('#st-list a, #st-list [data-sdel]')].map(e => e.getAttribute('aria-label'))")
         check('9. the sites list: each «Открыть» / «×» says which site', r == ['Открыть: Израиль Хайкинг', 'Удалить: Израиль Хайкинг', 'Открыть: Trailforks', 'Удалить: Trailforks'], r)
+        # ---- 11. the time of a GPS fix in microseconds (as WebKit gave in the tests) or seconds is read as milliseconds
+        r = await pg.evaluate("""(() => { const n = Date.now(); const T = t => posT({ timestamp: t });
+          const a = [Math.abs(T(n * 1000) - n) < 2, Math.abs(T(Math.round(n / 1000)) - n) < 1000, T(n) === n];
+          GPS.fix = null; onFix({ timestamp: (n - 3600e3) * 1000, coords: { latitude: 32.2, longitude: 34.95, accuracy: 5, altitude: null, altitudeAccuracy: null, speed: null, heading: null } });
+          const f = GPS.fix; GPS.fix = Object.assign({}, GPS.fix || {}, { lat: 32.2, lon: 34.95, acc: 5, t: n + 3600e3 }); const fut = startFix(); GPS.fix = null;
+          return { a, fix: f ? Math.round((n - f.t) / 60e3) : 'dropped', fut: fut && fut.age }; })()""")
+        check('11. a fix time in µs / s is read as ms: an hour-old fix in µs is not taken as new; a time «from the future» is not «here»', r['a'] == [True, True, True] and r['fix'] == 'dropped' and r['fut'] != 0, r)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         # ---- 6. wide screen: the panel full height, a map tap does not close it

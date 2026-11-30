@@ -40,7 +40,7 @@ async def main():
           lsSet('lastFix', {lat: 32.1, lon: 34.9, t: Date.now() - 5 * 60e3}); const a = planStart();
           lsSet('lastFix', {lat: 32.1, lon: 34.9, t: Date.now() - 2 * 3600e3}); const b = planStart();
           GPS.fix = f; return {a, b, t: window.__lastToasts}; })()""")
-        check('no fix: planning starts from the last known point, older than 30 min is not used', r['a'] == [32.1, 34.9] and r['b'] is None and 'последнюю известную' in r['t'], r)
+        check('no fix: planning starts from the last known point, older than 30 min is not used', r['a'] == [32.1, 34.9] and r['b'] is None and 'последней известной точки' in r['t'], r)
         # ---- «Точная геопозиция» off ----
         r = await pg.evaluate("""(() => { const fx = (acc, k) => onFix({coords: {latitude: 32.09, longitude: 34.88, accuracy: acc, altitude: null, altitudeAccuracy: null, speed: null, heading: null}, timestamp: Date.now() + k});
           fx(3000, 1); const one = !document.getElementById('geohelp').hidden; fx(3000, 2); fx(3000, 3);
