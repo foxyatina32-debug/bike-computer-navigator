@@ -144,7 +144,7 @@ async def main():
             await pg.click('#m-play' if await pg.is_visible('#m-play') else '#c-play'); await pg.clock.run_for(500)
             await rd.go([(0, -5)] + PATH, v=6); await rd.stand(3)
             if not await pg.is_visible('#c-stop'): await pg.click('#hud-max'); await pg.clock.run_for(400)
-            await pg.click('#c-stop'); await pg.clock.run_for(200)
+            await pg.click('#c-stop'); await pg.clock.run_for(200); await pg.click('#st-more'); await pg.clock.run_for(100)   # v179: all the choices
             txt = await pg.evaluate("document.getElementById('ask-stop').innerText")
             check(f'[{lang}] save choices translated, no Russian left', want in txt and not any('Ѐ' <= ch <= 'ӿ' for ch in txt), txt.replace('\n', ' | '))
             await pg.click('#st-save'); await pg.clock.run_for(1200)
