@@ -55,16 +55,16 @@ async def main():
         # ---- the questions
         await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(300)
         vis = await pg.evaluate("!!document.getElementById('gen-open').offsetHeight")
-        check('1.1 «✨ Генератор маршрутов» at the top of «Построить»', vis)
+        check('1.1 «✨ Куда поедем?» (the generator) at the top of «Построить»', vis)
         await pg.click('#gen-open'); await pg.wait_for_timeout(200)
         s = await pg.evaluate("({open: !document.getElementById('ask-gen').hidden, t: document.getElementById('gq-t').textContent, n: document.getElementById('gq-n').textContent, back: document.getElementById('gq-back').hidden})")
-        check('1.2 question 1 of 5: what kind of route', s['open'] and 'маршрут' in s['t'] and '1 из 5' in s['n'] and s['back'], s)
+        check('1.2 question 1 of 5: what kind of route', s['open'] and s['t'] == 'Куда поедем?' and '1 из 5' in s['n'] and s['back'], s)
         await pg.click('#gq-body [data-v="loop"]'); await pg.wait_for_timeout(150)
         t2 = await pg.evaluate("document.getElementById('gq-t').textContent")
         check('1.3 then the length', 'длины' in t2, t2)
         await pg.click('#gq-back'); await pg.wait_for_timeout(150)
         s = await pg.evaluate("({t: document.getElementById('gq-t').textContent, pri: document.querySelector('#gq-body [data-v=\"loop\"]').classList.contains('pri')})")
-        check('1.4 «← Назад» goes back, the answer is marked', 'маршрут' in s['t'] and s['pri'], s)
+        check('1.4 «← Назад» goes back, the answer is marked', s['t'] == 'Куда поедем?' and s['pri'], s)
         await pg.click('#gq-body [data-v="loop"]'); await pg.wait_for_timeout(150)
         await pg.click('#gq-body [data-km="20"]'); await pg.wait_for_timeout(150)
         await pg.click('#gq-body [data-v="0"]'); await pg.wait_for_timeout(150)
@@ -143,7 +143,7 @@ async def main():
         await pg.wait_for_function("!Object.values(Gen.st).includes('run')", timeout=60000)
         await pg.evaluate("Voice.run('подбери маршрут на запад')"); await pg.wait_for_timeout(400)
         s = await pg.evaluate("({open: !document.getElementById('ask-gen').hidden, t: document.getElementById('gq-t').textContent, ans: Gen.ans})")
-        check('5.7 said without a length: the questions open, the direction already answered', s['open'] and s['ans'].get('dir') == 270 and 'маршрут' in s['t'], s)
+        check('5.7 said without a length: the questions open, the direction already answered', s['open'] and s['ans'].get('dir') == 270 and s['t'] == 'Куда поедем?', s)
         await pg.click('#gq-body [data-v="one"]'); await pg.wait_for_timeout(150)
         await pg.click('#gq-body [data-km="10"]'); await pg.wait_for_timeout(150)
         t = await pg.evaluate("document.getElementById('gq-t').textContent")
@@ -167,7 +167,7 @@ async def main():
         check('6 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
 
         # ---- English / Hebrew texts
-        for lang, word in (('en', 'Route generator'), ('he', 'מחולל מסלולים')):
+        for lang, word in (('en', 'Where to?'), ('he', 'לאן נוסעים?')):   # v178: «Куда поедем?»
             m = Mocks(); b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, m, geo=ME)
             await pg.wait_for_timeout(1200); await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(200)
             await pg.click('#gen-open'); await pg.wait_for_timeout(200)

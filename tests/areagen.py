@@ -28,7 +28,7 @@ async def fingers2(pg, a0, b0, a1, b1, steps=8):   # two fingers from (a0, b0) t
     await pg.evaluate(TOUCH, ['pointerup', [[11, *a1], [12, *b1]]]); await pg.wait_for_timeout(300)
 async def open_area(pg):
     await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(300)
-    await pg.click('#gen-area'); await pg.wait_for_timeout(400)
+    await pg.click('#gen-open'); await pg.wait_for_timeout(300); await pg.click('#gq-body [data-v="area"]'); await pg.wait_for_timeout(400)   # v178: from «Куда поедем?»
 
 async def main():
     url = serve(9161)
@@ -105,8 +105,9 @@ async def main():
             b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, Mocks(), geo=ME, storage=st)
             await pg.wait_for_timeout(1200); await pg.evaluate(f"map.setView([{ME[0]}, {ME[1]}], 14, {{animate: false}}); setFollow(false)")
             await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(300)
-            btn = await pg.evaluate("document.getElementById('gen-area').textContent")
-            await pg.click('#gen-area'); await pg.wait_for_timeout(300); await draw(pg, 195, 400, 150)
+            await pg.click('#gen-open'); await pg.wait_for_timeout(300)
+            btn = await pg.evaluate("document.querySelector('#gq-body [data-v=\"area\"]').textContent")
+            await pg.click('#gq-body [data-v="area"]'); await pg.wait_for_timeout(300); await draw(pg, 195, 400, 150)
             hint = await pg.evaluate("document.getElementById('ad-hint').textContent")
             txt = btn + ' ' + hint
             check(f'5 {lang}: the button and the drawing hint translated', word in txt.lower() and not any('а' <= ch <= 'я' for ch in txt.lower()), txt)
