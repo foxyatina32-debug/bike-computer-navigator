@@ -46,7 +46,7 @@ async def main():
         await pg.evaluate(f"DB.put('routes', {{ id: 'r1', name: 'Бен-Шемен', coords: {json.dumps(ROUTE)}, dist: 1500, created: Date.now(), src: 'test', source: 'GPX', wpts: [] }})")
         await pg.evaluate("showTab('routes'); routeSeg('mine')"); await pg.wait_for_timeout(500)
         vis = await pg.evaluate("[...document.querySelectorAll('#rt-list .rtit button')].filter(b => b.offsetParent).map(b => b.textContent.trim())")
-        check('route card (v136): «▶ Поехали», «⋯» and the other navigators on view', vis == ['▶ Поехали', '⋯', 'Google Maps', 'Waze', 'GPX'], vis)
+        check('route card (v136): «Смотреть» (v180), «▶ Поехали», «⋯» and the other navigators on view', vis == ['Смотреть', '▶ Поехали', '⋯', 'Google Maps', 'Waze', 'GPX'], vis)
         big = await pg.evaluate("(() => { const r = document.querySelector('#rt-list [data-nav]').getBoundingClientRect(), m = document.querySelector('#rt-list [data-more]').getBoundingClientRect(); return [r.height, m.width, m.height]; })()")
         check('route card: buttons big enough for gloves (44 px)', all(v >= 44 for v in big), big)
         await pg.click('#rt-list [data-more]'); await pg.wait_for_timeout(200)
