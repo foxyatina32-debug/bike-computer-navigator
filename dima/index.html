@@ -42,6 +42,8 @@ const tr = (() => {
   "ключ Google запрещён для этого сайта (проверьте ограничения ключа)":["the Google key is not allowed for this site (check the key restrictions)","מפתח Google חסום לאתר הזה (בדקו את הגבלות המפתח)"],
   "ключ Google не подходит или не включён Routes API":["the Google key is not valid or the Routes API is not enabled","מפתח Google לא תקין או ש-Routes API לא מופעל"]});
   Object.assign(D, {"честные подсказки: доля покрытия «нет данных», вероятность дождя, «Скачано частично»; SOS на одном месте, панель на широком экране, без повторов в поиске": ["honest hints: the «no data» share of the surface, the chance of rain, «Partly downloaded»; SOS stays put, the full-height panel on a wide screen, no repeats in search", "רמזים כנים: חלק המשטח «אין נתונים», סיכוי לגשם, «הורד חלקית»; SOS נשאר במקומו, לוח בגובה מלא במסך רחב, בלי כפילויות בחיפוש"]});
+  Object.assign(D, {"видны точки построенного маршрута в светлой теме; «Посмотреть на карте» на карточке маршрута": ["the stops of a built route can be read in the light look; «See it on the map» on the route card", "נקודות המסלול נקראות בעיצוב הבהיר; «להציג על המפה» בכרטיס המסלול"]});
+  Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
   Object.assign(D, {"Ещё варианты": ["More options", "אפשרויות נוספות"], "📥 Офлайн": ["📥 Offline", "📥 לא מקוון"], "📥 Карта вдоль маршрута": ["📥 Map along the route", "📥 מפה לאורך המסלול"], "📥 Скачать карту вдоль маршрута": ["📥 Download the map along the route", "📥 הורדת המפה לאורך המסלול"],
     "Карта уже скачивается — дождитесь конца": ["The map is downloading already — wait for the end", "המפה כבר יורדת — חכו לסיום"], "Маршрут слишком длинный для одной загрузки": ["The route is too long for one download", "המסלול ארוך מדי להורדה אחת"],
     "тайлов": ["tiles", "אריחים"], "офлайн-карта вдоль маршрута; Стоп дальше от Паузы; короче окна в начале и в конце поездки": ["the offline map along the route; Stop further from Pause; shorter windows at the start and the end of a ride", "מפה לא מקוונת לאורך המסלול; עצירה רחוקה יותר מהשהיה; חלונות קצרים יותר בתחילת הנסיעה ובסופה"], "максимум": ["at most", "לכל היותר"], "Скачиваю карту вдоль маршрута": ["Downloading the map along the route", "מוריד את המפה לאורך המסלול"], "Карта вдоль маршрута скачана": ["The map along the route is downloaded", "המפה לאורך המסלול הורדה"],
@@ -528,6 +530,9 @@ body.md :is(.sheet,.sheet header,.sheet:not(.tapmode),.sheet.tapmode,.sheet.tapm
 body.md .sheet.tapmode{border-color:transparent}
 body.md .ask{background:var(--gm-scrim)}
 body.md :is(.prwps,.hsum,.rcard,.rdpost,.rdbox,.list,.sbox,.grp){background:var(--gm-s);border-color:var(--gm-b)}
+/* v180: the stops of a built route (under its card) were dark rows with dark text in this look — the names could not be read */
+body.md .prw{background:transparent;border-bottom-color:var(--gm-b)}
+body.md:not(.mdk) .prw .pi.st{border-color:var(--gm-t,#202124)}   /* the start ring: white on white was invisible */
 body.md .grp > .sbox{background:var(--gm-s2);border-color:transparent}
 body.md .prw.drag,body.md .rtit.press{background:var(--gm-tint)}
 body.md :is(.rcmap,.rcmap .leaflet-container,.rcmap.leaflet-container,.rdmap,#rs-thumb){background:var(--gm-s3)}
@@ -1609,6 +1614,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
       <p class="note" id="r-ret-note" hidden style="margin:4px 0 0"></p>
       <p class="note" id="r-navwhy" hidden style="margin:8px 0"></p>
       <button class="btn pri prgo" id="r-nav">Начать</button>
+      <button class="btn" id="r-view" style="width:100%;margin-top:8px;justify-content:center">🗺 Посмотреть на карте</button>
       <div class="row" style="margin-top:8px"><button class="btn" id="r-app" hidden>Вести здесь</button><button class="btn gm" id="r-gm">Google Maps</button><button class="btn wz" id="r-wz">Waze</button></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="r-save">Сохранить</button><button class="btn" id="r-gpx">GPX</button><button class="btn cordl" id="r-off">📥 Офлайн</button><button class="btn" id="r-ins">Анализ</button><button class="btn" id="r-share">📤 Поделиться</button></div>
     </div>
@@ -10707,6 +10713,8 @@ $('#dl-go').onclick = async () => {
   refreshOffline();
 };
 $('#dl-cancel').onclick = () => DL.cancel = true;
+// v180: the built route is drawn on the map behind this panel — it was only seen after «На карту», and few found that
+$('#r-view').onclick = () => { if (!Plan.candLine) return; showTab('rec'); setFollow(false); try { fitB(Plan.candLine.getBounds()); } catch {} toast(tr('Вернуться к маршруту: вкладка «Маршруты»'), 3500); };
 $('#r-off').onclick = () => { const c = Plan.cand && Plan.cand.coords; if (c) dlCorridor(c, $('#r-off')); };
 $('#nav-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#nav-off')); };
 $('#pre-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#pre-off')); };
@@ -11551,10 +11559,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '179';
+const APP_BUILD = '180';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-01', APP_NEWS = "офлайн-карта вдоль маршрута; Стоп дальше от Паузы; короче окна в начале и в конце поездки";
+const APP_DATE = '2026-12-01', APP_NEWS = "видны точки построенного маршрута в светлой теме; «Посмотреть на карте» на карточке маршрута";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
