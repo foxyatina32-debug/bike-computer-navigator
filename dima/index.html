@@ -45,6 +45,8 @@ const tr = (() => {
   Object.assign(D, {"любой маршрут сначала на карте: «Поехали» или «Назад»; видны точки маршрута в светлой теме": ["every route seen on the map first: «Let's go» or «Back»; the stops of a route can be read in the light look", "כל מסלול קודם על המפה: «יוצאים» או «חזרה»; נקודות המסלול נקראות בעיצוב הבהיר"]});
   Object.assign(D, {"Смотреть": ["View", "הצג"], "← Назад": ["← Back", "→ חזרה"], "Построенный маршрут": ["A built route", "מסלול שנבנה"], "Путь до старта": ["The way to the start", "הדרך להתחלה"], "Путь": ["The way", "הדרך"], "Вариант": ["Option", "אפשרות"],
     "Сначала увидеть маршрут, потом «Поехали»": ["See the route first, then «Let's go»", "קודם לראות את המסלול, אחר כך «יוצאים»"]});   // v180
+  Object.assign(D, {"стрелки направления на маршруте; кольцо можно ехать в любую сторону; «Обратно» в предпросмотре": ["direction arrows on the route; a loop can be ridden either way; «Reverse» on the preview", "חיצי כיוון על המסלול; אפשר לרכוב במעגל לשני הכיוונים; «הפוך» בתצוגה המקדימה"]});
+  Object.assign(D, {"⇆ Обратно": ["⇆ The other way", "⇆ בכיוון ההפוך"], " (обратно)": [" (the other way)", " (בכיוון ההפוך)"]});   // v181
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
   Object.assign(D, {"Ещё варианты": ["More options", "אפשרויות נוספות"], "📥 Офлайн": ["📥 Offline", "📥 לא מקוון"], "📥 Карта вдоль маршрута": ["📥 Map along the route", "📥 מפה לאורך המסלול"], "📥 Скачать карту вдоль маршрута": ["📥 Download the map along the route", "📥 הורדת המפה לאורך המסלול"],
     "Карта уже скачивается — дождитесь конца": ["The map is downloading already — wait for the end", "המפה כבר יורדת — חכו לסיום"], "Маршрут слишком длинный для одной загрузки": ["The route is too long for one download", "המסלול ארוך מדי להורדה אחת"],
@@ -1910,7 +1912,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </section>
 
 <button id="ins-chip" hidden aria-label="Убрать покрытие и точки с карты">Покрытие и точки <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
+<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Обратно</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
 <div id="pick-bar" hidden><span>Нажмите на линию маршрута — там будут старт и финиш</span><div class="row"><button class="btn pri" id="pick-me">Моё место</button><button class="btn" id="pick-x">Отмена</button></div></div>
 <div class="ask" id="ask-rt" hidden><div class="box">
   <h2 id="rtm-name"></h2>
@@ -5790,6 +5792,7 @@ const Nav = {
     if ('rid' in r) this.rid = r.rid || null; else if (!r.keepView && !r.noAsk && !r.restore) this.rid = null;
     if (this.line) map.removeLayer(this.line);
     this.line = L.polyline(coords.map(c => [c[0], c[1]]), { color: css('--route'), weight: 6, opacity: .9 }).addTo(map);
+    arrowsSet('nav', coords);   // v181: which way to ride it
     if (this.wptLayer) { map.removeLayer(this.wptLayer); this.wptLayer = null; }
     // Start and finish on the map. The start is where the planned route begins — kept through reroutes, «continue
     // from here» and the way to the route (then it is where that way joins it), not wherever the rider happens to be.
@@ -5837,7 +5840,7 @@ const Nav = {
     try { retHide(); aheadCard(null); preHide(true); } catch {}
     if (this.picking) this.pick(false);
     this.askPending = false; this.toStart = false; this.choosing = false; $('#ask-start').hidden = true; $('#ask-join').hidden = true;
-    if (this.line) map.removeLayer(this.line); this.line = null; this.route = null; this.rid = null;
+    if (this.line) map.removeLayer(this.line); this.line = null; this.route = null; this.rid = null; arrowsClear('nav');
     if (this.flagMk) { map.removeLayer(this.flagMk); this.flagMk = null; }
     if (this.finMk) { map.removeLayer(this.finMk); this.finMk = null; } this.startLL = null;
     if (this.wptLayer) { map.removeLayer(this.wptLayer); this.wptLayer = null; } this.wpts = [];
@@ -6214,14 +6217,16 @@ const Nav = {
       const sustained = this.backSince && Date.now() - this.backSince >= 12000 && (this.backFrom || 0) - loc.along >= 60;
       // Only a track not ridden yet is flipped (you set off from its far end). Once 300 m of it were ridden the right way,
       // riding back is a mistake: turn round — said again every 40 s while it goes on, U-turn on the banner.
-      const canFlip = !this.route.opts && !this.route.rr && (this.rodeFwd || 0) < 300 && (fresh || sustained);
+      // v181: a loop built here (a loop is the same loop either way) is turned round too — it used to say «развернитесь»
+      const rc = this.route.coords, isLoop = rc.length > 2 && hav(rc[0], rc[rc.length - 1]) < 150 && this.route.total > 400;
+      const canFlip = (!this.route.opts || isLoop) && !this.route.rr && (this.rodeFwd || 0) < 300 && (fresh || sustained);
       if (this.backHits >= 3 && (canFlip || sustained || this.route.opts || this.route.rr)) {
         if (canFlip && Date.now() - this.lastFlip > 30000) {
           // A track from a file / saved / OSM: flip it so turns match the way you ride.
           const c = this.route.coords;
           const name = this.route.name.endsWith(' (обратно)') ? this.route.name.slice(0, -10) : this.route.name + ' (обратно)';
           this.lastFlip = Date.now(); const keep = this.lastFlip;
-          this.set({ name, coords: c.slice().reverse(), wpts: this.wpts, keepView: true, midSeen: false, startLL: [c[c.length - 1][0], c[c.length - 1][1]] }); this.lastFlip = keep;
+          this.set({ name, coords: c.slice().reverse(), wpts: this.wpts, keepView: true, midSeen: false, startLL: [c[c.length - 1][0], c[c.length - 1][1]], ...(this.route.opts ? { opts: this.route.opts } : {}) }); this.lastFlip = keep;   // v181: a built loop keeps its options (its turn list is made again from the line)
           setFollow(true); say('Маршрут развёрнут по направлению вашего движения'); toast('↺ Маршрут развёрнут по направлению движения', 4000);
           return;
         }
@@ -6708,7 +6713,7 @@ async function straightRoute(pts) {
   const d = cumDist(out).pop();
   return { coords: out, distance: d, ascent: out.some(c => c[2] != null) ? ascentOf(out) : null, engine: tr('Линейка — прямые отрезки между точками, без дорог'), ruler: true };
 }
-function clearCandidate() { if (Plan.candLine) map.removeLayer(Plan.candLine); if (Plan.dot) { map.removeLayer(Plan.dot); Plan.dot = null; } Plan.candLine = null; Plan.cand = null; $('#pl-result').hidden = true; updNavBtn(); }
+function clearCandidate() { arrowsClear('cand'); if (Plan.candLine) map.removeLayer(Plan.candLine); if (Plan.dot) { map.removeLayer(Plan.dot); Plan.dot = null; } Plan.candLine = null; Plan.cand = null; $('#pl-result').hidden = true; updNavBtn(); }
 map.on('click', e => { if (!$('#sheet-routes').hidden && !$('#r-plan').hidden && $('#pl-tap').checked) addWp([e.latlng.lat, e.latlng.lng]); });
 // The card of a place — a long press on the map, or a search result: «Маршрут сюда», «Добавить точку», Google Maps, Waze.
 // A red pin marks the place: a found place in every look, a long press in «Как Google Maps» (like in Google Maps).
@@ -6756,6 +6761,7 @@ async function buildPlan(pre) {
     $('#r-ret').hidden = isLoopCoords(Plan.base.r.coords);   // already a loop: nothing to come back by
     if (Plan.candLine) map.removeLayer(Plan.candLine);
     Plan.candLine = L.polyline(r.coords.map(c => [c[0], c[1]]), { color: css('--route'), weight: 5, dashArray: '8 7', opacity: .95 }).addTo(map);
+    arrowsSet('cand', r.coords);   // v181
     fitB(Plan.candLine.getBounds());
     $('#r-dist').textContent = fmtKm(r.distance); $('#r-asc').textContent = r.ascent != null ? Math.round(r.ascent) : '—';
     { const es = r.coords.map(c => c[2]).filter(e => e != null), has = es.length > 1;
@@ -7077,7 +7083,7 @@ function abShow() {
   $$('#ab-res .abv').forEach(el => el.onclick = () => { AB.sel = +el.dataset.v; abShow.keepView = true; abShow(); });
   const name = () => (AB.kind === 'loop' ? 'Кольцо A→B→A' : 'A → B') + (curMode() !== 'bike' ? ` · ${MODES[curMode()].n.toLowerCase()}` : ` · ${TERRAINS[AB.terr]} · ${DIFF_TXT[AB.diff]}`);
   $('#ab-see').onclick = () => { const v = AB.vars[AB.sel]; if (!v) return; abHide();   // v180: the variant on the map first; «Назад» — the variants again
-    routeView({ kind: 'ab', kindTxt: tr('Из точки в точку') + ' · ' + tr('Вариант') + ' ' + (AB.sel + 1), name: name(), line: v.coords }, () => { showTab('ab'); try { abRender(); } catch {} try { abShow(); } catch {} }, () => { showTab('ab'); $('#ab-ride').click(); }); };
+    routeView({ kind: 'ab', kindTxt: tr('Из точки в точку') + ' · ' + tr('Вариант') + ' ' + (AB.sel + 1), name: name(), line: v.coords, opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() } }, () => { showTab('ab'); try { abRender(); } catch {} try { abShow(); } catch {} }, () => { showTab('ab'); $('#ab-ride').click(); }); };
   $('#ab-ride').onclick = () => { const v = AB.vars[AB.sel]; abHide(); showTab('rec'); Nav.set({ name: name(), coords: v.coords, osrmSteps: v.osrmSteps, opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() } }); setFollow(true); if (GPS.fix) centerOn([GPS.fix.lat, GPS.fix.lon], 16); };
   $('#ab-save').onclick = async () => { const v = AB.vars[AB.sel]; await saveRoute(name(), v.coords, 'Из точки в точку · ' + v.prof); toast('Маршрут сохранён в «Мои»'); };
   $('#ab-gpx').onclick = () => { const v = AB.vars[AB.sel]; shareGpx(name(), v.coords); };
@@ -9515,9 +9521,34 @@ function nearGo(it) {
 }
 function nearPvClose() {
   if (NPV.layer) { map.removeLayer(NPV.layer); NPV.layer = null; }
-  NPV.it = null; NPV.back = null; NPV.go = null; $('#nr-pv').hidden = true; document.body.classList.remove('pv-on');
+  NPV.it = null; NPV.back = null; NPV.go = null; $('#nr-pv').hidden = true; arrowsClear('pv'); document.body.classList.remove('pv-on');
   $('#nr-pv-site').hidden = true; $('#nr-pv-go').textContent = 'Поехали';   // v157: the Rochvim Kavuh card changes them
 }
+/* v181 (the owner: «I can't see which way to ride the route»): small white chevrons «›» along the line, like Komoot / Google Maps —
+   drawn as vectors so they turn with the map (it may turn with the compass); about every 90 px, 7 px long at any zoom. One set per
+   line: «nav» the route being ridden, «pv» the route on the preview card, «cand» the route just built. */
+const RArrows = new Map();
+function arrowsSet(key, c, color) {
+  arrowsClear(key); if (!c || c.length < 2) return;
+  const o = { c: c.map(q => [+q[0], +q[1]]), color: color || '#fff', layer: L.layerGroup().addTo(map) }; o.cum = cumDist(o.c);
+  RArrows.set(key, o); arrowsDraw(o);
+}
+function arrowsClear(key) { const o = RArrows.get(key); if (o) { map.removeLayer(o.layer); RArrows.delete(key); } }
+function arrowsDraw(o) {
+  o.layer.clearLayers();
+  const lat = o.c[0][0], mpp = 40075016.686 * Math.cos(lat * D2R) / 2 ** (map.getZoom() + 8);
+  const T = o.cum[o.cum.length - 1], gap = Math.max(25, 90 * mpp), size = 7 * mpp; if (T < gap * 0.8) return;
+  const kx = 111320 * Math.cos(lat * D2R), ky = 110540, lines = [];
+  for (let k = 0, d = gap / 2; d < T && k < 400; k++, d += gap) {
+    const p = ptAlong(o.c, o.cum, d), q = ptAlong(o.c, o.cum, Math.min(T, d + Math.max(3, size)));
+    let ex = (q[1] - p[1]) * kx, ey = (q[0] - p[0]) * ky; const n = Math.hypot(ex, ey); if (!(n > 0)) continue; ex /= n; ey /= n;
+    const tip = [p[0] + ey * size * 0.5 / ky, p[1] + ex * size * 0.5 / kx];
+    const arm = a => { const c = Math.cos(a), sn = Math.sin(a), bx = -(ex * c - ey * sn), by = -(ex * sn + ey * c); return [tip[0] + by * size / ky, tip[1] + bx * size / kx]; };
+    lines.push([arm(0.65), tip, arm(-0.65)]);
+  }
+  if (lines.length) L.polyline(lines, { color: o.color, weight: 3, opacity: .95, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(o.layer);
+}
+map.on('zoomend', () => RArrows.forEach(arrowsDraw));
 // v180 (the owner: «before starting a route I want to see it»): every route offered is seen first — on the map with the card:
 // «Поехали» starts it the way that place starts it (go), «← Назад» returns where it came from (back)
 function routeView(it, back, go) { nearPreview(it, back || null); NPV.go = go || null; }
@@ -9537,6 +9568,8 @@ function nearPreview(it, back) {
   g.addLayer(L.marker([a[0], a[1]], { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div class="rte-st" aria-label="Старт"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5Z" fill="#fff"/></svg></div>' }), interactive: false, zIndexOffset: 400 }));
   if (!loop) g.addLayer(L.marker([z[0], z[1]], { icon: L.divIcon({ className: '', iconSize: [36, 43], iconAnchor: [5, 42], html: '<svg class="rte-fin" viewBox="0 0 30 36" aria-label="Финиш"><path d="M4 2v33" stroke="#1b1f24" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3h22v14H4Z" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/><path d="M4 3h5.5v4.67H4ZM15 3h5.5v4.67H15ZM9.5 7.67H15v4.66H9.5ZM20.5 7.67H26v4.66h-5.5ZM4 12.33h5.5V17H4ZM15 12.33h5.5V17H15Z" fill="#1b1f24"/></svg>' }), interactive: false, zIndexOffset: 500 }));
   NPV.layer = g.addTo(map);
+  if (parts.length === 1) arrowsSet('pv', parts[0]);   // v181 (a route in pieces — an OSM relation not in one line — has no one way)
+  $('#nr-pv-rev').hidden = parts.length !== 1 || !!(it.parts && it.parts.length > 1);
   // The card.
   const kind = it.kindTxt ? it.kindTxt : it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
     : (it.kind === 'mtb' ? 'MTB' : tr('Веломаршрут')) + ' · OpenStreetMap' + (it.tags && it.tags['mtb:scale'] ? ' · ' + tr('сложность') + ' ' + it.tags['mtb:scale'] + '/6' : '');
@@ -9559,7 +9592,14 @@ function nearPreview(it, back) {
   } catch {} });
 }
 $('#nr-pv-back').onclick = () => { const b = NPV.back; nearPvClose(); if (b) b(); else { showTab('routes'); routeSeg('trails'); } };
-$('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it; if (g) { nearPvClose(); g(it); } else nearGo(it); };
+$('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it;
+  // v181: turned round on the card — ridden that way (the place's own start knew only the line it was given)
+  if (it && it.rev && g) { nearPvClose(); showTab('rec'); Nav.set({ name: it.name, coords: it.line, wpts: it.wpts || [], ...(it.opts ? { opts: it.opts } : {}), ...(it.kind === 'mine' && it.id ? { rid: it.id } : {}) }); setFollow(true); return; }
+  if (g) { nearPvClose(); g(it); } else nearGo(it); };
+// v181: «⇆ Обратно» on the card — the same route from its finish to its start, seen again before riding it
+$('#nr-pv-rev').onclick = () => { const it = NPV.it; if (!it || !it.line) return; const back = NPV.back, go = NPV.go;
+  const base = String(it.name || '').replace(/ \(обратно\)$/, '');
+  routeView({ ...it, line: it.line.slice().reverse(), wpts: (it.wpts || []).slice().reverse(), name: it.rev ? base : base + ' (обратно)', rev: !it.rev, osrmSteps: undefined, opts: it.opts }, back, go); };
 $$('#nr-r button').forEach(b => b.onclick = () => { lsSet('nearR', +b.dataset.r); loadNear(); });
 $$('#nr-k button').forEach(b => b.onclick = () => { Near.kind = b.dataset.k; renderNear(); });
 $$('#nr-len button').forEach(b => b.onclick = () => { Near.len = +b.dataset.l; lsSet('nearLen', Near.len); renderNear(); });
@@ -10201,7 +10241,7 @@ async function genRk(q, me) {
   return rkItems(q, me);
 }
 // A Rochvim Kavuh route: only its start is known here — the card shows it with the numbers, the site has the line and GPX.
-function rkPreview(it, back) {
+function rkPreview(it, back) { setTimeout(() => { try { $('#nr-pv-rev').hidden = true; } catch {} }, 0);
   nearPvClose(); NPV.it = it; NPV.back = back === undefined ? genBack : back;   // v176: from «Трассы рядом» / the search — back there
   const g = L.featureGroup([L.marker(it.start, { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div class="rte-st" aria-label="Старт"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5Z" fill="#fff"/></svg></div>' }), interactive: false })]);
   NPV.layer = g.addTo(map);
@@ -10726,7 +10766,7 @@ $('#dl-go').onclick = async () => {
 };
 $('#dl-cancel').onclick = () => DL.cancel = true;
 // v180: the built route is drawn on the map behind this panel — it was only seen after «На карту», and few found that
-$('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ kind: 'plan', kindTxt: c.engine || tr('Построенный маршрут'), name: c.name, line: c.coords }, () => { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-result').scrollIntoView({ block: 'start' }); } catch {} }, 60); }, () => navHere()); };
+$('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ kind: 'plan', kindTxt: c.engine || tr('Построенный маршрут'), name: c.name, line: c.coords, opts: c.opts }, () => { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-result').scrollIntoView({ block: 'start' }); } catch {} }, 60); }, () => navHere()); };
 $('#r-off').onclick = () => { const c = Plan.cand && Plan.cand.coords; if (c) dlCorridor(c, $('#r-off')); };
 $('#nav-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#nav-off')); };
 $('#pre-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#pre-off')); };
@@ -11571,10 +11611,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '180';
+const APP_BUILD = '181';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-01', APP_NEWS = "любой маршрут сначала на карте: «Поехали» или «Назад»; видны точки маршрута в светлой теме";
+const APP_DATE = '2026-12-01', APP_NEWS = "стрелки направления на маршруте; кольцо можно ехать в любую сторону; «Обратно» в предпросмотре";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
