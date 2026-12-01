@@ -1357,7 +1357,8 @@ body:not(.wide) .ctrls .cb svg{width:20px;height:20px}
 /* the folded panel: its grid gets wider columns for ▶ / ■ and the opener (44 px — the iPhone minimum for a touch; the
    numbers still need their room); under 360 px wide its own compact layout stays */
 @media (min-width: 360px) {
-  body.onride .mini.has-stop { grid-template-columns: 44px 54px repeat(4, auto) 40px; gap: 4px 5px; }   /* v179: ■ 10 px from ⏸ */
+  body.onride .mini.has-stop { grid-template-columns: 44px 50px repeat(4, auto) 40px; gap: 4px 5px; }   /* v179: ■ 11 px from ⏸ (5 + 6), the numbers keep their room */
+  body.onride .mini.has-stop .ms { margin-left: 6px; }
   body.onride #m-play, body.onride #m-stop { width: 44px !important; height: 44px !important; }
   body.onride #hud-max { width: 40px !important; height: 40px !important; }
 }
