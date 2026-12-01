@@ -24,6 +24,7 @@ async def ride_and_stop(pg, rd, path, v=6, how='#st-save'):
     await rd.go(path, v=v); await rd.stand(3)
     if not await pg.is_visible('#c-stop'): await pg.click('#hud-max'); await pg.clock.run_for(400)
     await pg.click('#c-stop'); await pg.clock.run_for(200)
+    if how in ('#st-file', '#st-hist'): await pg.click('#st-more')   # v179: under «Ещё варианты»
     await pg.click(how); await pg.clock.run_for(1200)
     # the route name waits for the town (a network answer in real time): the bar shows «Сохраняю…» meanwhile
     for _ in range(150):
