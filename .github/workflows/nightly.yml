@@ -1,0 +1,64 @@
+# Ночная проверка: раз в сутки GitHub запускает ВСЕ тесты из tests/ (при запросе на слияние идут только основные).
+# Так ловятся поломки в редко запускаемых тестах. Если что-то упало, GitHub пришлёт письмо владельцу репозитория,
+# а во вкладке Actions → «Все тесты (ночью)» будет красный крестик у упавшего теста.
+# Запустить вручную: Actions → «Все тесты (ночью)» → Run workflow.
+name: Все тесты (ночью)
+
+on:
+  schedule:
+    - cron: '17 23 * * *'   # 23:17 UTC — ночью по Израилю
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    name: Список тестов
+    runs-on: ubuntu-24.04
+    outputs:
+      tests: ${{ steps.ls.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ls
+        run: |
+          t=$(ls tests/*.py | xargs -n1 basename | sed 's/\.py$//' | grep -v -x -e harness -e wkdiag | jq -R . | jq -s -c .)
+          echo "tests=$t" >> "$GITHUB_OUTPUT"
+          echo "Тестов: $(echo "$t" | jq length)"
+
+  test:
+    name: ${{ matrix.t }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        t: ${{ fromJson(needs.list.outputs.tests) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Playwright и Chromium
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+      - name: Исходники Leaflet для тестов (кэш)
+        uses: actions/cache@v4
+        with:
+          path: tests/.cache/libs
+          key: leaflet-1.9.4-rotate-0.2.8
+      - name: Тест ${{ matrix.t }}
+        run: python3 tests/${{ matrix.t }}.py
+
+  all:
+    name: Итог ночной проверки
+    if: always()
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Итог
+        run: |
+          if [ "${{ needs.test.result }}" = "success" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi

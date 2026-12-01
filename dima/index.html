@@ -42,6 +42,13 @@ const tr = (() => {
   "ключ Google запрещён для этого сайта (проверьте ограничения ключа)":["the Google key is not allowed for this site (check the key restrictions)","מפתח Google חסום לאתר הזה (בדקו את הגבלות המפתח)"],
   "ключ Google не подходит или не включён Routes API":["the Google key is not valid or the Routes API is not enabled","מפתח Google לא תקין או ש-Routes API לא מופעל"]});
   Object.assign(D, {"честные подсказки: доля покрытия «нет данных», вероятность дождя, «Скачано частично»; SOS на одном месте, панель на широком экране, без повторов в поиске": ["honest hints: the «no data» share of the surface, the chance of rain, «Partly downloaded»; SOS stays put, the full-height panel on a wide screen, no repeats in search", "רמזים כנים: חלק המשטח «אין נתונים», סיכוי לגשם, «הורד חלקית»; SOS נשאר במקומו, לוח בגובה מלא במסך רחב, בלי כפילויות בחיפוש"]});
+  Object.assign(D, {"Куда поедем?": ["Where to?", "לאן נוסעים?"], "Или": ["Or", "או"], "Из точки в точку": ["Point to point", "מנקודה לנקודה"], "В обведённом участке": ["In a drawn area", "בתוך אזור מסומן"],
+    "До адреса или по своим точкам": ["To an address or by my own points", "לכתובת או לפי נקודות משלי"], "Старт и финиш на карте — несколько вариантов": ["Start and finish on the map — several options", "התחלה וסיום על המפה — כמה אפשרויות"],
+    "Обведите участок пальцем — маршруты внутри него": ["Draw round an area with a finger — routes inside it", "סמנו אזור באצבע — מסלולים בתוכו"], "Сам отмечу точки или найду адрес": ["I'll mark the points or find an address", "אסמן נקודות או אחפש כתובת"],
+    "Кольцо, в одну сторону, от дома или домой, из точки в точку, в обведённом участке — ответьте на несколько вопросов, приложение подберёт до 10 маршрутов.": ["A loop, one way, from home or home, point to point, in a drawn area — answer a few questions, the app finds up to 10 routes.", "מעגלי, לכיוון אחד, מהבית או הביתה, מנקודה לנקודה, באזור מסומן — ענו על כמה שאלות, האפליקציה תמצא עד 10 מסלולים."],
+    "Подготовить район без сети": ["Prepare the area for no network", "הכנת האזור לנסיעה בלי רשת"], "📥 Подготовить район без сети": ["📥 Prepare the area for no network", "📥 הכנת האזור לנסיעה בלי רשת"],
+    "Одной кнопкой — карта видимой области (с MTB-трассами) и дороги и тропы для маршрутов без интернета. Ниже — то же по отдельности.": ["One button — the map of the visible area (with the MTB trails) and the roads and trails for routes without internet. Below — the same one by one.", "בלחיצה אחת — מפת האזור הנראה (עם מסלולי MTB) והדרכים והשבילים למסלולים בלי אינטרנט. למטה — אותו דבר בנפרד."],
+    "1 из 2: карта…": ["1 of 2: the map…", "1 מתוך 2: המפה…"], "один вход «Куда поедем?» вместо шести кнопок; «Подготовить район без сети» одной кнопкой": ["one way in «Where to?» instead of six buttons; «Prepare the area for no network» in one tap", "כניסה אחת «לאן נוסעים?» במקום שישה כפתורים; «הכנת האזור לנסיעה בלי רשת» בלחיצה אחת"], "2 из 2: дороги и тропы…": ["2 of 2: roads and trails…", "2 מתוך 2: דרכים ושבילים…"], "Карта": ["Map", "מפה"], "Дороги": ["Roads", "דרכים"]});   // v178
   Object.assign(D, {"Против одностороннего движения": ["Against one-way traffic", "נגד כיוון התנועה"], "уч.": ["stretch(es)", "קטעים"], "первый через": ["the first in", "הראשון בעוד"],
     "по данным OpenStreetMap; там ведите велосипед или выберите другой маршрут": ["from OpenStreetMap; walk the bike there or pick another route", "לפי OpenStreetMap; שם הובילו את האופניים או בחרו מסלול אחר"],
     "Маршрут проложен в обход односторонних участков против движения": ["The route goes round one-way stretches it would have ridden the wrong way", "המסלול עוקף קטעים חד-כיווניים שהיה עובר בהם נגד הכיוון"],
@@ -774,6 +781,8 @@ body.md .rtit .rchips b.g0{color:var(--gm-g0)}body.md .rtit .rchips b.g1{color:v
 .mixleg b{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
 .c0{background:#a9b4c0}.c1{background:#d9a35b}.c2{background:#7fc56b}.mixbar .c3,.mixleg .c3{background:#5b6472}
 .note.owwarn{color:#fbbf24;font-weight:600}
+/* v178: the route questions say «no GPS — where to start?» themselves; the location banner lay over their «start on the map» button */
+body:has(#ask-gen:not([hidden])) .geohelp{display:none!important}
 /* v175 (audit, BUG-07.1): ✕ and ⏻ drawn, not taken from the font (some phones have no ⏻ and showed an empty square) */
 .gi{width:1em;height:1em;vertical-align:-.14em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .nojs{position:fixed;inset:0;z-index:500;background:#0d131b;color:#f3f5f8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));text-align:center;font:17px/1.45 -apple-system,system-ui,sans-serif}
@@ -1542,10 +1551,9 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <div id="r-plan" hidden>
     <div class="col" style="margin-top:12px">
       <div class="loopbox" id="gen-box">
-        <button class="btn pri" id="gen-open" style="width:100%;justify-content:flex-start;gap:10px"><b>✨</b> Генератор маршрутов</button>
-        <p class="note" style="margin:4px 0 0">Ответьте на несколько вопросов — приложение подберёт до 10 маршрутов: кольца и маршруты в нужную сторону, трассы OpenStreetMap, ваши маршруты и каталог Rochvim Kavuh.</p>
-        <button class="btn" id="gen-area" style="width:100%;justify-content:flex-start;gap:10px;margin-top:8px"><b>✏️</b> Маршруты в обведённом участке</button>
-        <p class="note" style="margin:4px 0 0">Обведите пальцем участок на карте — до 10 разных маршрутов внутри него, с теми же вопросами.</p>
+        <button class="btn pri" id="gen-open" style="width:100%;justify-content:flex-start;gap:10px"><b>✨</b> Куда поедем?</button>
+        <p class="note" style="margin:4px 0 0">Кольцо, в одну сторону, от дома или домой, из точки в точку, в обведённом участке — ответьте на несколько вопросов, приложение подберёт до 10 маршрутов.</p>
+        <button class="btn" id="gen-area" hidden style="width:100%;justify-content:flex-start;gap:10px;margin-top:8px"><b>✏️</b> Маршруты в обведённом участке</button>
         <div id="gen-res" hidden>
           <p class="note" id="gen-sum" style="margin:8px 0 0;font-weight:600"></p>
           <p class="note" id="gen-st" style="margin:2px 0 0"></p>
@@ -1553,7 +1561,8 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
           <div class="row" style="margin-top:8px"><button class="btn" id="gen-more">Ещё варианты</button><button class="btn" id="gen-edit">Изменить запрос</button></div>
         </div>
       </div>
-      <button class="btn" id="pl-ab" style="justify-content:flex-start;gap:10px"><b style="color:var(--accent)">A→B</b> Из точки в точку: старт и финиш на карте, варианты</button>
+      <button class="btn" id="pl-ab" hidden style="justify-content:flex-start;gap:10px"><b style="color:var(--accent)">A→B</b> Из точки в точку: старт и финиш на карте, варианты</button>
+      <h3 id="pl-own" style="margin:6px 0 0">До адреса или по своим точкам</h3>
       <div class="loopbox" id="pl-loopbox">
         <div class="row" style="flex-wrap:nowrap"><button class="btn" id="pl-loop" style="flex:1;justify-content:flex-start;gap:10px"><b style="color:var(--accent)">⟳</b> Кольцо от меня</button><input type="number" id="pl-loop-km" min="3" max="200" step="1" value="20" inputmode="numeric" aria-label="Длина кольца, км" style="width:64px"><span>км</span></div>
         <div class="seg" id="pl-loop-dir" style="margin-top:6px"><button data-d="" class="on">Любое</button><button data-d="0">Север</button><button data-d="90">Восток</button><button data-d="180">Юг</button><button data-d="270">Запад</button></div>
@@ -1784,6 +1793,10 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   </details>
   </details>
   <details class="grp" data-g="off"><summary><span>📥 Офлайн</span><small>Скачать карты и дороги, обновления, хранилище</small></summary>
+  <h3>Подготовить район без сети</h3>
+  <p class="note" style="margin:0 0 6px">Одной кнопкой — карта видимой области (с MTB-трассами) и дороги и тропы для маршрутов без интернета. Ниже — то же по отдельности.</p>
+  <button class="btn pri" id="prep-go">📥 Подготовить район без сети</button>
+  <p class="note" id="prep-st"></p>
   <h3>Офлайн-карта видимой области</h3>
   <p class="note" id="sw-state"></p>
   <select id="dl-layer"></select>
@@ -5182,6 +5195,18 @@ function regionEstimate() {
   $('#rg-go').disabled = a > AREA_MAX || !navigator.onLine;
   return bb;
 }
+// v178: the map and the roads of the visible area in one go (each said in the end — one may fail while the other is done)
+$('#prep-go').onclick = async () => {
+  const b = $('#prep-go'), st = $('#prep-st'); if (DL.running || b.disabled) return; b.disabled = true;
+  try {
+    st.textContent = tr('1 из 2: карта…'); await $('#dl-go').onclick();
+    const t1 = $('#dl-stat').textContent.trim();
+    st.textContent = tr('2 из 2: дороги и тропы…'); await $('#rg-go').onclick();
+    const t2 = $('#rg-stat').textContent.trim();
+    st.textContent = `🗺 ${tr('Карта')}: ${t1 || '—'} · 🛤 ${tr('Дороги')}: ${t2 || '—'}`;
+  } catch (e) { st.textContent = tr('Не удалось') + ': ' + ((e && e.message) || e); }
+  finally { b.disabled = false; }
+};
 $('#rg-go').onclick = async () => {
   const bb = regionEstimate(); if (areaKm2(bb) > AREA_MAX) return;
   const btn = $('#rg-go'); btn.disabled = true; $('#rg-stat').textContent = 'Скачиваю дороги и тропы из OpenStreetMap… (до 1–2 минут)';
@@ -9531,10 +9556,13 @@ function genStep() {
   const cur = k === 'type' && a.from === 'home' ? 'home' : a[k];   // v158: «from home» is shown as its own answer
   const opt = (v, t, s) => `<button class="btn opt${cur !== undefined && String(cur) === String(v) ? ' pri' : ''}" data-v="${v}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</button>`;
   let t = '', h = '';
-  if (k === 'type') { t = 'Какой маршрут?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте')
+  if (k === 'type') { t = a.area ? 'Какой маршрут?' : 'Куда поедем?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте')
     + (a.area ? '' : opt('home', PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית'), genHome() ? `${PR3('Старт и финиш — дома', 'Start and finish at home', 'התחלה וסיום בבית')}: ${esc(genHome().name || '')}` : PR3('Дом ещё не задан', 'Home is not set yet', 'הבית עוד לא הוגדר')))
     + (a.area ? '' : opt('tohome', PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), genHome() ? `${PR3('Отсюда до дома', 'From here to home', 'מכאן הביתה')}: ${esc(genHome().name || '')}` : PR3('Дом ещё не задан', 'Home is not set yet', 'הבית עוד לא הוגדר')))
-    + opt('any', 'Неважно', 'Покажи и то, и другое'); }
+    + opt('any', 'Неважно', 'Покажи и то, и другое')
+    // v178: the other ways to plan, chosen here too — one way in instead of six buttons
+    + (a.area || Gen.skip && Gen.skip.size ? '' : `<p class="note" style="margin:10px 0 4px">${tr('Или')}</p>` + opt('ab', 'A→B ' + tr('Из точки в точку'), 'Старт и финиш на карте — несколько вариантов')
+      + opt('area', '✏️ ' + tr('В обведённом участке'), 'Обведите участок пальцем — маршруты внутри него') + opt('pts', '📍 ' + tr('До адреса или по своим точкам'), 'Сам отмечу точки или найду адрес')); }
   else if (k === 'km') {
     t = 'Какой длины?';
     if (a.area) h += `<p class="note" style="margin:0 0 8px">${tr('Участок')}: ≈ ${fmtKm(areaPerim(a.area))} ${tr('км по краю')}, ≈ ${(areaKm2Of(a.area)).toFixed(1).replace('.', LANG === 'ru' ? ',' : '.')} ${tr('км²')}</p>`;
@@ -9563,6 +9591,11 @@ function genStep() {
     { const gl = $('#gq-last'); if (gl) gl.onclick = () => { const sf = startFix(2 * 3600e3); if (sf) { Gen.ans.start = sf.ll; genStep(); } }; }   // v174
     if (re) re.onclick = () => { geoRetry(); setTimeout(() => { if (!$('#ask-gen').hidden) genStep(); }, 2500); }; }
   const next = v => {
+    if (k === 'type' && /^(ab|area|pts)$/.test(v)) {   // v178: not a generator question — the planner it names
+      $('#ask-gen').hidden = true;
+      if (v === 'ab') openAB(); else if (v === 'area') areaDraw();
+      else { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-own').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('#geo-q').focus({ preventScroll: true }); } catch {} }, 80); }
+      return; }
     // v158: «🏠 Кольцо от дома» — a loop with its start and finish at the saved home
     if (k === 'type') { if ((v === 'home' || v === 'tohome') && !genHome()) { toast(GEN_NOHOME(), 6000); return; }
       if (v === 'tohome') { const m0 = planStartQuiet(); if (m0 && hav(m0, genHome().ll) < 300) { toast(tr('Вы уже у дома — для прогулки выберите «Кольцо от дома»'), 4500); return; } } Gen.ans.from = v === 'home' ? 'home' : undefined; if (v === 'home') v = 'loop'; }
@@ -11420,10 +11453,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '177';
+const APP_BUILD = '178';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-11-30', APP_NEWS = "маршруты BRouter не ведут против одностороннего движения на синглах; предупреждение «Перед выездом» для любого маршрута";
+const APP_DATE = '2026-12-01', APP_NEWS = "один вход «Куда поедем?» вместо шести кнопок; «Подготовить район без сети» одной кнопкой";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

@@ -98,8 +98,10 @@ async def main():
         check('5.1 the climb: BRouter’s own figure not used when the line has heights; the analysis shows the same up / down', abs(r['br'] - r['up']) < 1 and r['st'][1] == str(r['up']) and r['st'][2] == str(r['down']), r)
         check('5.2 the riding time: the summary’s formula is the analysis’ one (climbing and fitness counted)', abs(r['rt'] - r['it']) <= 1, r)
         await pg.evaluate("document.querySelectorAll('.sheet').forEach(s => s.hidden = true); showTab('rec')")
-        # 5.3 the ride panel says what the GPS does
-        await pg.wait_for_timeout(2200)
+        # 5.3 the ride panel says what the GPS does (a fresh fix first: the emulated GPS sends one only when the position changes,
+        # a phone keeps sending — on a slow machine the last one had grown old and the panel rightly said «Ищу спутники…»)
+        await ctx.set_geolocation({'latitude': 32.09001, 'longitude': 34.88, 'accuracy': 5}); await pg.wait_for_timeout(600)
+        await ctx.set_geolocation({'latitude': 32.09, 'longitude': 34.88, 'accuracy': 5}); await pg.wait_for_timeout(1600)
         a = await pg.evaluate("document.getElementById('hud-st').textContent")
         await geo_deny(ctx, pg); await pg.evaluate(FRESH); await pg.wait_for_timeout(2200)
         b1 = await pg.evaluate("document.getElementById('hud-st').textContent")

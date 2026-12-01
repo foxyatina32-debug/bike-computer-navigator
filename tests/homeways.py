@@ -37,7 +37,7 @@ async def main():
         t = await pg.evaluate(OPT)
         check('1.1 «Какой маршрут?» has «🏠 Домой — разными дорогами» (home not set yet)', t and 'Домой — разными дорогами' in t and 'не задан' in t, t)
         await pg.evaluate("window.__lastToasts = ''"); await pg.click('#gq-body [data-v="tohome"]'); await pg.wait_for_timeout(200)
-        check('1.2 no home: a hint how to set it, the question stays', 'Мой дом — здесь' in await pg.evaluate("window.__lastToasts") and 'Какой маршрут' in await pg.evaluate("document.getElementById('gq-t').textContent"))
+        check('1.2 no home: a hint how to set it, the question stays', 'Мой дом — здесь' in await pg.evaluate("window.__lastToasts") and 'Куда поедем' in await pg.evaluate("document.getElementById('gq-t').textContent"))
         await pg.evaluate(f"lsSet('home', {{ll: {json.dumps(HOME)}, name: 'Кфар-Сава'}}); genOpen({{}}, false)"); await pg.wait_for_timeout(200)
         t = await pg.evaluate(OPT)
         check('1.3 with a home: «Отсюда до дома: Кфар-Сава»', t and 'Отсюда до дома: Кфар-Сава' in t, t)
@@ -66,7 +66,7 @@ async def main():
         # at home already
         await ctx.set_geolocation({'latitude': HOME[0] + 0.0005, 'longitude': HOME[1], 'accuracy': 5}); await pg.wait_for_timeout(2500)
         await pg.evaluate("window.__lastToasts = ''; genOpen({}, false)"); await pg.wait_for_timeout(200); await pg.click('#gq-body [data-v="tohome"]'); await pg.wait_for_timeout(200)
-        check('4.1 at home already: «Кольцо от дома» suggested, the question stays', 'уже у дома' in await pg.evaluate("window.__lastToasts") and 'Какой маршрут' in await pg.evaluate("document.getElementById('gq-t').textContent"))
+        check('4.1 at home already: «Кольцо от дома» suggested, the question stays', 'уже у дома' in await pg.evaluate("window.__lastToasts") and 'Куда поедем' in await pg.evaluate("document.getElementById('gq-t').textContent"))
         await pg.evaluate("document.getElementById('ask-gen').hidden = true")
         g = await pg.evaluate("[genParse('домой 30 км'), genParse('дорога домой 20 km'), genParse('home 25 km'), genParse('הביתה 20 קילומטר'), genParse('домой'), genParse('кольцо 30 км от дома')]")
         check('5.1 voice «домой 30 км» → the way home of 30 km; «домой» alone stays the plain way home; «от дома» stays the loop', g[0] == {'type': 'tohome', 'km': 30} and g[1]['type'] == 'tohome' and g[2]['type'] == 'tohome' and g[3]['type'] == 'tohome' and g[4] is None and g[5]['type'] == 'loop', g)
