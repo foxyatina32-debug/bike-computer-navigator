@@ -43,7 +43,7 @@ jobs:
           python-version: '3.13'
       - name: Playwright и Chromium
         run: |
-          pip install playwright==1.63.0
+          pip install playwright==1.63.0 pillow   # pillow: rideshare.py reads the shared picture
           python -m playwright install --with-deps chromium
       - name: Исходники Leaflet для тестов (кэш)
         uses: actions/cache@v4
