@@ -66,7 +66,7 @@ async def main():
         await pg.evaluate("showTab('routes'); routeSeg('mine')"); await pg.wait_for_timeout(400)
         card = await pg.evaluate("(() => { const c = document.querySelector('#rt-list .rtit'); return { chips: [...c.querySelectorAll('.rchips b')].map(b => b.textContent), vis: [...c.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.textContent.trim()) }; })()")
         check('route card: chips — length, climb, difficulty, source', card['chips'][:2] == ['16.4 км', '↗ 285 м'] and card['chips'][2] in ('Лёгкий', 'Средний', 'Сложный') and card['chips'][3] == 'Israel Hiking', card['chips'])
-        check('route card: «▶ Поехали», «⋯» and Google Maps / Waze / GPX on view', card['vis'] == ['▶ Поехали', '⋯', 'Google Maps', 'Waze', 'GPX'], card['vis'])
+        check('route card: «Смотреть» (v180), «▶ Поехали», «⋯» and Google Maps / Waze / GPX on view', card['vis'] == ['Смотреть', '▶ Поехали', '⋯', 'Google Maps', 'Waze', 'GPX'], card['vis'])
         await pg.evaluate("window.__ext = []; window.openExt = (a, d, c) => window.__ext.push([a, c ? c.length : 0]); 0")
         await pg.click('#rt-list [data-gm]'); await pg.click('#rt-list [data-wz]')
         check('Google Maps gets the whole route, Waze the start', await pg.evaluate("window.__ext") == [['google', 60], ['waze', 0]], await pg.evaluate("window.__ext"))
