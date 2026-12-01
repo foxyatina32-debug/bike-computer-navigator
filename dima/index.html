@@ -42,6 +42,11 @@ const tr = (() => {
   "ключ Google запрещён для этого сайта (проверьте ограничения ключа)":["the Google key is not allowed for this site (check the key restrictions)","מפתח Google חסום לאתר הזה (בדקו את הגבלות המפתח)"],
   "ключ Google не подходит или не включён Routes API":["the Google key is not valid or the Routes API is not enabled","מפתח Google לא תקין או ש-Routes API לא מופעל"]});
   Object.assign(D, {"честные подсказки: доля покрытия «нет данных», вероятность дождя, «Скачано частично»; SOS на одном месте, панель на широком экране, без повторов в поиске": ["honest hints: the «no data» share of the surface, the chance of rain, «Partly downloaded»; SOS stays put, the full-height panel on a wide screen, no repeats in search", "רמזים כנים: חלק המשטח «אין נתונים», סיכוי לגשם, «הורד חלקית»; SOS נשאר במקומו, לוח בגובה מלא במסך רחב, בלי כפילויות בחיפוש"]});
+  Object.assign(D, {"Ещё варианты": ["More options", "אפשרויות נוספות"], "📥 Офлайн": ["📥 Offline", "📥 לא מקוון"], "📥 Карта вдоль маршрута": ["📥 Map along the route", "📥 מפה לאורך המסלול"], "📥 Скачать карту вдоль маршрута": ["📥 Download the map along the route", "📥 הורדת המפה לאורך המסלול"],
+    "Карта уже скачивается — дождитесь конца": ["The map is downloading already — wait for the end", "המפה כבר יורדת — חכו לסיום"], "Маршрут слишком длинный для одной загрузки": ["The route is too long for one download", "המסלול ארוך מדי להורדה אחת"],
+    "тайлов": ["tiles", "אריחים"], "офлайн-карта вдоль маршрута; Стоп дальше от Паузы; короче окна в начале и в конце поездки": ["the offline map along the route; Stop further from Pause; shorter windows at the start and the end of a ride", "מפה לא מקוונת לאורך המסלול; עצירה רחוקה יותר מהשהיה; חלונות קצרים יותר בתחילת הנסיעה ובסופה"], "максимум": ["at most", "לכל היותר"], "Скачиваю карту вдоль маршрута": ["Downloading the map along the route", "מוריד את המפה לאורך המסלול"], "Карта вдоль маршрута скачана": ["The map along the route is downloaded", "המפה לאורך המסלול הורדה"],
+    "нажмите ещё раз, уже скачанное не повторится": ["tap again, what is downloaded is not fetched again", "הקישו שוב, מה שהורד לא יורד שוב"], "Офлайн-карты работают, когда приложение открыто по HTTPS": ["Offline maps work when the app is opened over HTTPS", "מפות לא מקוונות עובדות כשהאפליקציה פתוחה ב-HTTPS"],
+    "Этот сервер карт не разрешает сохранять тайлы из браузера (CORS) или нет сети": ["This map server does not allow saving tiles from the browser (CORS), or there is no network", "שרת המפות הזה לא מאפשר לשמור אריחים מהדפדפן (CORS) או שאין רשת"]});   // v179
   Object.assign(D, {"Куда поедем?": ["Where to?", "לאן נוסעים?"], "Или": ["Or", "או"], "Из точки в точку": ["Point to point", "מנקודה לנקודה"], "В обведённом участке": ["In a drawn area", "בתוך אזור מסומן"],
     "До адреса или по своим точкам": ["To an address or by my own points", "לכתובת או לפי נקודות משלי"], "Старт и финиш на карте — несколько вариантов": ["Start and finish on the map — several options", "התחלה וסיום על המפה — כמה אפשרויות"],
     "Обведите участок пальцем — маршруты внутри него": ["Draw round an area with a finger — routes inside it", "סמנו אזור באצבע — מסלולים בתוכו"], "Сам отмечу точки или найду адрес": ["I'll mark the points or find an address", "אסמן נקודות או אחפש כתובת"],
@@ -981,11 +986,14 @@ body.pv-on #hud{display:none!important}
 .mini .mp{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .mini .mp.rec{background:#38bdf8;color:#0f172a}
 /* v111: ■ always visible in the folded panel while a ride is recorded or paused — solid red, not glass */
-.mini.has-stop{grid-template-columns:40px 40px repeat(4,auto) 32px}
+.mini.has-stop{grid-template-columns:40px 50px repeat(4,auto) 32px}
 .mini .ms{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#dc2626;border:1px solid #dc2626;color:#fff;box-shadow:0 4px 14px rgba(220,38,38,.45)}
 .mini .ms svg{width:20px;height:20px}
 .mini .ms:active{transform:scale(.94)}
-@media (max-width:359px){.mini.has-stop{grid-template-columns:34px 34px repeat(4,auto) 28px;gap:4px 3px;padding-left:6px;padding-right:6px}.mini.has-stop .mp,.mini.has-stop .ms{width:34px;height:34px;border-radius:10px}.mini.has-stop .ex{width:28px;height:28px}.mini.has-stop .c b{font-size:14px}.mini.has-stop .c.sp b{font-size:17px}.mini.has-stop .c span{font-size:9px}}
+/* v179 (audit): ■ Стоп a little apart from ⏸ (they stood 6 px apart — 3 px on a small phone): a bump, a glove */
+.mini.has-stop .ms{margin-left:10px}
+@media (max-width:359px){.mini.has-stop .ms{margin-left:8px}}
+@media (max-width:359px){.mini.has-stop{grid-template-columns:34px 42px repeat(4,auto) 28px;gap:4px 3px;padding-left:6px;padding-right:6px}.mini.has-stop .mp,.mini.has-stop .ms{width:34px;height:34px;border-radius:10px}.mini.has-stop .ex{width:28px;height:28px}.mini.has-stop .c b{font-size:14px}.mini.has-stop .c.sp b{font-size:17px}.mini.has-stop .c span{font-size:9px}}
 .mini .c b{font-size:clamp(15px,4.8vw,19px)}
 .mini .c.sp b{font-size:clamp(19px,6vw,24px)}
 .mini .c span{font-size:10px}
@@ -1349,7 +1357,7 @@ body:not(.wide) .ctrls .cb svg{width:20px;height:20px}
 /* the folded panel: its grid gets wider columns for ▶ / ■ and the opener (44 px — the iPhone minimum for a touch; the
    numbers still need their room); under 360 px wide its own compact layout stays */
 @media (min-width: 360px) {
-  body.onride .mini.has-stop { grid-template-columns: 44px 44px repeat(4, auto) 40px; gap: 4px 5px; }
+  body.onride .mini.has-stop { grid-template-columns: 44px 54px repeat(4, auto) 40px; gap: 4px 5px; }   /* v179: ■ 10 px from ⏸ */
   body.onride #m-play, body.onride #m-stop { width: 44px !important; height: 44px !important; }
   body.onride #hud-max { width: 40px !important; height: 40px !important; }
 }
@@ -1601,7 +1609,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
       <p class="note" id="r-navwhy" hidden style="margin:8px 0"></p>
       <button class="btn pri prgo" id="r-nav">Начать</button>
       <div class="row" style="margin-top:8px"><button class="btn" id="r-app" hidden>Вести здесь</button><button class="btn gm" id="r-gm">Google Maps</button><button class="btn wz" id="r-wz">Waze</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn" id="r-save">Сохранить</button><button class="btn" id="r-gpx">GPX</button><button class="btn" id="r-ins">Анализ</button><button class="btn" id="r-share">📤 Поделиться</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="r-save">Сохранить</button><button class="btn" id="r-gpx">GPX</button><button class="btn cordl" id="r-off">📥 Офлайн</button><button class="btn" id="r-ins">Анализ</button><button class="btn" id="r-share">📤 Поделиться</button></div>
     </div>
     <div id="nav-ctl" hidden>
       <h3>Активная навигация</h3>
@@ -1610,7 +1618,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
       <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-poi">☕ Что по пути: магазин, вода, веломастерская</button></div>
       <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-ins">Анализ маршрута: покрытие, точки, погода</button></div>
       <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-back">⇄ Туда и обратно</button><button class="btn" id="nav-ret">⟳ Назад другой дорогой</button></div>
-      <div class="row"><button class="btn" id="nav-rev">Развернуть</button><button class="btn" id="nav-loop">Сменить старт</button><button class="btn" id="nav-fit">Показать весь</button><button class="btn dng" id="nav-stop">Завершить</button></div>
+      <div class="row"><button class="btn" id="nav-rev">Развернуть</button><button class="btn" id="nav-loop">Сменить старт</button><button class="btn cordl" id="nav-off">📥 Карта вдоль маршрута</button><button class="btn" id="nav-fit">Показать весь</button><button class="btn dng" id="nav-stop">Завершить</button></div>
     </div>
     <details id="ext-box" class="more" hidden>
       <summary>Открыть в другом навигаторе</summary>
@@ -1926,11 +1934,14 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <h2>Вы не на маршруте</h2>
   <p id="aj-info"></p>
   <button class="btn pri opt" id="aj-start"><b id="aj-start-t">Проложить путь до старта</b><span>Доехать до начала, затем весь маршрут</span></button>
-  <button class="btn opt" id="aj-here"><b>🏠 Старт и финиш — где я сейчас</b><span>От вас до начала, весь маршрут и обратно сюда</span></button>
   <button class="btn opt" id="aj-near"><b id="aj-near-t">Проложить путь до маршрута</b><span id="aj-near-s">К ближайшей точке, дальше по маршруту</span></button>
   <button class="btn opt" id="aj-rev" hidden><b>⇆ Ехать в обратную сторону</b><span id="aj-rev-s">Финиш ближе — маршрут от финиша к старту</span></button>
-  <button class="btn opt" id="aj-gm" hidden><b id="aj-gm-t">До старта в Google Maps</b><span>Навигация Веллобанды останется включённой и подхватит маршрут на месте</span></button>
   <button class="btn opt" id="aj-no"><b>Продолжить навигацию — доберусь сам</b><span>Без прокладки пути — стрелка покажет направление на маршрут</span></button>
+  <button class="cancel" id="aj-more">Ещё варианты</button>
+  <div id="aj-x" hidden>
+  <button class="btn opt" id="aj-here"><b>🏠 Старт и финиш — где я сейчас</b><span>От вас до начала, весь маршрут и обратно сюда</span></button>
+  <button class="btn opt" id="aj-gm" hidden><b id="aj-gm-t">До старта в Google Maps</b><span>Навигация Веллобанды останется включённой и подхватит маршрут на месте</span></button>
+  </div>
 </div></div>
 <div class="ask" id="ask-gen" hidden><div class="box">
   <p class="note" id="gq-n" style="margin:0"></p>
@@ -2018,9 +2029,12 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <h2>Завершить поездку?</h2>
   <p id="ask-stop-info"></p>
   <button class="btn pri opt" id="st-save"><b>✓ Сохранить</b><span>В Историю и в «Мои маршруты»</span></button>
+  <button class="btn opt dng" id="st-del"><b>Удалить без сохранения</b><span>Трек и статистика будут стёрты</span></button>
+  <button class="cancel" id="st-more">Ещё варианты</button>
+  <div id="st-x" hidden>
   <button class="btn opt" id="st-file"><b>📄 Сохранить + файл GPX</b><span>И сразу «Сохранить в Файлы», Strava, WhatsApp</span></button>
   <button class="btn opt" id="st-hist"><b>Только в Историю</b><span>Без добавления в «Мои маршруты»</span></button>
-  <button class="btn opt dng" id="st-del"><b>Удалить без сохранения</b><span>Трек и статистика будут стёрты</span></button>
+  </div>
   <button class="cancel" id="st-cont">Продолжить поездку</button>
 </div></div>
 <div class="ask" id="ask-remode" hidden><div class="box">
@@ -2047,6 +2061,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <p id="pre-sum"></p>
   <div class="prel" id="pre-list"></div>
   <div class="prstops" id="pre-stops" hidden></div>
+  <button class="btn cordl" id="pre-off" hidden style="width:100%;margin-top:6px">📥 Скачать карту вдоль маршрута</button>
   <p class="note prnote">Выключается в Настройках → «Поездка и навигация»</p>
   <div class="prfoot"><button class="btn" id="pre-more">Подробнее</button><button class="btn pri" id="pre-go">Поехали</button></div>
 </div></div>
@@ -4312,6 +4327,7 @@ const AutoRec = {
     const pts = b.slice(); b.length = 0;
     let d = 0; for (let i = 1; i < pts.length; i++) d += hav(pts[i - 1], pts[i]);
     Ride.start();
+    if (Ride.status === 'idle') return;   // v179 (audit): refused — another tab records; its saved copy is not written over
     Object.assign(Ride, { startTs: pts[0][3], movingMs: pts[pts.length - 1][3] - pts[0][3], dist: d, track: pts });
     Ride.mAtFix = Ride.movingMs; Ride.lastFixT = pts[pts.length - 1][3];
     if (Ride.line) Ride.line.setLatLngs(segLL(Ride.track, Ride.brk));
@@ -7835,10 +7851,10 @@ $('#ri-back').onclick = () => { if (history.state && history.state.sheet === 'ri
 // much to take; hard places (steps, fords, level crossings, gates, steep descents, switchbacks); surface. Water, cafés and
 // repair on the way with «➕ Заехать» — each a stop on the route. Closes by itself once the rider is moving.
 const PR3 = (ru, en, he) => LANG === 'ru' ? ru : LANG === 'he' ? he : en;
-const Pre = { armed: null, timer: 0, mv: 0, tok: 0, ins: null, w: null, il: false, wl: false, ow: null, owl: false };
+const Pre = { armed: null, timer: 0, mv: 0, tok: 0, ins: null, w: null, il: false, wl: false, ow: null, owl: false, cor: null, corl: false };
 function preArm() {
   if (S.preRide === false) return;
-  preHide(true); Pre.armed = { at: Date.now() }; Pre.tok++; Pre.ins = null; Pre.w = null; Pre.il = Pre.wl = false; Pre.mv = 0; Pre.ow = null; Pre.owl = false;
+  preHide(true); Pre.armed = { at: Date.now() }; Pre.tok++; Pre.ins = null; Pre.w = null; Pre.il = Pre.wl = false; Pre.mv = 0; Pre.ow = null; Pre.owl = false; Pre.cor = null; Pre.corl = false; $('#pre-off').hidden = true;
   clearInterval(Pre.timer); Pre.timer = setInterval(preTick, 700);
 }
 function preHide(disarm) {
@@ -7924,6 +7940,9 @@ async function preRender() {
   // --- Shabbat on the way: most cafés and stores are closed (their hours are mostly not in the map)
   if (shabbatAt(new Date(t0), +mid[0], +mid[1]) || shabbatAt(new Date(arr), +mid[0], +mid[1]))
     row('🕯', PR3('Шабат: многие кафе и магазины по пути закрыты', 'Shabbat: many cafés and stores on the way are closed', 'שבת: הרבה בתי קפה וחנויות בדרך סגורים'), PR3('Возьмите еду и воду с собой', 'Take food and water with you', 'קחו אוכל ומים איתכם'), true);
+  // --- v179: the offline map along the route — on the phone or not (checked below, a sample of its tiles)
+  if (Pre.cor != null) { const f = Pre.cor; row('🗺', f >= 0.95 ? PR3('Офлайн-карта вдоль маршрута скачана', 'The offline map along the route is downloaded', 'המפה הלא מקוונת לאורך המסלול הורדה') : f > 0.05 ? PR3('Офлайн-карта вдоль маршрута скачана частично', 'The offline map along the route is partly downloaded', 'המפה הלא מקוונת לאורך המסלול הורדה חלקית') : PR3('Офлайн-карты вдоль маршрута нет', 'No offline map along the route', 'אין מפה לא מקוונת לאורך המסלול'),
+    f >= 0.95 ? '' : PR3('Без сети карта будет пустой — скачайте её кнопкой ниже', 'Without network the map will be blank — download it with the button below', 'בלי רשת המפה תהיה ריקה — הורידו אותה בכפתור למטה'), f < 0.95); $('#pre-off').hidden = !tileCache || f >= 0.95; }
   // --- v177: one-way ways ridden the wrong way (asked below with the weather; any route — a file, a link, the generator's)
   if (Pre.ow && Pre.ow.length) row('⛔', `${PR3('Против одностороннего движения', 'Against one-way traffic', 'נגד כיוון התנועה')}: ${Pre.ow.length} · ${PR3('первый через', 'the first in', 'הראשון בעוד')} ${fmtKm(Pre.ow[0].at)} ${tr('км')}${Pre.ow[0].name ? ' (' + esc(Pre.ow[0].name) + ')' : ''}`, PR3('По данным OpenStreetMap. Там ведите велосипед или объезжайте', 'From OpenStreetMap. Walk the bike there or ride round', 'לפי OpenStreetMap. שם הובילו את האופניים או עקפו'), true);
   // --- hard places on the route
@@ -7942,6 +7961,7 @@ async function preRender() {
   // data still to come: weather and water (once per route started; kept through added stops)
   const tok = Pre.tok, again = () => { if (tok === Pre.tok && Nav.route && !$('#ask-pre').hidden) preRender(); };
   // --- v177: one-way ways ridden the wrong way (OpenStreetMap); any route — a file, a link, the generator's
+  if (Pre.cor == null && !Pre.corl && tileCache) { Pre.corl = true; corridorHave(R.coords).then(f => { if (tok !== Pre.tok) return; Pre.cor = f; Pre.corl = false; again(); }, () => { Pre.corl = false; }); }   // v179
   if (Pre.ow == null && !Pre.owl) { Pre.owl = true; owViol(R.coords).then(v => { if (tok !== Pre.tok) return; Pre.ow = v; Pre.owl = false; again(); }, () => { if (tok !== Pre.tok) return; Pre.ow = []; Pre.owl = false; }); }
   if (!Pre.w && !Pre.wl) { Pre.wl = true; preWeather(c, secs * 1000).then(x => { if (tok !== Pre.tok) return; Pre.wl = false; Pre.w = x; again(); }); }
   if (!Pre.ins && !Pre.il) {
@@ -10558,6 +10578,7 @@ const DL = { running: false, cancel: false };
 const lon2x = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
 const lat2y = (lat, z) => { const r = lat * D2R; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
 function tileList(a) {   // v173: a = an area remembered in the account (another device downloaded it); none = what is on screen now
+  if (a && a.cor && a.cor.length > 1) return corridorList(a.cor, a).urls;   // v179: a strip along a route
   const b = a ? L.latLngBounds([a.bbox[0], a.bbox[1]], [a.bbox[2], a.bbox[3]]) : map.getBounds(), z0 = a ? a.z0 : Math.max(7, map.getZoom()), depth = a ? a.depth : +($('#dl-depth .on') || { dataset: { z: 3 } }).dataset.z;
   const def = BASES[a ? a.layer : $('#dl-layer').value || 'ihm_mtb_he'] || BASES.ihm_mtb_he;
   const urls = []; const layers = [def]; if (a ? a.ov : $('#dl-overlay').checked) layers.push(OVERS.ihm_ov_mtb);
@@ -10588,6 +10609,74 @@ if (S.dl) {
 }
 $$('#dl-depth button').forEach(b => b.onclick = () => { $$('#dl-depth button').forEach(x => x.classList.remove('on')); b.classList.add('on'); saveDl(); estimateDl(); });
 $('#dl-layer').onchange = () => { saveDl(); S.dl.pick = true; saveS(); estimateDl(); }; $('#dl-overlay').onchange = () => { saveDl(); estimateDl(); };
+// v179: the tiles fetched four at a time and kept (the screen's rectangle and the strip along a route share it); prog(done, ok, had, bad)
+async function dlTiles(urls, prog) {
+  DL.running = true; DL.cancel = false;
+  try { await navigator.storage?.persist?.(); } catch {}
+  let done = 0, ok = 0, had = 0, fail = 0, blocked = 0, i = 0;
+  const worker = async () => {
+    while (i < urls.length && !DL.cancel) {
+      const u = urls[i++];
+      try {
+        if (await tileCache.match(u)) had++;
+        else { const r = await fetch(u, { mode: 'cors' }); if (r.ok) { await tileCache.put(u, await stampTile(r)); ok++; } else fail++; }
+      } catch (e) { if (e && e.name === 'QuotaExceededError') { DL.cancel = true; toast('Закончилось место для офлайн-карт', 5000); } else blocked++; }
+      done++;
+      if (blocked >= 12 && ok === 0 && had === 0) DL.cancel = true;
+      if (prog && (done % 10 === 0 || done === urls.length)) prog(done, ok, had, fail + blocked);
+      await new Promise(r => setTimeout(r, 40));
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  DL.running = false;
+  return { done, ok, had, fail, blocked, stopped: DL.cancel, cors: blocked >= 12 && ok === 0 && had === 0 };
+}
+/* v179 (audit): the offline map along a route — a strip of ±1 km round its line, zoom 11–16, the base map you ride with (or the one
+   chosen for downloads) and the MTB trails over it as chosen. A long route does not fit one screen's rectangle; a strip takes far less. */
+const COR_Z = [11, 16], COR_M = 1000;
+function corridorList(c, a) {
+  const key = a ? a.layer : (BASES[baseKey] && BASES[baseKey].dl ? baseKey : ($('#dl-layer').value || 'ihm_mtb_he'));
+  const def = BASES[key] || BASES.ihm_mtb_he, layers = [def]; if (a ? a.ov : $('#dl-overlay').checked) layers.push(OVERS.ihm_ov_mtb);
+  const cum = cumDist(c), T = cum[cum.length - 1], out = new Set();
+  for (const Ly of layers) for (let z = COR_Z[0]; z <= Math.min(COR_Z[1], Ly.o.maxNativeZoom || 16); z++) {
+    const step = Math.max(30, Math.min(250, 40075e3 * Math.cos(c[0][0] * D2R) / 2 ** z / 3));
+    for (let d = 0; d <= T + step; d += step) {
+      const p = ptAlong(c, cum, Math.min(d, T)), dla = COR_M / 110540, dlo = COR_M / (111320 * Math.cos(p[0] * D2R));
+      const x0 = lon2x(p[1] - dlo, z), x1 = lon2x(p[1] + dlo, z), y0 = lat2y(p[0] + dla, z), y1 = lat2y(p[0] - dla, z);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const sub = Ly.o.subdomains ? Ly.o.subdomains[(x + y) % Ly.o.subdomains.length] : ''; out.add(Ly.url.replace('{s}', sub).replace('{z}', z).replace('{x}', x).replace('{y}', y)); }
+    }
+  }
+  return { urls: [...out], key };
+}
+// how much of the strip is on the phone already (a sample of ~60 tiles): 0…1
+async function corridorHave(c) {
+  if (!tileCache || !c || c.length < 2) return 0;
+  const { urls } = corridorList(c), k = Math.max(1, Math.floor(urls.length / 60)); let n = 0, got = 0;
+  for (let i = 0; i < urls.length; i += k) { n++; if (await tileCache.match(urls[i])) got++; }
+  return n ? got / n : 0;
+}
+async function dlCorridor(c, btn) {
+  if (!c || c.length < 2) return null;
+  if (DL.running) { toast(tr('Карта уже скачивается — дождитесь конца')); return null; }
+  if (!tileCache) { toast(tr('Офлайн-карты работают, когда приложение открыто по HTTPS')); return null; }
+  const { urls, key } = corridorList(c);
+  if (urls.length > DL_MAX) { toast(`${tr('Маршрут слишком длинный для одной загрузки')} (${urls.length} ${tr('тайлов')}, ${tr('максимум')} ${DL_MAX})`, 5000); return null; }
+  const lbl = btn ? btn.textContent : '', all = $$('.cordl');
+  all.forEach(b => b.disabled = true);
+  toast(`${tr('Скачиваю карту вдоль маршрута')}: ${urls.length} ${tr('тайлов')} ≈ ${Math.max(1, Math.round(urls.length * 22 / 1024))} МБ`, 3500);
+  let r; try { r = await dlTiles(urls, d => { if (btn) btn.textContent = `📥 ${Math.round(d / urls.length * 100)}%`; }); }
+  finally { all.forEach(b => b.disabled = false); if (btn) btn.textContent = lbl; }
+  const got = r.ok + r.had;
+  if (got && !r.cors) { const la = c.map(q => +q[0]), lo = c.map(q => +q[1]), s = amin(la), nn = amax(la), ww = amin(lo), ee = amax(lo);
+    Off.addMap({ layer: key, ov: $('#dl-overlay').checked, depth: 0, cor: thinBy(c, 80).map(q => [+(+q[0]).toFixed(5), +(+q[1]).toFixed(5)]), bbox: [s, ww, nn, ee], n: urls.length }); }   // remembered for your other devices
+  toast(r.cors ? tr('Этот сервер карт не разрешает сохранять тайлы из браузера (CORS) или нет сети')
+    : r.stopped ? `${tr('Остановлено')}: ${r.done} ${tr('из')} ${urls.length}`
+    : r.fail + r.blocked ? `${tr('Скачано частично')}: ${got} ${tr('из')} ${urls.length} ${tr('тайлов')} — ${tr('нажмите ещё раз, уже скачанное не повторится')}`
+    : `✓ ${tr('Карта вдоль маршрута скачана')}: ${got} ${tr('тайлов')}`, 5000);
+  try { refreshOffline(); } catch {}
+  try { if (Pre.cor != null) { Pre.cor = null; preRender(); } } catch {}
+  return r;
+}
 $('#dl-go').onclick = async () => {
   const urls = tileList(); if (!urls.length || urls.length > DL_MAX || !tileCache) return;
   DL.running = true; DL.cancel = false; $('#dl-cancel').hidden = false; $('#dl-prog').hidden = false; $('#dl-go').disabled = true;
@@ -10617,6 +10706,14 @@ $('#dl-go').onclick = async () => {
   refreshOffline();
 };
 $('#dl-cancel').onclick = () => DL.cancel = true;
+$('#r-off').onclick = () => { const c = Plan.cand && Plan.cand.coords; if (c) dlCorridor(c, $('#r-off')); };
+$('#nav-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#nav-off')); };
+$('#pre-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#pre-off')); };
+// v179 (audit): «Ещё варианты» in the start / end windows — opened by a tap, folded again each time a window opens
+for (const [b, x] of [['aj-more', 'aj-x'], ['st-more', 'st-x']]) {
+  $('#' + b).onclick = () => { $('#' + x).hidden = false; $('#' + b).hidden = true; };
+  new MutationObserver(() => { const w = $('#' + x).closest('.ask'); if (w && w.hidden) { $('#' + x).hidden = true; $('#' + b).hidden = false; } }).observe($('#' + x).closest('.ask'), { attributes: true, attributeFilter: ['hidden'] });
+}
 async function refreshOffline() {
   renderLayers(); estimateDl(); renderMb();
   $('#sw-state').textContent = !canCache ? 'Офлайн-карты работают, когда приложение открыто по HTTPS. MBTiles и маршруты работают всегда.' : tileCache ? 'Скачанные области показываются без интернета автоматически.' : 'Хранилище карт недоступно (приватный режим?).';
@@ -11453,10 +11550,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '178';
+const APP_BUILD = '179';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-01', APP_NEWS = "один вход «Куда поедем?» вместо шести кнопок; «Подготовить район без сети» одной кнопкой";
+const APP_DATE = '2026-12-01', APP_NEWS = "офлайн-карта вдоль маршрута; Стоп дальше от Паузы; короче окна в начале и в конце поездки";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
