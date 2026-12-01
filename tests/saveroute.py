@@ -24,6 +24,7 @@ async def ride_and_stop(pg, rd, path, v=6, how='#st-save'):
     await rd.go(path, v=v); await rd.stand(3)
     if not await pg.is_visible('#c-stop'): await pg.click('#hud-max'); await pg.clock.run_for(400)
     await pg.click('#c-stop'); await pg.clock.run_for(200)
+    if how in ('#st-file', '#st-hist'): await pg.click('#st-more')   # v179: under «Ещё варианты»
     await pg.click(how); await pg.clock.run_for(1200)
     # the route name waits for the town (a network answer in real time): the bar shows «Сохраняю…» meanwhile
     for _ in range(150):
@@ -143,7 +144,7 @@ async def main():
             await pg.click('#m-play' if await pg.is_visible('#m-play') else '#c-play'); await pg.clock.run_for(500)
             await rd.go([(0, -5)] + PATH, v=6); await rd.stand(3)
             if not await pg.is_visible('#c-stop'): await pg.click('#hud-max'); await pg.clock.run_for(400)
-            await pg.click('#c-stop'); await pg.clock.run_for(200)
+            await pg.click('#c-stop'); await pg.clock.run_for(200); await pg.click('#st-more'); await pg.clock.run_for(100)   # v179: all the choices
             txt = await pg.evaluate("document.getElementById('ask-stop').innerText")
             check(f'[{lang}] save choices translated, no Russian left', want in txt and not any('Ѐ' <= ch <= 'ӿ' for ch in txt), txt.replace('\n', ' | '))
             await pg.click('#st-save'); await pg.clock.run_for(1200)

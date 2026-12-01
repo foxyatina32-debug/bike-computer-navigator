@@ -34,7 +34,7 @@ async def main():
         nt = await pg.evaluate("document.getElementById('aj-near-t').textContent")
         check('far before the start: «Проложить путь до старта на велосипеде», «Продолжить навигацию — доберусь сам»', nt == 'Проложить путь до старта на велосипеде' and a['no'] == 'Продолжить навигацию — доберусь сам', (nt, a))
         check('far: «До старта в Google Maps (на велосипеде)» offered; no «reverse» while the start is nearer', a['gm'] == 'До старта в Google Maps (на велосипеде)' and not a['rev'], a)
-        await pg.click('#aj-gm'); await pg.wait_for_timeout(500)
+        await pg.click('#aj-more'); await pg.click('#aj-gm'); await pg.wait_for_timeout(500)   # v179: under «Ещё варианты»
         u = await pg.evaluate("window.__opened.pop() || ''")
         check('«До старта в Google Maps» → Google Maps, bicycle, to the route start; navigation stays on', 'google.com/maps/dir' in u and 'travelmode=bicycling' in u and 'destination=32.100000%2C34.880000' in u.replace(',', '%2C')
               and await pg.evaluate("!!Nav.route && Nav.declined && document.getElementById('ask-join').hidden"), u)

@@ -76,8 +76,9 @@ async def main():
             await pg.wait_for_timeout(1500)
             await pg.evaluate(f"Nav.set({{name: 'Маршрут', coords: {json.dumps(ROUTE)}}})"); await pg.wait_for_timeout(300)
             await ctx.set_geolocation({'latitude': HERE[0], 'longitude': HERE[1], 'accuracy': 5}); await pg.wait_for_timeout(1500)
+            await pg.click('#aj-more'); await pg.wait_for_timeout(150)   # v179: under «Ещё варианты»
             d = await pg.evaluate("({open: !document.getElementById('ask-join').hidden, vis: !document.getElementById('aj-here').hidden && document.getElementById('aj-here').offsetHeight > 0, txt: document.getElementById('aj-here').innerText, ids: [...document.querySelectorAll('#ask-join .btn')].filter(x => !x.hidden).map(x => x.id)})")
-            check(f'3.1 [{lang}] the dialog has the «start and finish here» row', d['open'] and d['vis'] and word in d['txt'], d)
+            check(f'3.1 [{lang}] the dialog has the «start and finish here» row (under «Ещё варианты»)', d['open'] and d['vis'] and word in d['txt'], d)
             if lang != 'ru': await b.close(); continue
             await pg.click('#aj-here'); await pg.wait_for_function("Nav.route && Nav.route.rr && Nav.startAt > 0", timeout=15000)
             r = await pg.evaluate(f"""(() => {{ const c = Nav.route.coords, me = {json.dumps(list(HERE))}, s = [32.10, 34.88], e = [32.129, 34.88];

@@ -43,10 +43,12 @@ async def main():
         st = await pg.evaluate("""(() => { const t = document.getElementById('toast'), r = t.getBoundingClientRect(), h = document.querySelector('#ask-stop h2').getBoundingClientRect();
           return { vis: getComputedStyle(t).visibility, hidden: t.hidden, over: !t.hidden && getComputedStyle(t).visibility !== 'hidden' && r.bottom > h.top && r.top < h.bottom }; })()""")
         check('320 × 568: the message does not cover the title of «finish the ride»', not st['over'], st)
+        shown_at_once = not st['hidden'] and st['vis'] == 'visible'
         await pg.wait_for_timeout(2500)
         await pg.evaluate("document.getElementById('st-cont') ? document.getElementById('st-cont').click() : document.getElementById('ask-stop').hidden = true"); await pg.wait_for_timeout(400)
         st = await pg.evaluate("({ vis: getComputedStyle(document.getElementById('toast')).visibility, hidden: document.getElementById('toast').hidden, txt: document.getElementById('toast').textContent })")
-        check('…it shows when the dialog closes (not lost)', not st['hidden'] and st['vis'] == 'visible' and 'Длинное уведомление' in st['txt'], st)
+        # v179: the dialog is shorter — the message may fit beside its title and show at once; otherwise it waits and shows after
+        check('…it shows when the dialog closes, or showed at once beside the title (not lost)', shown_at_once or (not st['hidden'] and st['vis'] == 'visible' and 'Длинное уведомление' in st['txt']), [shown_at_once, st])
         check('no JS errors (small screen)', not log['errors'], log['errors'][:3])
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
