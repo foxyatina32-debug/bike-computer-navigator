@@ -43,6 +43,8 @@ const tr = (() => {
   "ключ Google не подходит или не включён Routes API":["the Google key is not valid or the Routes API is not enabled","מפתח Google לא תקין או ש-Routes API לא מופעל"]});
   Object.assign(D, {"честные подсказки: доля покрытия «нет данных», вероятность дождя, «Скачано частично»; SOS на одном месте, панель на широком экране, без повторов в поиске": ["honest hints: the «no data» share of the surface, the chance of rain, «Partly downloaded»; SOS stays put, the full-height panel on a wide screen, no repeats in search", "רמזים כנים: חלק המשטח «אין נתונים», סיכוי לגשם, «הורד חלקית»; SOS נשאר במקומו, לוח בגובה מלא במסך רחב, בלי כפילויות בחיפוש"]});
   Object.assign(D, {"видны точки построенного маршрута в светлой теме; «Посмотреть на карте» на карточке маршрута": ["the stops of a built route can be read in the light look; «See it on the map» on the route card", "נקודות המסלול נקראות בעיצוב הבהיר; «להציג על המפה» בכרטיס המסלול"]});
+  Object.assign(D, {"Смотреть": ["View", "הצג"], "← Назад": ["← Back", "→ חזרה"], "Построенный маршрут": ["A built route", "מסלול שנבנה"], "Путь до старта": ["The way to the start", "הדרך להתחלה"], "Путь": ["The way", "הדרך"], "Вариант": ["Option", "אפשרות"],
+    "Сначала увидеть маршрут, потом «Поехали»": ["See the route first, then «Let's go»", "קודם לראות את המסלול, אחר כך «יוצאים»"]});   // v180
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
   Object.assign(D, {"Ещё варианты": ["More options", "אפשרויות נוספות"], "📥 Офлайн": ["📥 Offline", "📥 לא מקוון"], "📥 Карта вдоль маршрута": ["📥 Map along the route", "📥 מפה לאורך המסלול"], "📥 Скачать карту вдоль маршрута": ["📥 Download the map along the route", "📥 הורדת המפה לאורך המסלול"],
     "Карта уже скачивается — дождитесь конца": ["The map is downloading already — wait for the end", "המפה כבר יורדת — חכו לסיום"], "Маршрут слишком длинный для одной загрузки": ["The route is too long for one download", "המסלול ארוך מדי להורדה אחת"],
@@ -1908,12 +1910,13 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </section>
 
 <button id="ins-chip" hidden aria-label="Убрать покрытие и точки с карты">Покрытие и точки <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row"><button class="btn" id="nr-pv-back">← К списку</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
+<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
 <div id="pick-bar" hidden><span>Нажмите на линию маршрута — там будут старт и финиш</span><div class="row"><button class="btn pri" id="pick-me">Моё место</button><button class="btn" id="pick-x">Отмена</button></div></div>
 <div class="ask" id="ask-rt" hidden><div class="box">
   <h2 id="rtm-name"></h2>
   <p id="rtm-info"></p>
   <button class="btn pri opt" id="rtm-go"><b>Проехать заново</b><span>Навигация по этому маршруту</span></button>
+  <button class="btn opt" id="rtm-see"><b>🗺 Посмотреть на карте</b><span>Сначала увидеть маршрут, потом «Поехали»</span></button>
   <button class="btn opt" id="rtm-rev"><b>Обратно</b><span>Тот же маршрут в обратную сторону</span></button>
   <button class="btn opt" id="rtm-own"><b>Свой старт</b><span>Выбрать на линии, где начать и закончить</span></button>
   <button class="btn opt" id="rtm-info-b"><b>Данные маршрута</b><span>Расстояние, высоты и все ваши проезды</span></button>
@@ -7070,9 +7073,11 @@ function abShow() {
     const cmp = abWords(AB.vars, i, AB.sel, bk);
     return `<div class="abv${i === AB.sel ? ' on' : ''}" data-v="${i}"><i class="sw" style="background:${AB_COL[i]}"></i><span class="t">Вариант ${i + 1} · ${fmtKm(v.distance)} км</span><span class="dg ${r}">${DIFF_TXT[r]}</span><span class="s">${v.google ? 'Google · ' : ''}${curMode() !== 'bike' ? MODES[curMode()].ic + ' ' : ''}↑${Math.round(v.ascent || 0)} м · ~${fmtHM(v.gdur || rideTime(v, bk, curMode()))}${AB.kind === 'loop' ? ' · кольцо' : ''}${r !== AB.diff ? ' · вы просили: ' + DIFF_TXT[AB.diff] : ''}</span>${mixHtml(v.mix).replace(/<div class="mixleg">.*$/s, '')}${cmp.badges.length ? `<span class="bdg">${cmp.badges.map(x => `<b>${esc(x)}</b>`).join('')}</span>` : ''}${cmp.txt ? `<span class="cmp">${esc(cmp.txt)}</span>` : ''}</div>`; }).join('')
     + `<div class="mixleg" style="margin-top:6px">${CLS.map((n, i) => `<span><b class="c${i}"></b>${n}</span>`).join('')}</div>`
-    + '<div class="row" style="margin-top:10px"><button class="btn pri" id="ab-ride">Ехать</button><button class="btn" id="ab-save">Сохранить</button><button class="btn" id="ab-gpx">GPX</button><button class="btn" id="ab-share">📤 Поделиться</button></div>';
+    + '<div class="row" style="margin-top:10px"><button class="btn" id="ab-see">Смотреть</button><button class="btn pri" id="ab-ride">Ехать</button><button class="btn" id="ab-save">Сохранить</button><button class="btn" id="ab-gpx">GPX</button><button class="btn" id="ab-share">📤 Поделиться</button></div>';
   $$('#ab-res .abv').forEach(el => el.onclick = () => { AB.sel = +el.dataset.v; abShow.keepView = true; abShow(); });
   const name = () => (AB.kind === 'loop' ? 'Кольцо A→B→A' : 'A → B') + (curMode() !== 'bike' ? ` · ${MODES[curMode()].n.toLowerCase()}` : ` · ${TERRAINS[AB.terr]} · ${DIFF_TXT[AB.diff]}`);
+  $('#ab-see').onclick = () => { const v = AB.vars[AB.sel]; if (!v) return; abHide();   // v180: the variant on the map first; «Назад» — the variants again
+    routeView({ kind: 'ab', kindTxt: tr('Из точки в точку') + ' · ' + tr('Вариант') + ' ' + (AB.sel + 1), name: name(), line: v.coords }, () => { showTab('ab'); try { abRender(); } catch {} try { abShow(); } catch {} }, () => { showTab('ab'); $('#ab-ride').click(); }); };
   $('#ab-ride').onclick = () => { const v = AB.vars[AB.sel]; abHide(); showTab('rec'); Nav.set({ name: name(), coords: v.coords, osrmSteps: v.osrmSteps, opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() } }); setFollow(true); if (GPS.fix) centerOn([GPS.fix.lat, GPS.fix.lon], 16); };
   $('#ab-save').onclick = async () => { const v = AB.vars[AB.sel]; await saveRoute(name(), v.coords, 'Из точки в точку · ' + v.prof); toast('Маршрут сохранён в «Мои»'); };
   $('#ab-gpx').onclick = () => { const v = AB.vars[AB.sel]; shareGpx(name(), v.coords); };
@@ -7305,12 +7310,12 @@ async function openRouteFiles(files) {
     } catch (err) { toast(`${f.name}: ${err.message}`, 5000); }
   }
   if (!added.length) return;
-  $('#gpx-list').innerHTML = added.map((r, i) => `<div class="item"><span class="t">${esc(r.name)}</span><span class="s">${fmtKm(r.dist)} км${r.asc ? ' · ↑' + Math.round(r.asc) + ' м' : ''}${r.wpts.length ? ' · точек: ' + r.wpts.length : ''}</span><span class="a"><button class="btn sm pri" data-go="${i}">Ехать</button><button class="btn sm" data-rev="${i}">Обратно</button><button class="btn sm" data-own="${i}">Свой старт</button><button class="btn sm" data-see="${i}">Карта</button></span></div>`).join('');
+  $('#gpx-list').innerHTML = added.map((r, i) => `<div class="item"><span class="t">${esc(r.name)}</span><span class="s">${fmtKm(r.dist)} км${r.asc ? ' · ↑' + Math.round(r.asc) + ' м' : ''}${r.wpts.length ? ' · точек: ' + r.wpts.length : ''}</span><span class="a"><button class="btn sm" data-see="${i}">Смотреть</button><button class="btn sm pri" data-go="${i}">Ехать</button><button class="btn sm" data-rev="${i}">Обратно</button><button class="btn sm" data-own="${i}">Свой старт</button></span></div>`).join('');
   const go = (r, rev) => { showTab('rec'); Nav.set({ name: r.name + (rev ? ' (обратно)' : ''), coords: rev ? r.coords.slice().reverse() : r.coords, wpts: r.wpts, rid: r.id }); setFollow(true); if (GPS.fix) setTimeout(() => GPS.fix && centerOn([GPS.fix.lat, GPS.fix.lon], 16), 600); };
   $$('#gpx-list [data-go]').forEach(b => b.onclick = () => go(added[+b.dataset.go], false));
+  $$('#gpx-list [data-see]').forEach(b => b.onclick = () => { const r = added[+b.dataset.see]; routeView({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '' }, () => showTab('gpx'), () => go(r, false)); });   // v180
   $$('#gpx-list [data-rev]').forEach(b => b.onclick = () => go(added[+b.dataset.rev], true));
   $$('#gpx-list [data-own]').forEach(b => b.onclick = () => ownStart(added[+b.dataset.own]));
-  $$('#gpx-list [data-see]').forEach(b => b.onclick = () => preview(added[+b.dataset.see].coords, css('--route')));
   showTab('gpx');
   if (previewLayer) map.removeLayer(previewLayer);
   previewLayer = L.polyline(added[0].coords.map(c => [c[0], c[1]]), { color: css('--route'), weight: 5, opacity: .95 }).addTo(map);
@@ -7483,11 +7488,12 @@ async function renderRoutes() {
   // v136: a card like a maps app — length, climb, difficulty and source as chips; «▶ Поехали», and Google Maps / Waze / GPX on view
   const grade = r => { try { const ms = insTime(r.coords, null, RO.bike, S.fit ?? 1); return insGrade(r.coords, null, ms).g; } catch { return null; } };
   $('#rt-list').innerHTML = list.length ? list.map(r => { const g = r.coords && r.coords.length > 1 ? grade(r) : null;
-    return `<div class="item rtit" data-rid="${esc(r.id)}"><span class="t">${esc(r.name)}</span><span class="rchips"><b class="ac">${fmtKm(r.dist)} км</b>${r.asc ? `<b>↗ ${Math.round(r.asc)} м</b>` : ''}${g != null ? `<b class="gr g${g}">${GRADE[g]}</b>` : ''}${r.source ? `<b class="src">${esc(r.source)}</b>` : ''}</span><span class="a"><button class="btn pri rgo" data-nav="${esc(r.id)}">▶ Поехали</button><button class="btn rmore" data-more aria-label="Ещё" aria-expanded="false">⋯</button></span><span class="a3"><button class="btn sm gm" data-gm="${esc(r.id)}">Google Maps</button><button class="btn sm wz" data-wz="${esc(r.id)}">Waze</button><button class="btn sm" data-gpx="${esc(r.id)}">GPX</button></span><span class="a2" hidden><button class="btn sm" data-rev="${esc(r.id)}">⇆ Обратно</button><button class="btn sm" data-own="${esc(r.id)}">Свой старт</button><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}">Удалить</button></span></div>`; }).join('') : '<div class="empty">Пока пусто. Импортируйте GPX или сохраните маршрут.</div>';
+    return `<div class="item rtit" data-rid="${esc(r.id)}"><span class="t">${esc(r.name)}</span><span class="rchips"><b class="ac">${fmtKm(r.dist)} км</b>${r.asc ? `<b>↗ ${Math.round(r.asc)} м</b>` : ''}${g != null ? `<b class="gr g${g}">${GRADE[g]}</b>` : ''}${r.source ? `<b class="src">${esc(r.source)}</b>` : ''}</span><span class="a"><button class="btn rsee" data-see="${esc(r.id)}">Смотреть</button><button class="btn pri rgo" data-nav="${esc(r.id)}">▶ Поехали</button><button class="btn rmore" data-more aria-label="Ещё" aria-expanded="false">⋯</button></span><span class="a3"><button class="btn sm gm" data-gm="${esc(r.id)}">Google Maps</button><button class="btn sm wz" data-wz="${esc(r.id)}">Waze</button><button class="btn sm" data-gpx="${esc(r.id)}">GPX</button></span><span class="a2" hidden><button class="btn sm" data-rev="${esc(r.id)}">⇆ Обратно</button><button class="btn sm" data-own="${esc(r.id)}">Свой старт</button><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}">Удалить</button></span></div>`; }).join('') : '<div class="empty">Пока пусто. Импортируйте GPX или сохраните маршрут.</div>';
   const get = id => list.find(r => r.id === id);
   $$('#rt-list [data-more]').forEach(b => b.onclick = () => { const a = b.closest('.rtit').querySelector('.a2'), open = a.hidden; a.hidden = !open; b.setAttribute('aria-expanded', open); b.classList.toggle('on', open); });
   $$('#rt-list [data-own]').forEach(b => b.onclick = () => ownStart(get(b.dataset.own)));
   $$('#rt-list [data-nav]').forEach(b => b.onclick = () => { const r = get(b.dataset.nav); showTab('rec'); Nav.set({ name: r.name, coords: r.coords, wpts: r.wpts, rid: r.id }); });
+  $$('#rt-list [data-see]').forEach(b => b.onclick = () => { const r = get(b.dataset.see); if (r) routeView({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '' }, () => { showTab('routes'); routeSeg('mine'); }); });   // v180
   // «⇆ Обратно»: the same route from its finish to its start (points of interest in reverse order).
   $$('#rt-list [data-rev]').forEach(b => b.onclick = () => { const r = get(b.dataset.rev); showTab('rec'); Nav.set({ name: r.name + ' (обратно)', coords: r.coords.slice().reverse(), wpts: (r.wpts || []).slice().reverse(), rid: r.id }); });
   $$('#rt-list [data-show]').forEach(b => b.onclick = () => preview(get(b.dataset.show).coords, css('--route')));
@@ -7539,6 +7545,8 @@ async function routeMenu(r, from) {
   $('#ask-rt').hidden = false;
 }
 $('#rtm-go').onclick = () => routeGo(RI.menu, 'go');
+$('#rtm-see').onclick = () => { const r = RI.menu; if (!r) return; $('#ask-rt').hidden = true;   // v180
+  routeView({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '' }, () => { RI.menu = r; $('#ask-rt').hidden = false; }, () => routeGo(r, 'go')); };
 $('#rtm-rev').onclick = () => routeGo(RI.menu, 'rev');
 $('#rtm-own').onclick = () => routeGo(RI.menu, 'own');
 $('#rtm-info-b').onclick = () => { $('#ask-rt').hidden = true; openRouteInfo(RI.menu.id, RI.from); };
@@ -9507,9 +9515,12 @@ function nearGo(it) {
 }
 function nearPvClose() {
   if (NPV.layer) { map.removeLayer(NPV.layer); NPV.layer = null; }
-  NPV.it = null; NPV.back = null; $('#nr-pv').hidden = true; document.body.classList.remove('pv-on');
+  NPV.it = null; NPV.back = null; NPV.go = null; $('#nr-pv').hidden = true; document.body.classList.remove('pv-on');
   $('#nr-pv-site').hidden = true; $('#nr-pv-go').textContent = 'Поехали';   // v157: the Rochvim Kavuh card changes them
 }
+// v180 (the owner: «before starting a route I want to see it»): every route offered is seen first — on the map with the card:
+// «Поехали» starts it the way that place starts it (go), «← Назад» returns where it came from (back)
+function routeView(it, back, go) { nearPreview(it, back || null); NPV.go = go || null; }
 function nearPreview(it, back) {
   if (!it || !it.line || it.line.length < 2) return;
   nearPvClose(); NPV.it = it; NPV.back = back || null;   // v157: «← К списку» returns to the generator's list too
@@ -9527,7 +9538,7 @@ function nearPreview(it, back) {
   if (!loop) g.addLayer(L.marker([z[0], z[1]], { icon: L.divIcon({ className: '', iconSize: [36, 43], iconAnchor: [5, 42], html: '<svg class="rte-fin" viewBox="0 0 30 36" aria-label="Финиш"><path d="M4 2v33" stroke="#1b1f24" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3h22v14H4Z" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/><path d="M4 3h5.5v4.67H4ZM15 3h5.5v4.67H15ZM9.5 7.67H15v4.66H9.5ZM20.5 7.67H26v4.66h-5.5ZM4 12.33h5.5V17H4ZM15 12.33h5.5V17H15Z" fill="#1b1f24"/></svg>' }), interactive: false, zIndexOffset: 500 }));
   NPV.layer = g.addTo(map);
   // The card.
-  const kind = it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
+  const kind = it.kindTxt ? it.kindTxt : it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
     : (it.kind === 'mtb' ? 'MTB' : tr('Веломаршрут')) + ' · OpenStreetMap' + (it.tags && it.tags['mtb:scale'] ? ' · ' + tr('сложность') + ' ' + it.tags['mtb:scale'] + '/6' : '');
   $('#nr-pv-t').textContent = it.name || (it.kind === 'mtb' ? tr('MTB без названия') : tr('Маршрут'));
   $('#nr-pv-s').textContent = kind;
@@ -9548,7 +9559,7 @@ function nearPreview(it, back) {
   } catch {} });
 }
 $('#nr-pv-back').onclick = () => { const b = NPV.back; nearPvClose(); if (b) b(); else { showTab('routes'); routeSeg('trails'); } };
-$('#nr-pv-go').onclick = () => nearGo(NPV.it);
+$('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it; if (g) { nearPvClose(); g(it); } else nearGo(it); };
 $$('#nr-r button').forEach(b => b.onclick = () => { lsSet('nearR', +b.dataset.r); loadNear(); });
 $$('#nr-k button').forEach(b => b.onclick = () => { Near.kind = b.dataset.k; renderNear(); });
 $$('#nr-len button').forEach(b => b.onclick = () => { Near.len = +b.dataset.l; lsSet('nearLen', Near.len); renderNear(); });
@@ -10214,7 +10225,8 @@ async function genToStart(it) {
   try {
     const o = curOpts(), r = await routeVia([me, it.start], o, { quiet: true });
     try { clearCandidate(); } catch {}
-    Nav.set({ name: tr('До старта') + ': ' + it.name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true }); setFollow(true);
+    const start = () => { Nav.set({ name: tr('До старта') + ': ' + it.name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true }); setFollow(true); };
+    routeView({ kind: 'plan', kindTxt: tr('Путь до старта') + ' · ' + it.name, name: tr('До старта') + ': ' + it.name, line: r.coords }, () => rkPreview(it, null), start);   // v180
   } catch (e) { toast(tr('Не удалось построить путь до старта') + ': ' + e.message, 5000); }
 }
 function rkOpenSite(it) { const a = document.createElement('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
@@ -10714,7 +10726,7 @@ $('#dl-go').onclick = async () => {
 };
 $('#dl-cancel').onclick = () => DL.cancel = true;
 // v180: the built route is drawn on the map behind this panel — it was only seen after «На карту», and few found that
-$('#r-view').onclick = () => { if (!Plan.candLine) return; showTab('rec'); setFollow(false); try { fitB(Plan.candLine.getBounds()); } catch {} toast(tr('Вернуться к маршруту: вкладка «Маршруты»'), 3500); };
+$('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ kind: 'plan', kindTxt: c.engine || tr('Построенный маршрут'), name: c.name, line: c.coords }, () => { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-result').scrollIntoView({ block: 'start' }); } catch {} }, 60); }, () => navHere()); };
 $('#r-off').onclick = () => { const c = Plan.cand && Plan.cand.coords; if (c) dlCorridor(c, $('#r-off')); };
 $('#nav-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#nav-off')); };
 $('#pre-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#pre-off')); };
@@ -12225,6 +12237,8 @@ const Voice = (() => {
     const r = await routeVia([me, dest], o, { quiet: true }); if (g !== gen) return;
     if (r.google) ensureGoogleBase();
     try { clearCandidate(); } catch {}
+    if (previewNext) { previewNext = false; close(); routeView({ kind: 'plan', kindTxt: tr('Путь') + ' · ' + name, name, line: r.coords }, () => { showTab('routes'); routeSeg('plan'); },
+      () => { Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true }); showTab('rec'); setFollow(true); centerOn(me, 16); }); return; }
     Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true });
     if (!Nav.route) throw new Error(T3('в маршруте нет точек', 'the route has no points', 'אין נקודות במסלול'));
     const dist = Nav.route.total, km = fmtKm(dist), time = fmtHM(r.gdur || rideTime({ ...r, distance: dist }, o.bike));
@@ -12288,6 +12302,7 @@ const Voice = (() => {
   init();
   // «🏠 Поехали домой» on the Routes tab: a route home from wherever you are, in one tap. No home yet → the panel opens with «Мой дом — здесь»
   // and the address field (type the address, pick it with 🏠 in the suggestions).
+  let previewNext = false;
   async function goHome() {
     if (busy) return;
     wakeStop(); clearTimeout(idleT);
@@ -12297,7 +12312,8 @@ const Voice = (() => {
       return;
     }
     el('rt-home').classList.add('busy');
-    try { await run(LANG === 'he' ? 'הביתה' : LANG === 'ru' ? 'домой' : 'home'); } finally { el('rt-home').classList.remove('busy'); }
+    previewNext = true;   // v180: the button shows the way home first («Поехали» / «Назад»)
+    try { await run(LANG === 'he' ? 'הביתה' : LANG === 'ru' ? 'домой' : 'home'); } finally { el('rt-home').classList.remove('busy'); previewNext = false; }
   }
   return { open, close, parse, run, goHome, coords, wakeRx: WAKE, dead: false, get supported() { return !!SR; }, get waking() { return !!wrec; }, get listening() { return listening; }, get lang() { return recLang; }, setLang,
     off() { this.dead = true; wakeStop(); stop(); } };
