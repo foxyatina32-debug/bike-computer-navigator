@@ -37,7 +37,7 @@ async def main():
         check('1.2 still 5 questions', '1 из 5' in n, n)
         await pg.click('#gq-body [data-v="home"]'); await pg.wait_for_timeout(200)
         s = await pg.evaluate("({open: !document.getElementById('ask-gen').hidden, t: document.getElementById('gq-t').textContent, toast: window.__lastToasts})")
-        check('1.3 no home: a hint how to set it, the question stays', s['open'] and 'Какой маршрут' in s['t'] and 'Мой дом — здесь' in s['toast'], s)
+        check('1.3 no home: a hint how to set it, the question stays', s['open'] and 'Куда поедем' in s['t'] and 'Мой дом — здесь' in s['toast'], s)
         r = await pg.evaluate("(() => { window.__lastToasts = ''; genRun({type: 'loop', from: 'home', km: 20}); return {res: !document.getElementById('gen-res').hidden && Gen.q && Gen.q.from, toast: window.__lastToasts}; })()")
         check('1.4 no home: nothing is built (voice / an old request)', 'не задан' in r['toast'], r)
         # ---- home saved

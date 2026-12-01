@@ -42,6 +42,10 @@ async def main():
         r = await pg.evaluate("({ t: document.getElementById('gq-t').textContent, v: [...document.querySelectorAll('#gq-body [data-v]')].map(b => b.dataset.v) })")
         check('2f. inside a drawn area: «Какой маршрут?», no A→B / area / points offered', r['t'] == 'Какой маршрут?' and not set(r['v']) & {'ab', 'area', 'pts'}, r)
         await pg.evaluate("document.getElementById('ask-gen').hidden = true; areaShow(null)")
+        await pg.evaluate("geoHelp(true, 'denied'); genOpen({}, true)"); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("(() => { const g = document.getElementById('geohelp'), x = getComputedStyle(g).display; document.getElementById('ask-gen').hidden = true; return [x, getComputedStyle(g).display]; })()")
+        check('3. the location banner does not lie over the route questions (they say «no GPS» themselves); back when they close', r[0] == 'none' and r[1] != 'none', r)
+        await pg.evaluate("geoHelp(false)")
         # ---- 5. one button for no network
         await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(300)
         await pg.evaluate("map.setView([32.09, 34.88], 15, { animate: false })")
