@@ -42,7 +42,7 @@ const tr = (() => {
   "ключ Google запрещён для этого сайта (проверьте ограничения ключа)":["the Google key is not allowed for this site (check the key restrictions)","מפתח Google חסום לאתר הזה (בדקו את הגבלות המפתח)"],
   "ключ Google не подходит или не включён Routes API":["the Google key is not valid or the Routes API is not enabled","מפתח Google לא תקין או ש-Routes API לא מופעל"]});
   Object.assign(D, {"честные подсказки: доля покрытия «нет данных», вероятность дождя, «Скачано частично»; SOS на одном месте, панель на широком экране, без повторов в поиске": ["honest hints: the «no data» share of the surface, the chance of rain, «Partly downloaded»; SOS stays put, the full-height panel on a wide screen, no repeats in search", "רמזים כנים: חלק המשטח «אין נתונים», סיכוי לגשם, «הורד חלקית»; SOS נשאר במקומו, לוח בגובה מלא במסך רחב, בלי כפילויות בחיפוש"]});
-  Object.assign(D, {"видны точки построенного маршрута в светлой теме; «Посмотреть на карте» на карточке маршрута": ["the stops of a built route can be read in the light look; «See it on the map» on the route card", "נקודות המסלול נקראות בעיצוב הבהיר; «להציג על המפה» בכרטיס המסלול"]});
+  Object.assign(D, {"любой маршрут сначала на карте: «Поехали» или «Назад»; видны точки маршрута в светлой теме": ["every route seen on the map first: «Let's go» or «Back»; the stops of a route can be read in the light look", "כל מסלול קודם על המפה: «יוצאים» או «חזרה»; נקודות המסלול נקראות בעיצוב הבהיר"]});
   Object.assign(D, {"Смотреть": ["View", "הצג"], "← Назад": ["← Back", "→ חזרה"], "Построенный маршрут": ["A built route", "מסלול שנבנה"], "Путь до старта": ["The way to the start", "הדרך להתחלה"], "Путь": ["The way", "הדרך"], "Вариант": ["Option", "אפשרות"],
     "Сначала увидеть маршрут, потом «Поехали»": ["See the route first, then «Let's go»", "קודם לראות את המסלול, אחר כך «יוצאים»"]});   // v180
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
@@ -11574,7 +11574,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 const APP_BUILD = '180';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-01', APP_NEWS = "видны точки построенного маршрута в светлой теме; «Посмотреть на карте» на карточке маршрута";
+const APP_DATE = '2026-12-01', APP_NEWS = "любой маршрут сначала на карте: «Поехали» или «Назад»; видны точки маршрута в светлой теме";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

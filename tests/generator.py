@@ -103,6 +103,7 @@ async def main():
         await pg.click(f'#gen-list [data-gm="{i_rk}"]'); await pg.wait_for_timeout(400)
         s = await pg.evaluate("({t: document.getElementById('nr-pv-t').textContent, site: !document.getElementById('nr-pv-site').hidden, go: document.getElementById('nr-pv-go').textContent, d: document.getElementById('nr-pv-d').textContent, km: document.getElementById('nr-pv-km').textContent})")
         check('3.3 catalog route: card with «Открыть на сайте» and «К старту», the GPX is on the site', s['t'] == 'יער צפוני' and s['site'] and s['go'] == 'К старту' and 'GPX' in s['d'] and s['km'].startswith('21'), s)
+        await pg.click('#nr-pv-go'); await pg.wait_for_function("!document.getElementById('nr-pv').hidden && /До старта/.test(document.getElementById('nr-pv-t').textContent) && !Nav.route", timeout=15000)   # v180: the way to the start seen first
         await pg.click('#nr-pv-go'); await pg.wait_for_function("Nav.route && /До старта/.test(Nav.route.name)", timeout=15000)
         e = await pg.evaluate(f"(() => {{ const c = Nav.route.coords; return {{first: hav(c[0], {json.dumps(list(ME))}), last: hav(c[c.length - 1], {json.dumps(N1)})}}; }})()")
         check('3.4 «К старту»: navigation from me to the catalog route start', e['first'] < 30 and e['last'] < 30, e)
