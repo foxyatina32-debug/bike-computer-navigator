@@ -72,7 +72,7 @@ async def main():
         check('Google Maps gets the whole route, Waze the start', await pg.evaluate("window.__ext") == [['google', 60], ['waze', 0]], await pg.evaluate("window.__ext"))
         await pg.click('#rt-list [data-more]'); await pg.wait_for_timeout(200)
         more = await pg.evaluate("[...document.querySelectorAll('#rt-list .a2 button')].filter(b => b.offsetParent).map(b => b.textContent.trim())")
-        check('«⋯»: ⇆ Обратно, Свой старт, Карта, Удалить', more == ['⇆ Обратно', 'Свой старт', 'Карта', 'Удалить'], more)
+        check('«⋯»: ⇆ Обратно, Свой старт, Карта, Удалить', more == ['⇆ Развернуть', 'Свой старт', 'Карта', 'Удалить'], more)
         # ---------- handle; back to dark
         await pg.evaluate("showTab('rec'); setCompact(true, true)")
         check('the small panel has a grab handle', await pg.evaluate("(() => { const g = document.querySelector('#mini .mgrab'); return !!g && g.getBoundingClientRect().width > 20; })()"))

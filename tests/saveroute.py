@@ -24,7 +24,7 @@ async def ride_and_stop(pg, rd, path, v=6, how='#st-save'):
     await rd.go(path, v=v); await rd.stand(3)
     if not await pg.is_visible('#c-stop'): await pg.click('#hud-max'); await pg.clock.run_for(400)
     await pg.click('#c-stop'); await pg.clock.run_for(200)
-    if how in ('#st-file', '#st-hist'): await pg.click('#st-more')   # v179: under «Ещё варианты»
+    # v183: every way to save is in the window at once (v179 folded two under «Ещё варианты»)
     await pg.click(how); await pg.clock.run_for(1200)
     # the route name waits for the town (a network answer in real time): the bar shows «Сохраняю…» meanwhile
     for _ in range(150):
@@ -39,8 +39,9 @@ async def main():
         pg.on('dialog', on_dialog)
         rd = Rider(pg); await rd.fix(0, -5, 0)
         await ride_and_stop(pg, rd, [(0, -5)] + PATH)
-        bar = await pg.evaluate("({open: !document.getElementById('savebar').hidden, t: document.getElementById('savebar').innerText})")
-        check('«✓ Сохранить»: one tap, no name asked, bar «✓ Сохранено» with «Переименовать» and «📄 Файл»', bar['open'] and 'Сохранено' in bar['t'] and 'Переименовать' in bar['t'] and 'Файл' in bar['t'] and not DIALOGS, bar['t'].replace('\n', ' | '))
+        bar = await pg.evaluate("({open: !document.getElementById('savebar').hidden, t: document.getElementById('savebar').innerText, gpx: !!document.getElementById('sb-gpx').offsetHeight && document.getElementById('sb-gpx').getAttribute('aria-label')})")
+        # v183: «📄» is an icon button (aria-label «Файл GPX») beside «Открыть поездку»
+        check('«✓ Сохранить»: one tap, no name asked, bar «✓ Сохранено» with «Переименовать» and «📄 Файл GPX»', bar['open'] and 'Сохранено' in bar['t'] and 'Переименовать' in bar['t'] and 'Открыть поездку' in bar['t'] and bar['gpx'] == 'Файл GPX' and not DIALOGS, bar['t'].replace('\n', ' | '))
         n_rides = len(await pg.evaluate("DB.all('rides')"))
         check('the ride is in History', n_rides == 1, n_rides)
         routes = await pg.evaluate("DB.all('routes')")
@@ -144,7 +145,7 @@ async def main():
             await pg.click('#m-play' if await pg.is_visible('#m-play') else '#c-play'); await pg.clock.run_for(500)
             await rd.go([(0, -5)] + PATH, v=6); await rd.stand(3)
             if not await pg.is_visible('#c-stop'): await pg.click('#hud-max'); await pg.clock.run_for(400)
-            await pg.click('#c-stop'); await pg.clock.run_for(200); await pg.click('#st-more'); await pg.clock.run_for(100)   # v179: all the choices
+            await pg.click('#c-stop'); await pg.clock.run_for(200)   # v183: all the choices shown at once
             txt = await pg.evaluate("document.getElementById('ask-stop').innerText")
             check(f'[{lang}] save choices translated, no Russian left', want in txt and not any('Ѐ' <= ch <= 'ӿ' for ch in txt), txt.replace('\n', ' | '))
             await pg.click('#st-save'); await pg.clock.run_for(1200)
