@@ -56,7 +56,7 @@ async def main():
         st = await pg.evaluate("document.getElementById('prep-st').textContent")
         reg = await pg.evaluate("DB.all('regions').then(r => r.length)")
         check('5. «📥 Подготовить район без сети»: the map tiles and the roads in one go, each said', 'Карта: Готово:' in st and 'Дороги: Готово:' in st and reg == 1, [st, reg])
-        check('5b. the separate buttons stay', await pg.evaluate(f"{VIS}('dl-go') && {VIS}('rg-go')"))
+        check('5b. v188: the download buttons are not shown any more (the code under them still works)', not await pg.evaluate(f"{VIS}('dl-go') || {VIS}('rg-go') || {VIS}('prep-go')"))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         # ---- 10. every night

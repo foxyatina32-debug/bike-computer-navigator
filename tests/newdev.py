@@ -41,32 +41,14 @@ async def main():
         m = Mocks(); m.overpass = overpass
         st = [['velo:offMaps', json.dumps([dict(lists['maps'][0], depth=2)])], ['velo:offRoads', json.dumps(lists['roads'])], ['velo:offFiles', json.dumps(lists['files'])]]
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, storage=st)
+        # v188: no manual offline downloads — the window no longer opens by itself and offers only location and compass
         await pg.evaluate(SIGNED + "; newDevCheck()"); await pg.wait_for_timeout(900)
-        r = await pg.evaluate("({ vis: !document.getElementById('ask-newdev').hidden, t: document.getElementById('nd-rows').textContent, all: !document.getElementById('nd-all').hidden, s: document.getElementById('nd-all-s').textContent })")
-        check('B signed in: the «Новое устройство» window opens by itself', r['vis'], r)
-        check('B: it says what is brought over and what is left: location, compass, 1 map area, the roads region by name, the own file to add by hand', 'Геолокация' in r['t'] and 'Компас' in r['t'] and '1 областей' in r['t'] and lists['roads'][0]['name'] in r['t'] and 'Негев 1:50000' in r['t'] and 'добавьте файлом' in r['t'] and r['all'] and r['s'].startswith('2'), r['t'][:300])
-        await pg.evaluate("document.getElementById('nd-all').click()")
-        await pg.wait_for_function("document.getElementById('nd-stat').textContent.includes('Всё скачано') || document.getElementById('nd-stat').textContent.includes('не всё')", timeout=40000)
-        r = await pg.evaluate("""(async () => { const c = await caches.open('velo-tiles-v1'), urls = tileList(Off.maps()[0]); let n = 0; for (const u of urls) if (await c.match(u)) n++;
-          const rm = await DB.all('regionsMeta'); return { stat: document.getElementById('nd-stat').textContent, tiles: [n, urls.length], reg: rm.map(x => x.id), t: document.getElementById('nd-rows').textContent, all: !document.getElementById('nd-all').hidden, done: lsGet('newdevDone', 0) }; })()""")
-        check('«⬇️ Скачать всё»: the same map tiles are downloaded on B', r['tiles'][0] == r['tiles'][1] and r['tiles'][1] > 0, r['tiles'])
-        check('«⬇️ Скачать всё»: the roads region is downloaded with the same id (offline routes work on B)', lists['roads'][0]['id'] in r['reg'], r['reg'])
-        check('after it: «Всё скачано — это устройство готово как прежнее», maps and roads «✓ уже здесь», nothing more to download', 'Всё скачано' in r['stat'] and r['t'].count('уже здесь') == 2 and not r['all'] and r['done'] == 1, [r['stat'], r['t'][:200]])
-        await pg.evaluate("document.getElementById('nd-x').click(); newDevCheck()"); await pg.wait_for_timeout(600)
-        check('the window does not open again by itself', await pg.evaluate("document.getElementById('ask-newdev').hidden"))
+        check('B signed in, areas on the account: the window does not open by itself (v188)', await pg.evaluate("document.getElementById('ask-newdev').hidden"))
         await pg.evaluate("showTab('profile'); document.getElementById('nd-open').click()"); await pg.wait_for_timeout(500)
-        check('Settings → Данные → «📲 Новое устройство» opens it again', await pg.evaluate("!document.getElementById('ask-newdev').hidden"))
+        r = await pg.evaluate("({ vis: !document.getElementById('ask-newdev').hidden, t: document.getElementById('nd-rows').textContent, all: getComputedStyle(document.getElementById('nd-all')).display !== 'none' })")
+        check('Settings → Данные → «📲 Новое устройство»: location and compass only, no maps / roads / files, no «Скачать всё»', r['vis'] and 'Геолокация' in r['t'] and 'Компас' in r['t'] and 'област' not in r['t'] and not r['all'], r)
         await pg.evaluate("document.getElementById('nd-x').click()")
         check('B: no JS errors', not log['errors'], log['errors'][:3])
-        await b.close()
-        # ---- device C: «Не сейчас» remembered; Settings → Офлайн tells about the other devices
-        b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), storage=st[:2])
-        await pg.evaluate("navigator.permissions.query = async () => ({ state: 'granted' }); " + SIGNED + "; newDevCheck()"); await pg.wait_for_timeout(800)
-        await pg.evaluate("document.getElementById('nd-later').click()"); await pg.wait_for_timeout(300)
-        await pg.evaluate("newDevCheck()"); await pg.wait_for_timeout(600)
-        r = await pg.evaluate("({ hid: document.getElementById('ask-newdev').hidden, other: document.getElementById('off-other').textContent, vis: !document.getElementById('off-other').hidden })")
-        check('«Не сейчас»: not opened again by itself; Settings → Офлайн: «📲 С других ваших устройств: 2 областей · Скачать»', r['hid'] and r['vis'] and 'С других ваших устройств: 2' in r['other'], r)
-        check('C: no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         # ---- the phone in use (nothing offline missing): not opened by itself even without a position yet
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks())
