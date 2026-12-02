@@ -67,7 +67,7 @@ async def main():
     url = serve(8795); m = Mocks()
     async with async_playwright() as p:
         for vp, vtag in [((375, 667), 'SE'), ((393, 852), '15Pro')]:
-            for lang in ('ru', 'he', 'en'):
+            for lang in ('ru',):   # v187: Russian only
                 tag = f'{vtag}-{lang}'
                 b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, viewport=vp, storage=[['velo:settings', json.dumps({'gsearch': True})]])   # the search bar on top, as on the phone (v143)
                 await pg.evaluate(SEED); await pg.wait_for_timeout(300)

@@ -94,13 +94,7 @@ async def main():
         b, pg, errs = await run(p, url, (390, 844), reduced=True)
         await pg.wait_for_timeout(500); r = await pg.evaluate(ST); g = await gone_within(pg, 2000)
         check('reduce motion: no video, the last frame for a moment', r and r['still'] and g is not None, [r, g]); await b.close()
-        for lang, name in (('en', 'Vellobanda'), ('he', 'Vellobanda')):
-            b, pg, errs = await run(p, url, (390, 844), lang)
-            await pg.wait_for_timeout(1500)
-            check(f'{lang}: the title «{name}», the video plays', await pg.evaluate("document.title") == name and (await pg.evaluate(ST) or {}).get('t', 0) > .3 and not errs, errs[:2])
-            h = await pg.evaluate(HUD)
-            check(f'{lang}: the name in Latin letters', h and h['name'] == 'VELLOBANDA', h and h['name'])
-            check(f'{lang}: the readout translated', h and (h['tag'], h['go']) == {'en': ('MTB BIKE COMPUTER + NAVIGATOR', "LET'S RIDE ▶"), 'he': ('מחשב רכיבה MTB + ניווט', 'יוצאים לדרך ◀')}[lang], h and [h['tag'], h['go']]); await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
         m = json.load(open(os.path.join(DIMA, 'manifest.webmanifest'), encoding='utf-8'))
         check('the manifest: «Веллобанда»', m['name'] == 'Веллобанда' and m['short_name'] == 'Веллобанда', m['name'])
         b, ctx, pg, log = await open_app(p, url, Mocks(), sw=True); await pg.wait_for_timeout(2500)

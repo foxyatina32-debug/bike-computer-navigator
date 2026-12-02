@@ -89,16 +89,6 @@ async def main():
         check('Settings switch present and on', await pg.evaluate("document.getElementById('s-alerts').checked"))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, geo=(LAT0 - 30 * M, LON))
-            await pg.evaluate(FAKE)
-            await pg.evaluate(f"Nav.set({{ name: 'X', coords: {json.dumps(ROUTE)}, noAsk: true }})")
-            await pg.wait_for_function("Nav.route.ahead.some(h => h.kind === 'bridge')", timeout=8000)
-            out = []
-            for d in (100, 400, 700, 1150): await go(pg, d); out.append(await pg.evaluate(CARD))
-            txt = ' '.join(c['t'] + ' ' + c['d'] for c in out if c) + ' ' + ' '.join(await pg.evaluate("window.__said"))
-            ru = [w for w in txt.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: cards and voice translated', len([c for c in out if c]) == 4 and not ru, (txt[:160], ru[:5]))
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

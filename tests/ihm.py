@@ -56,11 +56,6 @@ async def main():
         errs = log['errors'] + [t for k, t in log['console'] if k == 'error' and '404' not in t]
         check('no JS errors', not errs, errs[:3])
         await b.close()
-        for lang, word in (('en', 'no route line'), ('he', 'אין קו מסלול')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
-            await pg.evaluate("showTab('gpx')"); await pg.evaluate("importInput('https://israelhiking.osm.org.il/share/pts9')"); await pg.wait_for_timeout(700)
-            st = await pg.evaluate("document.getElementById('url-stat').textContent")
-            check(f'[{lang}] message translated', word in st, st)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

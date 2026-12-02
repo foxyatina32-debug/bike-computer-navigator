@@ -168,23 +168,6 @@ async def main():
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         # ---------- 10. he / en
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await start(p, url, m, lang)
-            await pg.evaluate(f"Nav.set({{ name: 'Test', coords: {json.dumps(ROUTE)} }})")
-            await pg.wait_for_function(SHOWN, timeout=8000)
-            await pg.wait_for_function("document.getElementById('pre-stops').textContent.length > 0 && !/…$/.test(document.getElementById('pre-list').textContent.trim())", timeout=10000); await pg.wait_for_timeout(300)
-            txt = await pg.evaluate("document.querySelector('#ask-pre .box').innerText")
-            ru = [w for w in txt.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w) and w not in ('Кафе', 'Тест')]
-            check(f'{lang}: «Перед выездом» translated', not ru, (txt.replace('\n', ' | ')[:260], ru[:6]))
-            await pg.click('#pre-go')
-            lm = await pg.evaluate("""(() => { const r = Nav.route, al = nearOn(r.coords, r.cum, CORNER).along, i = r.cues.reduce((b, c, k) => Math.abs(c.d - al) < Math.abs(r.cues[b].d - al) ? k : b, 0), cue = r.cues[i];
-              Nav.lost = false; Nav.joined = true; Nav.progress = cue.d - 150; window.__said = []; Nav.render(); })()""")
-            await pg.wait_for_timeout(300)   # the page translates new texts right after they appear
-            lm = await pg.evaluate("({ txt: document.getElementById('nv-txt').textContent, said: window.__said.join(' / ') })")
-            want = 'ברמזור' if lang == 'he' else 'at the traffic lights'
-            cyr = any('Ѐ' <= ch <= 'ӿ' for ch in lm['txt'] + lm['said'])
-            check(f'{lang}: the landmark on the banner and by voice, translated', want in lm['txt'] and want in lm['said'] and not cyr, lm)
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

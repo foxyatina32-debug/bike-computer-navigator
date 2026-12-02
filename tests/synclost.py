@@ -15,7 +15,7 @@ async def main():
     async with async_playwright() as p:
         b, ctx, A, log = await phone(p, url, m, fb)
         await A.evaluate(f"(async () => {{ for (const r of {json.dumps([RT(i) for i in range(4)])}) await DB.put('routes', r); for (const r of {json.dumps([RD(i) for i in range(3)])}) await DB.put('rides', r); }})()")
-        await A.fill('#ac-email', 'lost@example.com'); await A.fill('#ac-pass', 'secret77'); await A.click('#ac-reg')
+        await A.fill('#ac-email', 'lost@example.com'); await A.fill('#ac-pass', 'secret77'); await A.evaluate("acctGo('up')")
         await synced(A)
         uid = fb.users['lost@example.com']['uid']
         live = lambda: sorted(k for k, f in fb.items(uid).items() if k != 'ls~all' and not f['d']['booleanValue'])

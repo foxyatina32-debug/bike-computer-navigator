@@ -30,7 +30,7 @@ async def gesture(cdp, cx, cy, r0, r1, a0, a1, steps=12):
 async def main():
     url = serve(8905)
     async with async_playwright() as p:
-        for lang, lbl in (('ru', 'Повёрнута'), ('he', 'מסובבת'), ('en', 'Turned')):
+        for lang, lbl in (('ru', 'Повёрнута'),):   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), geo=(32.09, 34.88))
             cdp = await ctx.new_cdp_session(pg)
             await pg.wait_for_timeout(1200)

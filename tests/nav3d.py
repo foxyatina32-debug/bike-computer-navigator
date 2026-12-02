@@ -130,15 +130,6 @@ async def main():
         check('8.1 navigation ended: 3D off, the button is the 3D view again', not st['on'] and not st['n3'] and '3D-вид' in lbl and st['s'] is True, [st, lbl])
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, word in (('en', 'navigation'), ('he', 'ניווט')):
-            b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, m, geo=(LAT0 + 0.00001, LON0 + 0.00001))
-            await pg.evaluate("hasWebGL = () => true; sync3DBtn.gl = true; 0"); await pg.wait_for_timeout(1200)
-            await pg.evaluate(f"Nav.set({{name: 'N', coords: {json.dumps(ROUTE)}, noAsk: true}})"); await pg.wait_for_timeout(600)
-            lbl = await pg.evaluate("document.getElementById('t-3d').getAttribute('aria-label')")
-            await pg.evaluate("window.__lastToasts = ''"); await pg.click('#t-3d'); await ready(pg); await pg.wait_for_timeout(300)
-            t = await pg.evaluate("document.getElementById('toast').textContent")
-            check(f'9 {lang}: the button and the message translated', word in lbl.lower() and t and not any('а' <= ch <= 'я' for ch in (lbl + t).lower()), [lbl, t])
-            check(f'no JS errors ({lang})', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

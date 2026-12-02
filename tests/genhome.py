@@ -80,14 +80,6 @@ async def main():
         check('3.1 voice «кольцо 30 км от дома» / «из дома» / «from home» / «מהבית»', all(x and x.get('from') == 'home' and x.get('type') == 'loop' for x in g[:4]) and 'from' not in g[4], g)
         check('no JS errors (ru)', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, word in (('en', 'Loop from home'), ('he', 'מעגלי מהבית')):
-            b, ctx, pg, log, opt = await run(p, url, lang)
-            t = await pg.evaluate(opt)
-            check(f'4 {lang}: the option is translated, no Russian', t and word in t and not any('а' <= ch <= 'я' for ch in t.lower()), t)
-            await pg.click('#gq-body [data-v="home"]'); await pg.wait_for_timeout(200)
-            ts = (await pg.evaluate("window.__lastToasts")).split(' | ')[0]   # this hint only (other messages are logged before translation)
-            check(f'4 {lang}: the no-home hint is translated', ts and ('home' in ts if lang == 'en' else 'הבית' in ts) and not any('а' <= ch <= 'я' for ch in ts.lower()), ts)
-            check(f'no JS errors ({lang})', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

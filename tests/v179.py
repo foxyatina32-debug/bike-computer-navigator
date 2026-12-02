@@ -73,10 +73,6 @@ async def main():
             r = await pg.evaluate("(() => { const a = document.querySelector('#mini .mp').getBoundingClientRect(), b = document.querySelector('#mini .ms').getBoundingClientRect(), m = document.getElementById('mini').getBoundingClientRect(); return { gap: Math.round(b.left - a.right), in: b.right <= m.right + 1 && a.left >= m.left - 1, w: Math.round(b.width) }; })()")
             check(f'5. [{vp[0]} px] ■ Стоп at least 10 px from ⏸ (was 6, 3 on a small phone), both inside the panel', r['gap'] >= 10 and r['in'] and r['w'] >= 34, r)
             await b.close()
-        for lang, w in (('en', ['More options', 'Map along the route']), ('he', ['אפשרויות', 'מפה לאורך המסלול'])):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            t = await pg.evaluate("[document.getElementById('aj-more').textContent, document.getElementById('nav-off').textContent]")   # v183: the end window has no «Ещё варианты»
-            check(f'6. {lang}: translated', w[0] in t[0] and w[1] in t[1] and not re.search('[а-яА-Я]', ' '.join(t)) and not log['errors'], t)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

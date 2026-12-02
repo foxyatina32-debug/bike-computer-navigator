@@ -84,13 +84,6 @@ async def main():
         check('reset brings the default layout back', await pg.evaluate("[...document.querySelectorAll('.slot')].map(s => s.dataset.k).join()") == 'time,dist,speed,avg,max,alt,asc,desc,rem,clock,tleft,eta')
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        # Hebrew: labels translated
-        b, ctx, pg, log = await open_app(p, url + '?lang=he', Mocks(), viewport=(375, 667))
-        await pg.evaluate("openMetric(2)"); await pg.wait_for_timeout(200)
-        txt = await pg.evaluate("document.getElementById('ask-metric').innerText")
-        import re
-        check('Hebrew: chooser translated', not re.search('[А-Яа-яЁё]{3,}', txt), txt[:80])
-        check('no JS errors (he)', not log['errors'], log['errors'][:3])
-        await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

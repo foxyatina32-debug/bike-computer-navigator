@@ -127,19 +127,6 @@ async def main():
         check(f'version text: v{b_} (current build)', f'навигация v{b_}' in body)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        # 12. Hebrew and English: new texts translated.
-        for lang in ('he', 'en'):
-            b, pg, log = await fresh(p, url, m, lang)
-            t0 = await pg.evaluate("Date.now()")
-            await ride(pg, t0, 30)
-            r = await pg.evaluate("({st: Ride.status, t: tr(window.__lastToasts)})")   # the hook keeps the text before toast() translates it
-            await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(300)
-            lbl = await pg.evaluate("document.getElementById('s-autorec').closest('label').textContent")
-            ver = await pg.evaluate("[...document.querySelectorAll('p.note')].map(x => x.textContent).find(x => x.includes('v' + APP_BUILD + ' ')) || ''")
-            import re
-            cyr = re.compile('[А-Яа-яЁё]')
-            check(f'[{lang}] auto-start works, toast, switch and version text without Russian', r['st'] == 'rec' and not cyr.search(r['t']) and not cyr.search(lbl) and ver and not cyr.search(ver), (r['t'][-90:], lbl.strip(), ver[:60]))
-            check(f'[{lang}] no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

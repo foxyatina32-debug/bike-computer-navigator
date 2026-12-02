@@ -126,9 +126,9 @@ async def main():
         }})()""")
         check('signed out: the sign-in form is shown', await A.is_visible('#ac-in') and await A.is_visible('#ac-email'))
         await A.fill('#ac-email', 'rider@example.com'); await A.fill('#ac-pass', '123')
-        await A.click('#ac-reg'); await A.wait_for_timeout(600)
+        await A.evaluate("acctGo('up')"); await A.wait_for_timeout(600)
         check('short password: clear message', 'не меньше 6 символов' in await A.evaluate('window.__lastToasts'))
-        await A.fill('#ac-pass', 'secret77'); await A.click('#ac-reg')
+        await A.fill('#ac-pass', 'secret77'); await A.evaluate("acctGo('up')")
         await synced(A)
         uid = fb.users['rider@example.com']['uid']; it = fb.items(uid)
         check('registered: the account is shown on the phone', 'rider@example.com' in await A.inner_text('#ac-who') and await A.is_visible('#ac-user'), await A.inner_text('#ac-st'))
@@ -204,19 +204,10 @@ async def main():
 
         # ---- registering an existing email
         b, ctx, C, logC = await phone(p, url, m, fb)
-        await C.fill('#ac-email', 'rider@example.com'); await C.fill('#ac-pass', 'another1'); await C.click('#ac-reg'); await C.wait_for_timeout(600)
+        await C.fill('#ac-email', 'rider@example.com'); await C.fill('#ac-pass', 'another1'); await C.evaluate("acctGo('up')"); await C.wait_for_timeout(600)
         check('the same email again: «уже зарегистрирована»', 'уже зарегистрирована' in await C.evaluate('window.__lastToasts'))
         await b.close()
 
-        # ---- Hebrew and English
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await phone(p, url, m, fb, lang=lang)
-            lo = await pg.evaluate(LEFTOVER)
-            await pg.fill('#ac-email', 'rider@example.com'); await pg.fill('#ac-pass', 'secret77'); await pg.click('#ac-login')
-            await pg.wait_for_event('load', timeout=20000); await pg.wait_for_function('window.__appReady === true', timeout=20000)
-            await pg.evaluate("showTab('profile'); document.querySelector('details.grp[data-g=acct]').open = true"); await pg.wait_for_timeout(600)
-            lo += await pg.evaluate(LEFTOVER)
-            check(f'{lang}: the account section is translated (signed out and signed in)', not lo, lo[:5])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

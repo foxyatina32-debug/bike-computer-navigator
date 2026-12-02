@@ -95,16 +95,6 @@ async def main():
         check('no JS errors', not log['errors'], log['errors'])
         await b.close()
         # Hebrew / English: the new messages are translated
-        for lang, word in (('he', 'מצפן'), ('en', 'compass')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), geo=(32.09, 34.88))
-            await pg.evaluate("setOrientation('compass', true); setFollow(true)")
-            await pg.click('#c-loc'); await pg.wait_for_timeout(300); t1 = await pg.evaluate("document.getElementById('toast').textContent")
-            await pg.click('#c-loc'); await pg.wait_for_timeout(300); t2 = await pg.evaluate("document.getElementById('toast').textContent")
-            cyr = any('Ѐ' <= ch <= 'ӿ' for ch in t1 + t2)
-            check(f'{lang}: «Где я» messages translated', not cyr and word in (t1 + t2).lower() and not log['errors'], [t1, t2, log['errors']])
-            await pg.evaluate("showTab('profile')"); await pg.evaluate("document.querySelector('details.diag').open = true; document.getElementById('s-compass-on').scrollIntoView({block: 'center'})"); await pg.wait_for_timeout(1000)
-            tx = await pg.evaluate("[...document.getElementById('compass-diag').closest('details').parentNode.children].map(e => e.textContent).join(' | ')")
-            check(f'{lang}: compass button and status line translated', not any('Ѐ' <= ch <= 'ӿ' for ch in tx), tx)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

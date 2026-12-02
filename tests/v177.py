@@ -75,10 +75,6 @@ async def main():
         await pg.evaluate("preHide(true); Nav.stop()")
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, w in (('en', 'Against one-way traffic'), ('he', 'נגד כיוון התנועה')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), geo=(LAT0, LON0))
-            t = await pg.evaluate("(() => { const el = document.getElementById('r-ow'); owNote(el, { ow: [{ at: 2400, len: 300, name: '' }] }); const a = el.textContent; owNote(el, { ow: [], owFixed: 1 }); return [a, el.textContent]; })()")
-            check(f'7. {lang}: translated', w in t[0] and not re.search('[а-яА-Я]', t[0] + t[1]) and not log['errors'], t)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

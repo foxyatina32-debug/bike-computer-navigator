@@ -108,12 +108,6 @@ async def main():
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         # ---- Hebrew / English: new messages translated
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
-            await pg.evaluate(f"(() => {{ window.__lastToasts = ''; try {{ parseRouteFile({json.dumps(gpx([line(32.10, 34.80)[:5] + [[999, 999]], line(32.15, 34.85)]))}, 'x.gpx'); }} catch (e) {{}} }})()")
-            await pg.wait_for_timeout(300)
-            t = await pg.evaluate("document.getElementById('toast').textContent")
-            check(f'{lang}: import messages translated', t and not any('Ѐ' <= ch <= 'ӿ' for ch in t), t)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

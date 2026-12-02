@@ -50,14 +50,6 @@ async def main():
         check('one variant: no comparison at all', (await pg.evaluate(SHOW, [VARS[:1], 0, 'mixed']) or True) and await pg.evaluate("!document.querySelector('#ab-res .cmp, #ab-res .bdg')"))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
-            await pg.evaluate("setMode('bike', true)")
-            await pg.evaluate(SHOW, [VARS, 0, 'mixed']); await pg.wait_for_timeout(500)
-            txt = await pg.evaluate("[...document.querySelectorAll('#ab-res .cmp, #ab-res .bdg')].map(e => e.textContent).join(' | ')")
-            cyr = [w for w in txt.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: the comparison translated', txt and not cyr, (txt[:220], cyr[:5]))
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

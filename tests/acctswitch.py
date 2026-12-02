@@ -19,7 +19,7 @@ def body(f):   # what a document holds: base64 bytes, gzipped or not (one part i
 
 async def sign(pg, email, reg):
     await pg.evaluate("showTab('profile'); document.querySelector('details.grp[data-g=acct]').open = true")
-    await pg.fill('#ac-email', email); await pg.fill('#ac-pass', 'secret77'); await pg.click('#ac-reg' if reg else '#ac-login')
+    await pg.fill('#ac-email', email); await pg.fill('#ac-pass', 'secret77'); await (pg.evaluate("acctGo('up')") if reg else pg.click('#ac-login'))  # v187: no «Зарегистрироваться» button, the sign-up path is called directly
     try: await pg.wait_for_event('load', timeout=4000); await pg.wait_for_function('window.__appReady === true', timeout=20000)
     except Exception: pass
     await synced(pg)

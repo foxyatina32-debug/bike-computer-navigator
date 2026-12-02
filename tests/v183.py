@@ -235,12 +235,6 @@ async def main():
         await b.close()
 
         # ---- 7. English and Hebrew
-        for lang in ('en', 'he'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), geo=(32.09, 34.88))
-            await pg.wait_for_timeout(1200)
-            txt = await pg.evaluate("""['sb-open', 'nv-ignore', 'rt-home2', 'nav-back', 'nav-ret', 'nr-pv-rev', 'nr-pv-start', 'nr-pv-near', 'rb-stop', 'voice-test'].map(id => document.getElementById(id).textContent).join(' | ')
-              + ' | ' + document.getElementById('ver-note').textContent + ' | ' + [...document.querySelectorAll('details[data-g=ride] h3')].map(h => h.textContent).join(' | ')""")
-            check(f'7 [{lang}] the new words translated, no Russian left', not re.search('[А-Яа-яЁё]', txt), txt)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

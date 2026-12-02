@@ -50,10 +50,11 @@ SCREENS = SCREENS142 + [
     ('account-in', "lsSet('acct', { email: 'rider@example.com', uid: 'u1', idToken: 't', refreshToken: 'r', exp: Date.now() + 36e5 }); showTab('profile'); document.querySelector('details.grp[data-g=acct]') && (document.querySelector('details.grp[data-g=acct]').open = true); renderAcct(); document.querySelector('details.grp[data-g=acct]') && document.querySelector('details.grp[data-g=acct]').scrollIntoView()"),
     ('search-results', "lsSet('acct', null); renderAcct(); showTab('rec'); const q = document.querySelector('#gsearch input'); if (q) { q.focus(); q.value = 'Тель-Авив'; q.dispatchEvent(new Event('input', { bubbles: true })); }"),
 ]
-LOOKS = {'dark': {}, 'sun': {'theme': 'sun'}, 'auto': {'theme': 'auto'}, 'md-day': {'theme': 'md', 'mdVariant': 'day'}, 'md-night': {'theme': 'md', 'mdVariant': 'night'}, 'md-contrast': {'theme': 'md', 'mdVariant': 'contrast'}}
+# v187: two looks left — «Тёмный» and «Как Google Maps» (its day look); Russian only
+LOOKS = {'dark': {}, 'md-day': {'theme': 'md'}}
 SIZES = {'iphone': (390, 844), 'se': (375, 667), 'small': (320, 568), 'max': (430, 932), 'land': (844, 390)}
 # every look in every language on the usual iPhone; the other sizes in the two main looks
-PLAN = [(l, g, 'iphone') for l in LOOKS for g in ('ru', 'he', 'en')] + [(l, g, z) for l in ('dark', 'sun') for g in ('ru', 'he', 'en') for z in ('se', 'small', 'max', 'land')]
+PLAN = [(l, 'ru', 'iphone') for l in LOOKS] + [(l, 'ru', z) for l in ('dark', 'md-day') for z in ('se', 'small', 'max', 'land')]
 EXTRA = "() => { " + VIS + """
   const small = new Set(), low = new Set();
   const px = c => (c.match(/[\\d.]+/g) || []).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };

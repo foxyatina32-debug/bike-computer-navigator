@@ -110,14 +110,6 @@ async def main():
         m.fail.difference_update({'brouter.de', 'overpass'})
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, word in (('en', 'home'), ('he', 'הביתה')):
-            b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, Mocks(), geo=ME, storage=st)
-            await pg.wait_for_timeout(1200)
-            await pg.evaluate(f"lsSet('home', {{ll: {json.dumps(HOME)}, name: 'K'}}); showTab('routes'); routeSeg('plan'); genOpen({{}}, false)"); await pg.wait_for_timeout(200)
-            t = await pg.evaluate(OPT); await pg.click('#gq-body [data-v="tohome"]'); await pg.wait_for_timeout(200)
-            t2 = await pg.evaluate("document.getElementById('gq-body').textContent"); txt = (t or '') + ' ' + t2
-            check(f'6 {lang}: the option and the length question translated', word in txt.lower() and not any('а' <= ch <= 'я' for ch in txt.lower()), txt[:160])
-            check(f'no JS errors ({lang})', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

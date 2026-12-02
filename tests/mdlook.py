@@ -33,7 +33,7 @@ async def main():
         # ---------- the theme
         await pg.evaluate("showTab('profile')")
         names = await pg.evaluate("[...document.querySelectorAll('#s-theme button')].map(b => b.textContent.trim())")
-        check('Settings → Экран: «🗺 Как Google Maps» beside the other looks', '🗺 Как Google Maps' in names and len(names) == 4, names)
+        check('Settings → Экран: two looks — «Тёмный» and «🗺 Как Google Maps» (v187)', names == ['🌙 Тёмный как Google Maps', '🗺 Как Google Maps'], names)
         await pg.click('#s-theme [data-t="md"]'); await pg.wait_for_timeout(300)
         st = await pg.evaluate("({ md: document.body.classList.contains('md'), sun: document.body.classList.contains('sun'), acc: getComputedStyle(document.body).getPropertyValue('--accent').trim(), dark: darkMapOn(), meta: document.querySelector('meta[name=theme-color]').content, saved: lsGet('settings', {}).theme })")
         check('«Как Google Maps» on: light screen, Google blue, the map not darkened, white status bar, remembered', st['md'] and st['sun'] and st['acc'] == '#1a73e8' and not st['dark'] and st['meta'] == '#ffffff' and st['saved'] == 'md', st)
@@ -80,23 +80,10 @@ async def main():
         st = await pg.evaluate("({ cls: ['md', 'mdn', 'mdk', 'sun'].filter(c => document.body.classList.contains(c)).join(' '), acc: getComputedStyle(document.body).getPropertyValue('--accent').trim(), meta: document.querySelector('meta[name=theme-color]').content })")
         # v145: «Тёмный как Google Maps» — this layout in the dark look's colours (the slate screen, the yellow accent)
         check('«Тёмный как Google Maps»: the same layout, dark slate and yellow', st['cls'] == 'md mdn mdk' and st['acc'] == '#fde047' and st['meta'] == '#0b1120', st)
-        # «🌓 По солнцу» (v145): the same layout all day — «Как Google Maps · День» by day, «Тёмный как Google Maps» at night
-        CL = "['md', 'mdn', 'mdk', 'sun'].filter(c => document.body.classList.contains(c)).join(' ')"
-        await pg.evaluate("window.sunTimes = () => ({ rise: new Date(Date.now() - 7200000), set: new Date(Date.now() + 7200000) }); S.theme = 'auto'; applyTheme()")
-        day = await pg.evaluate("({ cls: " + CL + ", acc: getComputedStyle(document.body).getPropertyValue('--accent').trim() })")
-        await pg.evaluate("window.sunTimes = () => ({ rise: new Date(Date.now() + 3600000), set: new Date(Date.now() + 7200000) }); applyTheme()")
-        night = await pg.evaluate("({ cls: " + CL + ", acc: getComputedStyle(document.body).getPropertyValue('--accent').trim() })")
-        check('«По солнцу»: by day Google\'s light layout, at night «Тёмный как Google Maps» — the buttons stay, only the colours change', day['cls'] == 'md sun' and day['acc'] == '#1a73e8' and night['cls'] == 'md mdn mdk' and night['acc'] == '#fde047', (day, night))
+        # v187: «🌓 По солнцу» is gone — two looks left
         await pg.evaluate("S.theme = 'dark'; applyTheme()")
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, storage=[['velo:settings', json.dumps({'theme': 'md', 'preRide': False})]])
-            await pg.evaluate("setMode('bike', true); placeGpxBtn()"); await pg.wait_for_timeout(500)
-            t = await pg.evaluate("[...document.querySelectorAll('#s-theme button')].map(b => b.textContent).join(' ')")
-            cyr = [w for w in t.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: the theme buttons translated; the theme kept', not cyr and await pg.evaluate("document.body.classList.contains('md')"), (t.replace('\n', ' ')[:200], cyr[:4]))
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

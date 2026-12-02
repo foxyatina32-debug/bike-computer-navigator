@@ -1,5 +1,6 @@
 # The real page as published: dima/index.html with its program inline (the other tests load it as a separate file, which
-# hides this), delivered in pieces like a mobile network, in Russian / English / Hebrew — by phone language and by ?lang=.
+# hides this), delivered in pieces like a mobile network; v187: the app is Russian only — an English or Hebrew phone and
+# ?lang=en / ?lang=he get the same Russian page.
 # The translator must not touch the program's text (v107: a translated string in it broke the start in EN/HE); a start-up
 # failure says what happened: the map library did not load, or an error in the program (not «opened in a file viewer»).
 # The CDN libraries are not reachable here: they are replaced by empty scripts or a minimal stand-in.
@@ -19,6 +20,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if b is None: s.send_response(404); s.end_headers(); return
         if p == '/boom/':   # an error in the program right at start-up
             b = b.replace(b"document.getElementById('nojs').hidden = true;", b"throw new Error('boom'); document.getElementById('nojs').hidden = true;", 1)
+            b = re.sub(rb' integrity="[^"]*"', b'', b)   # v182 tags carry integrity: the stand-in Leaflet below would be blocked
         s.send_response(200); s.send_header('Content-Type', 'text/html; charset=utf-8'); s.end_headers()
         for i in range(0, len(b), 16384): s.wfile.write(b[i:i + 16384]); s.wfile.flush(); time.sleep(0.02)
 
@@ -44,13 +46,13 @@ async def main():
                 same = len(dom) == len(src) and all(a == c for a, c in zip(dom, src))
                 why = await pg.evaluate("document.getElementById('nojs-why').textContent")
                 check(f'[{lang}, {how}] program text untouched by the translator, no SyntaxError', same and not [e for e in errs if 'SyntaxError' in e], errs[:2])
-                check(f'[{lang}, {how}] libraries missing → «map library did not load» (in the page language)',
-                      ('библиотека карт' in why) if lang == 'ru' else (not cyr.search(why) and ('map library' in why or 'ספריית המפות' in why)), why)
+                lng = await pg.evaluate("document.documentElement.lang + '|' + document.documentElement.dir")
+                check(f'[{lang}, {how}] libraries missing → «map library did not load», in Russian (v187: Russian only)', 'библиотека карт' in why and lng == 'ru|', f'{why} · {lng}')
                 await ctx.close()
             # an error in the program at start-up: said as such, with the error, translated
             ctx, pg, errs = await page(loc, '/boom/' + (f'?lang={lang}' if lang != 'ru' else ''), 'window.L = window.L || {};')
             why = await pg.evaluate("document.getElementById('nojs-why').textContent")
-            ok = ('не запустилось из-за ошибки' in why) if lang == 'ru' else (not cyr.search(why.replace('boom', '')) and ('did not start' in why or 'לא עלתה' in why))
+            ok = 'не запустилось из-за ошибки' in why
             check(f'[{lang}] an error in the program at start-up: «the app did not start because of an error (boom)», not «file viewer»', ok and 'boom' in why and 'просмотр' not in why, why)
             await ctx.close()
         await b.close()

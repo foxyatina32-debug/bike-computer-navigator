@@ -9,7 +9,7 @@ def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL
 async def main():
     url = serve(8771)
     async with async_playwright() as p:
-        for lang, vp in (('ru', (390, 844)), ('he', (375, 667)), ('en', (375, 667))):
+        for lang, vp in (('ru', (390, 844)), ('ru', (375, 667))):   # v187: Russian only — the small screen kept
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), viewport=vp)
             z = await pg.evaluate("['z-in','z-out','z-me','c-loc'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return !e.hidden && !e.classList.contains('ovh') && getComputedStyle(e).display !== 'none' && r.right <= innerWidth && r.width > 30; })")
             # v109: «Где я» above the panel is always there; on a small screen the «my place» button of the zoom column (same job) steps aside for it

@@ -111,14 +111,6 @@ async def main():
         check('no JS errors (OSM down)', not log['errors'], log['errors'][:3]); await b.close()
 
         # Hebrew and English: nothing left untranslated in the block.
-        for lang in ('he', 'en'):
-            m = M(); b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, geo=ME, locale='he-IL' if lang == 'he' else 'en-US')
-            await pg.wait_for_timeout(1500)
-            await pg.evaluate(f"saveRoute('Ben Shemen', {json.dumps(line(2500, 0, 3500, 0))}, 'Ссылка: https://rochvim-kavuh.com/x')")
-            await pg.evaluate("showTab('routes'); routeSeg('trails')")
-            await pg.wait_for_function("document.querySelectorAll('#nr-list .item').length > 0", timeout=15000); await pg.wait_for_timeout(400)
-            txt = await pg.evaluate("[document.querySelector('#r-trails h3').textContent, document.getElementById('nr-status').textContent, document.getElementById('nr-list').innerText, document.getElementById('nr-load').textContent].join(' | ')")
-            check(f'5 {lang}: no untranslated Russian in «routes near me»', not re.search('[А-Яа-яЁё]', txt), txt[:300])
-            check(f'no JS errors ({lang})', not log['errors'], log['errors'][:3]); await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

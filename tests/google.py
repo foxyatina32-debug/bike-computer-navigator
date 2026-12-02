@@ -103,17 +103,17 @@ async def main():
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
 
-        # Hebrew: Google answers in Hebrew.
+        # v187: Russian only — Google answers in Russian; the engine buttons fit the small iPhone
         m = Mocks()
-        b, ctx, pg, log = await open_app(p, url + '?lang=he', m, viewport=(375, 667), storage=[['velo:gkey', '"AIzaTEST"']])
+        b, ctx, pg, log = await open_app(p, url + '?lang=he', m, viewport=(375, 667), storage=[['velo:gkey', '"AIzaTEST"']], locale='he-IL')
         await pg.evaluate(f"googleRoute([[{A[0]},{A[1]}],[{B[0]},{B[1]}]])")
         body = next(x[2] for x in m.bodies if 'routes.googleapis' in x[0])
-        check('Hebrew UI → Google instructions in Hebrew', body.get('languageCode') == 'he')
+        check('a Hebrew phone too → Google instructions in Russian', body.get('languageCode') == 'ru', body.get('languageCode'))
         await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(300)
         fit = await pg.evaluate("(e => e.scrollWidth <= e.clientWidth + 1)(document.getElementById('pl-engine'))")
-        check('engine buttons fit (iPhone SE, Hebrew)', fit)
+        check('engine buttons fit (iPhone SE, Russian labels — v187 narrower padding)', fit)
         await pg.screenshot(path=os.path.join(SHOT, 'g-engine-he.png'))
-        check('no JS errors (he)', not log['errors'], log['errors'][:3])
+        check('no JS errors (SE)', not log['errors'], log['errors'][:3])
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

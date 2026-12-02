@@ -80,13 +80,6 @@ async def main():
         check('4d. OpenStreetMap does not answer: their route is still found, and it says OSM did not answer', 'Modiin hills' in txt and 'OpenStreetMap не ответил' in txt, txt[:200])
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('en', 'he'):
-            m = M(); b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, geo=ME)
-            await pg.evaluate("c => DB.put('kv', Object.assign(c, { mapAt: Date.now() })).then(() => { RK.cat = null; })", CAT)
-            await pg.evaluate("showTab('routes'); routeSeg('trails')")
-            await pg.wait_for_function("document.querySelectorAll('#nr-list .item').length > 1", timeout=15000)
-            s = (await pg.evaluate(LIST))[1]['s']
-            check(f'5. {lang}: translated, no Russian left', 'Rochvim Kavuh' in s and not re.search('[а-яА-Я]', s) and not log['errors'], [s, log['errors'][:2]])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

@@ -44,8 +44,6 @@ async def main():
         check('no OSM data: plain prompt', q['txt'] == 'Поверните направо' and not q['from'], q)
         await b.close()
 
-        b, pg, log, q, banner = await run(p, url, [way(1, {'highway': 'residential', 'name': 'ביאליק'}, A, C), way(2, {'highway': 'residential', 'name': 'הרצל'}, C, B)], lang='he')
-        check('Hebrew UI: Hebrew names spoken', 'הרצל' in q['sp'], q)
-        check('no JS errors (he)', not log['errors'], log['errors'][:3]); await b.close()
+        # v187: the app is Russian only — the Hebrew UI case is gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

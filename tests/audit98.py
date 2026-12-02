@@ -65,13 +65,6 @@ async def main():
         check('SOS: an old position says «Последняя известная позиция … 5 мин назад»; a fresh one does not', 'Последняя известная позиция' in st['old'] and '5 мин назад' in st['old'] and 'Последняя' not in st['fresh'], st)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        # ---- translations ----
-        for lang, word in [('he', 'ממתין ל-GPS — המסלול לא נרשם'), ('en', 'Waiting for GPS — track not recorded')]:
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch); GPS.watch = -1")
-            await pg.evaluate(SIM); await pg.evaluate("Ride.start(); GPS.lastT = 0; __sec(3)"); await pg.wait_for_timeout(300)
-            t = await pg.inner_text('#hud-st')
-            check(f'{lang}: «no GPS» status translated', word in t, t)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

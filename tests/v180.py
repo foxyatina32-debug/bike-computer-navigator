@@ -77,10 +77,6 @@ async def main():
         check('4l. «Поехали» → home', await pg.evaluate("!!Nav.route")); await pg.evaluate("Nav.stop()")
         check('no JS errors (previews)', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, w in (('en', 'See it on the map'), ('he', 'להציג על המפה')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            t = await pg.evaluate("document.getElementById('r-view').textContent")
-            check(f'3. {lang}: translated', w in t and not re.search('[а-яА-Я]', t), t)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

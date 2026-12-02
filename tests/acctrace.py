@@ -25,7 +25,7 @@ class Gated(Firebase):
 
 async def sign_in(pg, email, reg=False):
     await pg.evaluate("showTab('profile'); document.querySelector('details.grp[data-g=acct]').open = true")
-    await pg.fill('#ac-email', email); await pg.fill('#ac-pass', 'secret77'); await pg.click('#ac-reg' if reg else '#ac-login')
+    await pg.fill('#ac-email', email); await pg.fill('#ac-pass', 'secret77'); await (pg.evaluate("acctGo('up')") if reg else pg.click('#ac-login'))  # v187: no «Зарегистрироваться» button, the sign-up path is called directly
     await pg.wait_for_function("() => !!Acct.u && Acct.u.email === %s" % json.dumps(email), timeout=8000)
 
 async def sign_out(pg):

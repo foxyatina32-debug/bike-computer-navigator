@@ -96,17 +96,6 @@ async def main():
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         # ---------- he / en
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, geo=(P.LAT0, P.LON0))
-            await pg.evaluate(P.FIX, [INS, P.RA, RP, P.ROUTE[60]])
-            await pg.evaluate(f"setMode('bike', true); lsSet('gkey', ''); Nav.set({{ name: 'T', coords: {json.dumps(P.ROUTE)}, noAsk: true }}); showRiderPOIs()")
-            await pg.wait_for_function("RPOI.list.length === 4", timeout=8000)
-            await pg.evaluate("RPOI.layer.getLayers()[RPOI.list.findIndex(x => x.name === 'Shop Closing')].openPopup()"); await pg.wait_for_timeout(400)
-            t = await pg.evaluate("document.querySelector('.leaflet-popup .pop').textContent")
-            want = ('כשתגיעו' if lang == 'he' else 'when you get there')
-            cyr = [w for w in t.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: the hours in words translated', want in t and not cyr, (t[:160], cyr[:4]))
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

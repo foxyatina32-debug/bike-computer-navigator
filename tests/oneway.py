@@ -23,7 +23,7 @@ ROUTE = """((tags, detour, back) => { const G = (%s)(tags, detour); const A = [3
 async def main():
     url = serve(8911)
     async with async_playwright() as p:
-        for lang in ('ru', 'en'):
+        for lang in ('ru',):   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), geo=(32.0, 34.8))
             await pg.wait_for_timeout(1000)
             run = lambda tags, detour=True, back=False: pg.evaluate(f"({ROUTE})({json.dumps(tags)}, {json.dumps(detour)}, {json.dumps(back)})")

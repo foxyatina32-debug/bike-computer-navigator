@@ -74,10 +74,6 @@ async def main():
                 check('4b. a one-way built route ridden backwards: still «развернитесь» (its way matters)', not any('развёрнут' in x.lower() for x in s['said'] if x) and (s['name'] or '') == 'Построен', s)
             check(f'no JS errors ({kind})', not log['errors'], log['errors'][:3])
             await b.close()
-        for lang, w in (('en', 'Reverse'), ('he', 'הפוך')):   # «⇆ Обратно» was translated before (the routes list)
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            t = await pg.evaluate("document.getElementById('nr-pv-rev').textContent")
-            check(f'5. {lang}: «⇆ Обратно» translated', w in t, t)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())
