@@ -40,10 +40,7 @@ async def main():
         check('…in its own colours: dark glass, light text, the yellow «+», the field without a box of its own', c['bgL'] < .1 and c['text'] >= 7 and (lambda v: v[0] > 200 and v[1] > 200 and v[2] < 160)([int(x) for x in c['add'][4:-1].split(',')]) and c['field'] in ('rgba(0, 0, 0, 0)', 'transparent') and c['border'] == '0px', c)
         await pg.evaluate("showTab('profile')")
         check('the setting is in every look (under «Экран»), on', await pg.evaluate("!document.getElementById('s-gs-wrap').hidden && document.getElementById('s-gsearch').checked"))
-        await pg.click('#s-theme [data-t="sun"]'); await pg.evaluate("showTab('rec')"); await pg.wait_for_timeout(300)
-        c = await pg.evaluate(COL); st = await pg.evaluate(ST)
-        check('Яркое солнце: the bar too — white, dark text', st['gsr'] and st['pill'] and c['bgL'] > .8 and c['text'] >= 7, (st, c))
-        await pg.evaluate("showTab('profile')")
+        # v187: «Яркое солнце» is gone — two looks left
         await pg.click('#s-theme [data-t="md"]'); await pg.wait_for_timeout(200)
         await pg.evaluate("showTab('rec')"); await pg.wait_for_timeout(300)
         # ---------- the pill and the chips
@@ -133,16 +130,6 @@ async def main():
         check('Тёмный: a found place — the card with the red pin', st['pin'] and st['h4'] == 'Тель-Авив', st)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        # ---------- languages
-        for lang, ph, gl in (('he', 'חיפוש מקום או כתובת', 'שורת חיפוש למעלה'), ('en', 'Search for a place or address', 'The search bar on top')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, storage=[['velo:settings', json.dumps({'theme': 'md', 'compact': True})]])
-            await pg.wait_for_timeout(1500)
-            await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch)"); t0 = await pg.evaluate("Date.now()")
-            for i in range(5): await pg.evaluate(FIX, [32.09 + i * 4 / 110540, 34.88, 4, t0 + i * 1000, 40])
-            await pg.evaluate("setCompact(true); placeGpxBtn()"); await pg.wait_for_timeout(300)
-            st = await pg.evaluate("({ ph: document.getElementById('gs-q').placeholder, gl: document.getElementById('s-gs-wrap').textContent, dir: getComputedStyle(document.getElementById('gsearch')).direction, x: document.getElementById('gs-x').getAttribute('aria-label') })")
-            check(f'{lang}: the pill and its setting translated', st['ph'] == ph and gl in st['gl'] and st['x'] != 'Очистить' and (st['dir'] == 'rtl') == (lang == 'he'), st)
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

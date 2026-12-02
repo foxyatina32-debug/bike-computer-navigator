@@ -62,11 +62,6 @@ async def main():
         # ---- 10. every night
         y = open(os.path.join(HERE, '..', '.github', 'workflows', 'nightly.yml'), encoding='utf-8').read()
         check('10. all the tests every night on GitHub (the list made from tests/, the helpers left out)', "cron: '17 23 * * *'" in y and 'ls tests/*.py' in y and '-e harness -e wkdiag' in y and 'fromJson(needs.list.outputs.tests)' in y)
-        for lang, w in (('en', ['Where to?', 'Point to point', 'Prepare the area for no network']), ('he', ['לאן נוסעים?', 'מנקודה לנקודה', 'הכנת האזור לנסיעה בלי רשת'])):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(300); await pg.click('#gen-open'); await pg.wait_for_timeout(400)
-            t = await pg.evaluate("[document.getElementById('gen-open').textContent, document.getElementById('gq-t').textContent, document.getElementById('gq-body').textContent, document.getElementById('prep-go').textContent, document.getElementById('pl-own').textContent]")
-            check(f'11. {lang}: translated, no Russian left', w[0] in t[0] and w[0] in t[1] and w[1] in t[2] and w[2] in t[3] and not re.search('[а-яА-Я]', ' '.join(t)) and not log['errors'], t)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

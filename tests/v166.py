@@ -145,19 +145,7 @@ async def main():
         check('5.10 the map keys: no «только на этом телефоне», the account and the backup file told', 'только на этом телефоне' not in t and 'в аккаунт' in t and 'резервной копии' in t, t[:200])
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, words in (('en', ('Compass diagnostics', 'No access to location', 'Recording not started', 'Auto')), ('he', ('אבחון מצפן', 'אין גישה למיקום', 'ההקלטה לא התחילה', 'אוטומטי'))):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await geo_deny(ctx, pg); await pg.evaluate(FRESH)
-            await pg.evaluate("window.__lastToasts = ''; document.getElementById('c-play').click()"); await pg.wait_for_timeout(1200)
-            t = await pg.evaluate("window.__lastToasts || ''")
-            await pg.evaluate("geoHelp(false); document.getElementById('t-sos').click()"); await pg.wait_for_timeout(800)
-            ll = await pg.evaluate("document.getElementById('sos-ll').textContent")
-            sm = await pg.evaluate("document.querySelector('details.diag summary').textContent")
-            check(f'{lang}: translated', sm == words[0] and words[1] in ll and words[2] in t, [sm, ll, t[-80:]])
-            au = await pg.evaluate("[document.querySelector('#s-extnav [data-n=auto]').textContent, document.querySelector('#pl-engine [data-e=auto]').textContent]")
-            check(f'{lang}: the automatic choice reads «{words[3]}», not «car»', au == [words[3], words[3]], au)
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
         # ---- 6. wide screen (audit 1): the search over the map only, the legend tab whole, the legend with ×
         G = """(() => { const R = s => { const e = document.querySelector(s); if (!e || getComputedStyle(e).display === 'none' || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; };
           const sh = [...document.querySelectorAll('.sheet')].find(s => !s.hidden); return { gs: R('#gsearch'), res: R('#gs-res'), hud: R('#hud'), leg: R('#legend-tab'), x: R('#legend .lg-x'), sh: sh ? R('#' + sh.id) : null }; })()"""

@@ -97,11 +97,6 @@ async def main():
         check('10f. «Открыть в Safari» in this (iPhone Safari) browser: «Вы уже в Safari»', 'Вы уже в Safari' in t, t[-80:])
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, word in (('en', 'You are in Safari already'), ('he', 'אתם כבר ב-Safari')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await pg.evaluate("showTab('profile'); window.__lastToasts = ''; document.getElementById('open-safari').click()"); await pg.wait_for_timeout(500)
-            t = await pg.evaluate("window.__lastToasts")
-            check(f'{lang}: translated', word in t and not log['errors'], [t[-80:], log['errors'][:2]])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

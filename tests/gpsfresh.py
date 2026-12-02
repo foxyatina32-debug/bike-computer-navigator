@@ -19,7 +19,7 @@ M = 1 / 110540
 async def main():
     url = serve(8917)
     async with async_playwright() as p:
-        for lang in ('ru', 'en'):
+        for lang in ('ru',):   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), geo=(32.09, 34.88))
             await pg.wait_for_timeout(1200)
             await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch); GPS.fix = null; S.autopause = true; 0")

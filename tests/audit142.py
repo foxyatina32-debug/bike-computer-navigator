@@ -87,8 +87,8 @@ SCREENS = [
     ('install', "map.closePopup(); showTab('profile'); document.getElementById('app-install').click()"),
     ('off-dialog', "document.getElementById('in-ok').click(); document.getElementById('app-off').click()"),
 ]
-LOOKS = [('dark', {}), ('sun', {'theme': 'sun'}), ('md-day', {'theme': 'md', 'mdVariant': 'day'}), ('md-night', {'theme': 'md', 'mdVariant': 'night'}), ('md-contrast', {'theme': 'md', 'mdVariant': 'contrast'}),
-         ('md-day-SE', {'theme': 'md', 'mdVariant': 'day'}), ('dark-SE', {})]
+# v187: two looks left — «Тёмный» and «Как Google Maps» (its day look); Russian only
+LOOKS = [('dark', {}), ('md-day', {'theme': 'md'}), ('md-day-SE', {'theme': 'md'}), ('dark-SE', {})]
 for _, st in LOOKS: st["gsearch"] = True   # as on the phone: the search bar on top (v143, every look); -SE = the small iPhone (375 × 667)
 
 async def main():
@@ -97,7 +97,7 @@ async def main():
     async with async_playwright() as p:
         for look, st in LOOKS:
             if only and look not in only: continue
-            for lang in ('ru', 'he', 'en'):
+            for lang in ('ru',):
                 if len(only) > 1 and lang not in only: continue
                 tag = f'{look}-{lang}'
                 b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, viewport=(375, 667) if look.endswith('-SE') else (390, 844), storage=[['velo:settings', json.dumps(st)]])

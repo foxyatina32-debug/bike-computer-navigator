@@ -65,15 +65,6 @@ async def main():
         check('the km a day are remembered', await pg.evaluate("S.dayKm") == 70)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
-            await pg.evaluate(FIX, [STAYS, WATER]); await pg.evaluate("setMode('bike', true)")
-            await open_info(pg, 'Trip', R150); await pg.click('#in-dkm [data-k="50"]'); await pg.click('#in-days')
-            await pg.wait_for_function("document.querySelectorAll('#in-dout .dayc').length > 0", timeout=10000); await pg.wait_for_timeout(400)
-            t = await pg.evaluate("(() => { const i = document.getElementById('in-days'); return [...i.closest('#ins').querySelectorAll('h3')].pop().textContent + ' | ' + i.textContent + ' | ' + document.getElementById('in-dout').innerText; })()")
-            cyr = [w for w in t.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: «По дням» translated', not cyr and ('יום 1' in t if lang == 'he' else 'Day 1' in t), (t.replace('\n', ' | ')[:240], cyr[:5]))
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

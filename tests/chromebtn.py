@@ -40,12 +40,6 @@ async def main():
         check('the note under the button tells what happens without Chrome', 'скажет об этом и скопирует адрес' in note)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, word in (('en', 'Chrome did not open'), ('he', 'Chrome לא נפתח')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
-            await pg.evaluate("showTab('profile'); window.__lastToasts = ''; document.getElementById('open-chrome').click()"); await pg.wait_for_timeout(2500)
-            t = await pg.evaluate("window.__lastToasts")
-            check(f'{lang}: the message translated', word in t and not log['errors'], [t[-100:], log['errors'][:2]])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

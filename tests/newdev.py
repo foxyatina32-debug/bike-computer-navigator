@@ -73,11 +73,6 @@ async def main():
         await pg.evaluate("navigator.permissions.query = async () => ({ state: 'prompt' }); " + SIGNED + "; newDevCheck()"); await pg.wait_for_timeout(700)
         check('a device with nothing offline missing: the window does not open by itself (permissions alone are no reason)', await pg.evaluate("document.getElementById('ask-newdev').hidden"))
         await b.close()
-        for lang, words in (('en', ['📲 New device', 'Offline maps as on the other device']), ('he', ['📲 מכשיר חדש', 'מפות אופליין כמו במכשיר הקודם'])):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), storage=st)
-            await pg.evaluate(SIGNED + "; newDevOpen()"); await pg.wait_for_timeout(700)
-            t = await pg.evaluate("document.querySelector('#ask-newdev h2').textContent + ' | ' + document.getElementById('nd-rows').textContent")
-            check(f'{lang}: translated', all(w in t for w in words) and not log['errors'], [t[:160], log['errors'][:2]])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

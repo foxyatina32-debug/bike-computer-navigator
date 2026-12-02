@@ -101,17 +101,6 @@ async def main():
         check('4.1 I am outside the area: the start is inside it, at its side nearest to me', s['inside'] and s['d'] <= s['edge'] + 150, s)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang, word in (('en', 'area'), ('he', 'אזור')):
-            b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, Mocks(), geo=ME, storage=st)
-            await pg.wait_for_timeout(1200); await pg.evaluate(f"map.setView([{ME[0]}, {ME[1]}], 14, {{animate: false}}); setFollow(false)")
-            await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(300)
-            await pg.click('#gen-open'); await pg.wait_for_timeout(300)
-            btn = await pg.evaluate("document.querySelector('#gq-body [data-v=\"area\"]').textContent")
-            await pg.click('#gq-body [data-v="area"]'); await pg.wait_for_timeout(300); await draw(pg, 195, 400, 150)
-            hint = await pg.evaluate("document.getElementById('ad-hint').textContent")
-            txt = btn + ' ' + hint
-            check(f'5 {lang}: the button and the drawing hint translated', word in txt.lower() and not any('а' <= ch <= 'я' for ch in txt.lower()), txt)
-            check(f'no JS errors ({lang})', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

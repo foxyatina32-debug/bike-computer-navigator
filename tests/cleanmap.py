@@ -16,7 +16,7 @@ async def vis(pg, k): return await pg.evaluate(VIS + f"('{k}')")
 async def main():
     url = serve(8861); m = Mocks()
     async with async_playwright() as p:
-        for lang, vp in (('ru', (393, 852)), ('he', (375, 667)), ('en', (393, 852))):
+        for lang, vp in (('ru', (393, 852)), ('ru', (375, 667))):   # v187: Russian only — the small screen kept
             tag = f'{lang} {vp[0]}×{vp[1]}'
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, viewport=vp, geo=(32.0901, 34.88))
             await pg.wait_for_timeout(1500)

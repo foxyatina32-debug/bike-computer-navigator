@@ -30,9 +30,6 @@ async def main():
         await pg.click('#rs-new'); await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.wait_for_timeout(1200)
         st = await state(pg); check('«Новый маршрут» also forgets it', not st['ask'] and not st['an'], st)
         check('no JS errors', not log['errors'], log['errors'][:3]); await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await pg.wait_for_timeout(500); st = await state(pg); check(f'[{lang}] greeting translated', st['hello'] and not any('Ѐ' <= c <= 'ӿ' for c in st['txt']), st['txt'])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

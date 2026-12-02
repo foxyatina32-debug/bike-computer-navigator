@@ -168,13 +168,6 @@ async def main():
         check('6 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
 
         # ---- English / Hebrew texts
-        for lang, word in (('en', 'Where to?'), ('he', 'לאן נוסעים?')):   # v178: «Куда поедем?»
-            m = Mocks(); b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, m, geo=ME)
-            await pg.wait_for_timeout(1200); await pg.evaluate("showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(200)
-            await pg.click('#gen-open'); await pg.wait_for_timeout(200)
-            s = await pg.evaluate("({btn: document.getElementById('gen-open').innerText, t: document.getElementById('gq-t').textContent, body: document.getElementById('gq-body').innerText})")
-            cyr = bool(re.search('[А-Яа-я]', s['btn'] + s['t'] + s['body']))
-            check(f'7 [{lang}] generator translated', word in s['btn'] and not cyr, s)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

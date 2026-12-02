@@ -29,7 +29,7 @@ async def wait_blob(pg, n=60):
 async def main():
     url = serve(8871); m = Mocks(); m.pages['tile-cyclosm.openstreetmap.fr'] = (tile(), 'image/png')
     async with async_playwright() as p:
-        for lang in ('ru', 'he', 'en'):
+        for lang in ('ru',):   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
             await pg.evaluate(SHARE)
             rd = Rider(pg); await rd.fix(0, -5, 0)

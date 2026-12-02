@@ -124,10 +124,6 @@ async def main():
         check('6e. phone: a tap on the map closes the panel as before', await pg.evaluate("document.getElementById('sheet-profile').hidden"))
         await b.close()
         # ---- 10. translations
-        for lang, want in (('en', ['Partly downloaded', 'chance of rain']), ('he', ['הורד חלקית', 'סיכוי לגשם'])):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            r = await pg.evaluate("[tr('Скачано частично: 10 из 15 тайлов. Нажмите «Скачать» ещё раз — уже скачанное не повторится'), PR3('вероятность дождя 15%', 'chance of rain 15%', 'סיכוי לגשם 15%'), tr('Нет данных 40%')]")
-            check(f'10. {lang}: the new lines translated', want[0] in r[0] and not any('а' <= ch <= 'я' for ch in r[0].lower()) and want[1] in r[1] and not any('а' <= ch <= 'я' for ch in r[2].lower()), r)
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

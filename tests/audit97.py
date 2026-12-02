@@ -70,12 +70,6 @@ async def main():
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
         # ---- Hebrew / English: banner and setting translated ----
-        for lang, word in [('he', 'אין גישה למיקום'), ('en', 'No access to location')]:
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            await ctx.clear_permissions(); await pg.evaluate("GPS.fix = null; geoRetry()"); await pg.wait_for_timeout(800)
-            t = await pg.inner_text('#geohelp')
-            s = await pg.evaluate("document.getElementById('s-ridemode').parentElement.textContent")
-            check(f'{lang}: banner and setting translated', word in t and not any('Ѐ' <= c <= 'ӿ' for c in t + s), (t, s))
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

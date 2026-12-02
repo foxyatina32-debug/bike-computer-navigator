@@ -81,19 +81,6 @@ async def main():
         check('the voice panel suggests the questions', '«где вода?»' in hint and '«сколько до финиша?»' in hint, hint)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('en', 'he'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, geo=(LAT0, LON0))
-            bad = [(q, r) for q, w in PARSE[lang].items() for r in [await pg.evaluate("q => Voice.parse(q)", q)] if not r or r.get('kind') != 'ask' or r.get('what') != w]
-            check(f'{lang}: the questions are understood', not bad, bad)
-            await pg.evaluate(FIX, [{'type': 'node', 'lat': pt(1000, 60)[0], 'lon': pt(1000, 60)[1], 'tags': {'amenity': 'drinking_water'}}])
-            await pg.evaluate(f"Nav.set({{ name: 'Climb', coords: {json.dumps(ROUTE)}, noAsk: true }})"); await pg.evaluate(AT, 200)
-            out = []
-            for q in [k for k, w in PARSE[lang].items() if w in ('finish', 'climb', 'ahead', 'water')]:
-                out.append((await pg.evaluate(ASK, q))['said'])
-            cyr = [s for s in out if any('Ѐ' <= ch <= 'ӿ' for ch in s)]
-            want = ('to the finish' if lang == 'en' else 'עד הסיום')
-            check(f'{lang}: the answers spoken in the language', any(want in s for s in out) and not cyr and all(out), (out, cyr))
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

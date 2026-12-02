@@ -48,8 +48,6 @@ async def main():
         b, log, q, banner = await run(p, url, 'Поверните направо\nна улицу Герцль')
         check('the street on Google\'s second line: joined into one instruction', q['txt'] == 'Поверните направо на улицу Герцль', q)
         await b.close()
-        b, log, q, banner = await run(p, url, 'פנה ימינה', lang='he')
-        check('[he] Google says only «פנה ימינה»: the street is added from OSM', q['txt'] != 'פנה ימינה' and "ז'בוטינסקי" in q['txt'] + banner, (q, banner))
-        check('[he] no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+        # v187: the app is Russian only — the Hebrew UI case is gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

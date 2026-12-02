@@ -39,7 +39,7 @@ async def main():
     m.pages['maplibre-gl@5.24.0/dist/maplibre-gl.css'] = ('', 'text/css')
     m.pages['tiles.openfreemap.org/styles/liberty'] = (STYLE, 'application/json')
     async with async_playwright() as p:
-        for lang in ('ru', 'he', 'en'):
+        for lang in ('ru',):   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, viewport=(375, 667) if lang == 'he' else (390, 844))
             await pg.evaluate("hasWebGL = () => true; 0")
             await pg.evaluate("DB.put('rides', {id: 'fx1', name: 'T', start: 1760000000000, end: " + str(t) + ", type: 'bike', dist: 6000, movingMs: 1300000, max: 8, asc: 120, desc: 120, track: " + json.dumps(TRACK) + "}).then(() => openRide('fx1'))")

@@ -30,31 +30,23 @@ CLS = "['md', 'sun', 'mdn', 'mdc'].filter(c => document.body.classList.contains(
 async def main():
     url = serve(9083); m = Mocks()
     async with async_playwright() as p:
-        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, storage=[['velo:settings', json.dumps({'theme': 'sun'})]])   # an older look (since v145 «Тёмный» is this layout too)
-        check('the other looks do not fetch Google\'s fonts', not await pg.evaluate("!!document.getElementById('md-fonts')"))
+        # v187: two looks left — «Тёмный» (Google's night layout in its dark colours) and «Как Google Maps» (its light day look)
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, storage=[['velo:settings', json.dumps({'theme': 'md'})]])
         await pg.evaluate("showTab('profile')")
-        check('the variants show only with «Как Google Maps»', await pg.evaluate("document.getElementById('s-mdv').hidden"))
-        await pg.click('#s-theme [data-t="md"]'); await pg.wait_for_timeout(200)
-        v = await pg.evaluate("[...document.querySelectorAll('#s-mdv button')].map(b => b.textContent.trim())")
-        check('«Как Google Maps»: День / Ночь / Контраст / По солнцу', v == ['☀️ День', '🌙 Ночь', '◐ Контраст', '🌓 По солнцу'] and not await pg.evaluate("document.getElementById('s-mdv').hidden"), v)
+        v = await pg.evaluate("[...document.querySelectorAll('#s-theme button')].map(b => b.dataset.t)")
+        check('two looks, no Google variants row', v == ['dark', 'md'] and not await pg.evaluate("!!document.getElementById('s-mdv')"), v)
         f = await pg.evaluate("[...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href).filter(h => /fontsource/.test(h))")
         check('Roboto + JetBrains Mono (one version, from the libraries\' server, kept by the service worker)', len(f) == 4 and all('cdn.jsdelivr.net/npm/@fontsource/' in h and '@5.2.8/' in h for h in f) and any('jetbrains-mono' in h for h in f), f)
         st = {}
-        for k in ('day', 'night', 'contrast'):
-            await pg.click(f'#s-mdv [data-v="{k}"]'); await pg.wait_for_timeout(150)
-            st[k] = await pg.evaluate(f"({{ cls: {CLS}, meta: document.querySelector('meta[name=theme-color]').content, dark: darkMapOn(), saved: lsGet('settings', {{}}).mdVariant }})")
-        check('День: light (+ the light map chrome), white status bar, the map not darkened', st['day']['cls'] == 'md sun' and st['day']['meta'] == '#ffffff' and not st['day']['dark'], st['day'])
-        check('Ночь: Google Maps Night — dark status bar, the map darkened (as set), remembered', st['night']['cls'] == 'md mdn' and st['night']['meta'] == '#1f1f1f' and st['night']['dark'] and st['night']['saved'] == 'night', st['night'])
-        check('Контраст: a light look with the contrast class', st['contrast']['cls'] == 'md sun mdc', st['contrast'])
-        await pg.evaluate("window.sunTimes = () => ({ rise: new Date(Date.now() + 3600000), set: new Date(Date.now() + 7200000) })")
-        await pg.click('#s-mdv [data-v="auto"]'); await pg.wait_for_timeout(150)
-        a1 = await pg.evaluate(CLS)
-        await pg.evaluate("window.sunTimes = () => ({ rise: new Date(Date.now() - 7200000), set: new Date(Date.now() + 7200000) }); applyTheme()")
-        check('По солнцу: night before sunrise, day at noon', a1 == 'md mdn' and await pg.evaluate(CLS) == 'md sun', (a1, await pg.evaluate(CLS)))
-        # ---------- no foreign surfaces, readable text — in each variant
+        for k in ('md', 'dark'):
+            await pg.click(f'#s-theme [data-t="{k}"]'); await pg.wait_for_timeout(150)
+            st[k] = await pg.evaluate(f"({{ cls: {CLS}, meta: document.querySelector('meta[name=theme-color]').content, dark: darkMapOn(), saved: lsGet('settings', {{}}).theme }})")
+        check('Как Google Maps: light (+ the light map chrome), white status bar, the map not darkened', st['md']['cls'] == 'md sun' and st['md']['meta'] == '#ffffff' and not st['md']['dark'] and st['md']['saved'] == 'md', st['md'])
+        check('Тёмный: the night layout, dark status bar, the map darkened (as set), remembered', st['dark']['cls'] == 'md mdn' and st['dark']['meta'] == '#0b1120' and st['dark']['dark'] and st['dark']['saved'] == 'dark', st['dark'])
+        # ---------- no foreign surfaces, readable text — in each look
         await pg.evaluate(f"DB.put('routes', {{ id: 'r1', name: 'Сингл', coords: {json.dumps(ROUTE)}, dist: 6000, asc: 60, created: Date.now(), source: 'GPX', wpts: [] }})")
-        for k, night in (('day', False), ('night', True), ('contrast', False)):
-            await pg.evaluate(f"S.mdVariant = '{k}'; applyTheme(); showTab('profile'); document.querySelectorAll('details.grp').forEach(d => d.open = true)"); await pg.wait_for_timeout(250)
+        for k, night in (('md', False), ('dark', True)):
+            await pg.evaluate(f"S.theme = '{k}'; applyTheme(); showTab('profile'); document.querySelectorAll('details.grp').forEach(d => d.open = true)"); await pg.wait_for_timeout(250)
             bad = await pg.evaluate(WRONG, ['#sheet-profile', night])
             for js in ("showTab('routes'); routeSeg('mine')", "routeSeg('plan')", "showTab('history')", "showTab('layers')"):
                 await pg.evaluate(js); await pg.wait_for_timeout(200); bad += await pg.evaluate(WRONG, ['.sheet:not([hidden])', night])
@@ -62,12 +54,10 @@ async def main():
             await pg.evaluate("setCompact(true, true)")
             check(f'{k}: Настройки, Маршруты, Построить, История, Слои, the ride panel — no surfaces of the wrong kind', not bad, bad[:5])
             await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(150)
-            c = [await pg.evaluate(CONTRAST, s) for s in ('#sheet-profile h2', '.grp > summary small', '#s-mdv .on', '#app-install')]
-            check(f'{k}: text readable (contrast ≥ 4.5: title, small text, the chosen variant, the main button)', all(x and x >= 4.5 for x in c), c)
-        bw = await pg.evaluate("(() => { S.mdVariant = 'contrast'; applyTheme(); const t = getComputedStyle(document.querySelector('.tabs')), bt = getComputedStyle(document.querySelector('#sheet-profile .btn')); return [t.borderTopWidth, t.borderTopColor, bt.borderTopWidth, bt.borderTopColor]; })()")
-        check('Контраст: 2px black borders (the menu, the buttons)', bw == ['2px', 'rgb(0, 0, 0)', '2px', 'rgb(0, 0, 0)'], bw)
+            c = [await pg.evaluate(CONTRAST, s) for s in ('#sheet-profile h2', '.grp > summary small', '#s-theme .on', '#app-install')]
+            check(f'{k}: text readable (contrast ≥ 4.5: title, small text, the chosen look, the main button)', all(x and x >= 4.5 for x in c), c)
         # ---------- switches
-        await pg.evaluate("S.mdVariant = 'day'; applyTheme(); document.querySelector('details.grp[data-g=ride]').open = true"); await pg.wait_for_timeout(450)   # the switch colours ease in
+        await pg.evaluate("S.theme = 'md'; applyTheme(); document.querySelector('details.grp[data-g=ride]').open = true"); await pg.wait_for_timeout(450)   # the switch colours ease in
         sw = await pg.evaluate("(() => { const i = document.getElementById('s-autopause'), c = getComputedStyle(i); return { app: c.appearance || c.webkitAppearance, w: c.width, h: c.height, on: i.checked, bg: c.backgroundColor }; })()")
         await pg.click('#s-autopause'); await pg.wait_for_timeout(450)
         after = await pg.evaluate("({ on: document.getElementById('s-autopause').checked, S: S.autopause, bg: getComputedStyle(document.getElementById('s-autopause')).backgroundColor })")
@@ -94,28 +84,16 @@ async def main():
         check('no direction known: Google\'s blue dot with a pulse', dot['gc'] and dot['pulse'] and not dot['arr'], dot)
         await pg.evaluate("S.meIcon = 'bike'; lastIconHdg = 'x'; refreshMe()")
         check('an icon chosen in Settings is kept in this look', await pg.evaluate("!meMarker.getElement().querySelector('.gdot') && !!meMarker.getElement().querySelector('.me-badge')"))
-        await pg.evaluate("S.meIcon = 'arrow'; S.theme = 'sun'; applyTheme()"); await pg.wait_for_timeout(100)
-        check('the other looks keep the usual arrow', await pg.evaluate("!meMarker.getElement().querySelector('.gdot') && !!meMarker.getElement().querySelector('svg.me-arr')"))
+        await pg.evaluate("S.meIcon = 'arrow'; lastIconHdg = 'x'; refreshMe()")   # v187: no other looks left to keep the plain arrow
         await pg.evaluate("Nav.stop()")
         # ---------- map types
-        ly0 = await pg.evaluate("showTab('layers'), getComputedStyle(document.querySelector('#ly-base .lyth')).display")
-        await pg.evaluate("S.theme = 'md'; S.mdVariant = 'day'; applyTheme(); renderLayers()"); await pg.wait_for_timeout(200)
+        await pg.evaluate("showTab('layers'); S.theme = 'md'; applyTheme(); renderLayers()"); await pg.wait_for_timeout(200)
         ly = await pg.evaluate("(() => { const g = getComputedStyle(document.getElementById('ly-base')), t = document.querySelector('#ly-base .layer .lyth'); return { grid: g.display, cols: g.gridTemplateColumns.split(' ').length, thumb: t.style.backgroundImage, on: !!document.querySelector('#ly-base .layer:has(input:checked)'), over: getComputedStyle(document.querySelector('#ly-over input')).appearance }; })()")
-        check('map types as a grid of thumbnails (two columns, a tile of each map), the chosen one marked; extra layers with switches', ly0 == 'none' and ly['grid'] == 'grid' and ly['cols'] == 2 and '/13/' in ly['thumb'] and ly['on'] and ly['over'] == 'none', (ly0, ly))
+        check('map types as a grid of thumbnails (two columns, a tile of each map), the chosen one marked; extra layers with switches', ly['grid'] == 'grid' and ly['cols'] == 2 and '/13/' in ly['thumb'] and ly['on'] and ly['over'] == 'none', ly)
         await pg.click('#ly-base .layer:nth-of-type(2)'); await pg.wait_for_timeout(200)
         check('a tap on a thumbnail switches the map', await pg.evaluate("baseKey === document.querySelector('#ly-base .layer:nth-of-type(2) input').value"))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, storage=[['velo:settings', json.dumps({'theme': 'md', 'mdVariant': 'night', 'preRide': False})]])
-            await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch)"); t0 = await pg.evaluate("Date.now()")
-            await pg.evaluate(f"Nav.set({{ name: 'R', coords: {json.dumps(ROUTE)}, noAsk: true }})")
-            for i in range(4): await pg.evaluate(FIX, [32.09 + i * 5 / 110540, 34.88, 5, 10, t0 + i * 1000])
-            await pg.wait_for_timeout(500)
-            t = await pg.evaluate("document.getElementById('nv-next').textContent + ' | ' + [...document.querySelectorAll('#s-mdv button')].map(b => b.textContent).join(' ')")
-            cyr = [w for w in t.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: the strip and the variants translated; the night variant kept', not cyr and ('Then:' in t if lang == 'en' else 'אחר כך:' in t) and await pg.evaluate(CLS) == 'md mdn', (t[:160], cyr[:4]))
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

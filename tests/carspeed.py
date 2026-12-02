@@ -90,14 +90,6 @@ async def main():
         check('leaving car mode → traffic off, «🚦» hidden', not await pg.evaluate("Traffic.on") and await pg.evaluate("document.getElementById('t-traffic').hidden"))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            sess = []; b, ctx, pg, log, q, m = await setup(p, url, lang, sess)
-            await pg.evaluate("setMode('car', true); lsSet('gkey', '')"); t0 = await pg.evaluate("Date.now()"); await drive(pg, t0, 0, 100, 14)
-            await pg.wait_for_timeout(3000); await pg.evaluate("trafficSet(true)"); await pg.wait_for_timeout(500)   # (no tap: a first tap asks for the compass, its message would cover this one)
-            txt = await pg.evaluate("document.getElementById('toast').textContent + ' | ' + document.getElementById('s-spdb').parentElement.textContent + ' | ' + document.querySelector('#spdb small').textContent")
-            cyr = [w for w in txt.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: the speedometer, the setting and the traffic message translated', not cyr and 'Map Tiles API' in txt and (await pg.evaluate(SPD))['shown'], (txt[:220], cyr[:4]))
-            check(f'{lang}: no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

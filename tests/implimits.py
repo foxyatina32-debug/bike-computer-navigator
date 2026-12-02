@@ -22,7 +22,7 @@ GPX = lambda n: '<?xml version="1.0"?><gpx><trk><trkseg>' + ''.join(f'<trkpt lat
 async def main():
     url = serve(8927)
     async with async_playwright() as p:
-        for lang in ('ru', 'en'):
+        for lang in ('ru',):   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), geo=(32.09, 34.88))
             await pg.wait_for_timeout(1000)
             await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch); Ride.start(); 0")

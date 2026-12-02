@@ -43,12 +43,6 @@ async def main():
         check(f'version text: v{b_} (current build)', f'навигация v{b_}' in await pg.evaluate("document.body.innerText"))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, storage=STORE)
-            await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(400)
-            ver = await pg.evaluate("[...document.querySelectorAll('p.note')].map(x => x.textContent).find(x => x.includes('v' + APP_BUILD + ' ')) || ''")
-            check(f'[{lang}] version text translated', ver and not re.search('[А-Яа-яЁё]', ver), ver[:120])
-            check(f'[{lang}] no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

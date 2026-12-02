@@ -70,7 +70,7 @@ async def main():
         # ---- 3. Far from the route: «Старт и финиш — где я сейчас».
         ROUTE = [[32.10 + i * 0.001, 34.88, 20] for i in range(30)]
         HERE = (32.115, 34.8901)
-        for lang, word in (('ru', 'где я сейчас'), ('en', 'where I am now'), ('he', 'איפה שאני עכשיו')):
+        for lang, word in (('ru', 'где я сейчас'),):   # v187: Russian only
             m = Mocks()
             b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, m, geo=HERE)
             await pg.wait_for_timeout(1500)

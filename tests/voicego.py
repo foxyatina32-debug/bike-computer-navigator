@@ -60,15 +60,6 @@ async def main():
         check(f'version text: v{b_} (current build)', f'навигация v{b_}' in await pg.evaluate("document.body.innerText"))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
-            await ctx.add_init_script(SR); await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.wait_for_timeout(500)
-            await pg.click('#t-mic'); await pg.wait_for_timeout(1200); await pg.click('#vc-go'); await pg.wait_for_timeout(300)
-            s2 = await pg.evaluate("document.getElementById('vc-st').textContent")
-            await pg.click('#vc-x'); await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(300)
-            txt = s2 + ' | ' + await pg.evaluate("document.getElementById('s-ridemode').parentElement.textContent + ' | ' + ([...document.querySelectorAll('p.note')].map(x => x.textContent).find(x => x.includes('v' + APP_BUILD + ' ')) || '')")
-            check(f'[{lang}] «→» hint, «В поездке» switch and version text without Russian', re.search(r'v1\d\d ', txt) and not re.search('[А-Яа-яЁё]', txt), txt[:220])
-            check(f'[{lang}] no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())

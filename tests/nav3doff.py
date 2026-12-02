@@ -117,13 +117,6 @@ async def main():
         check("4.2 the file's tiles are drawn in 3D (by the pixels)", near(px, BLUE) and await pg.evaluate("__mbAsk") > 0, px)
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('en', 'he'):
-            b, ctx, pg, log = await start(p, url, m, lang)
-            await pg.evaluate("window.__shown = []; new MutationObserver(() => { const x = document.getElementById('toast'); if (!x.hidden) __shown.push(x.textContent); }).observe(document.getElementById('toast'), { childList: true, characterData: true, subtree: true, attributes: true })")
-            await offline(ctx, pg, True); await pg.click('#t-3d'); await ready(pg); await pg.wait_for_timeout(2500)
-            t = ' | '.join(x for x in await pg.evaluate("[...new Set(__shown)]") if '3D' in x or 'ממד' in x)
-            check(f'5 {lang}: the offline 3D message translated', t and not any('а' <= ch <= 'я' for ch in t.lower()), t)
-            check(f'no JS errors ({lang})', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

@@ -60,14 +60,6 @@ async def main():
         check('no dialog without navigation', not await pg.evaluate(ASK))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        for lang in ('he', 'en'):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, geo=(32.1001, 34.88))
-            await pg.evaluate("setMode('bike', true)")
-            await pg.evaluate(f"Nav.set({{ name: 'X', coords: {json.dumps(ROUTE)}, opts: {{ mode: 'bike' }}, noAsk: true }})"); await pg.wait_for_timeout(200)
-            await pg.evaluate("setMode('car')"); await pg.wait_for_timeout(300)
-            txt = await pg.evaluate("document.querySelector('#ask-remode .box').innerText")
-            ru = [w for w in txt.split() if any('Ѐ' <= ch <= 'ӿ' for ch in w)]
-            check(f'{lang}: the dialog translated', await pg.evaluate(ASK) and not ru, (txt.replace('\n', ' | ')[:140], ru[:5]))
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

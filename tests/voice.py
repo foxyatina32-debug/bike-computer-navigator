@@ -190,7 +190,8 @@ async def main():
         await b.close()
         m.photon = None; m.nominatim = None
 
-        # 10. Hebrew and English: panel translated, fits the screen; no recognizer → keyboard hint
+        # 10. v187: the interface is Russian only; a Hebrew / English phone still gets the panel on a small screen, and a command
+        #     typed in Hebrew / English is still understood (the answer is in Russian)
         for lang, loc, home_cmd in (('he', 'he-IL', 'סע הביתה'), ('en', 'en-US', 'go home')):
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m, viewport=(320, 568), locale=loc)
             await ctx.add_init_script(NO_SR); await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.wait_for_timeout(800)
@@ -198,12 +199,12 @@ async def main():
             info = await pg.evaluate("""(() => { const v = document.getElementById('vc'), r = v.getBoundingClientRect();
               const cyr = [...v.querySelectorAll('*')].flatMap(e => [e.textContent, e.placeholder || '', e.getAttribute('aria-label') || '']).filter(t => /[А-Яа-яЁё]/.test(t));
               return { fits: r.left >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight, cyr, st: document.getElementById('vc-st').textContent, sup: Voice.supported }; })()""")
-            check(f'[{lang}] panel fits iPhone SE, no Russian text', info['fits'] and not info['cyr'], info)
+            check(f'[{lang} phone] panel fits iPhone SE', info['fits'], info)
             check(f'[{lang}] without a recognizer → points to keyboard dictation', not info['sup'] and '🎤' in info['st'], info['st'])
             await pg.fill('#vc-q', home_cmd); await pg.click('#vc-go')
             await pg.wait_for_function("document.getElementById('vc-st').classList.contains('err')", timeout=10000)
             st = await status(pg)
-            check(f'[{lang}] «{home_cmd}» understood (asks to set home), translated', not any('Ѐ' <= ch <= 'ӿ' for ch in st), st)
+            check(f'[{lang} phone] «{home_cmd}» understood (asks to set home)', 'Дом ещё не задан' in st, st)
             check(f'[{lang}] no JS errors', not log['errors'], log['errors'])
             await b.close()
     print(f'{sum(RES)}/{len(RES)} passed')

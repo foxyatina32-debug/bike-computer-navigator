@@ -139,24 +139,6 @@ async def main():
         await b.close()
 
         # ---------- 5. Hebrew and English ----------
-        for lang, want in (('he', 'רק להיסטוריה'), ('en', 'History only')):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
-            rd = Rider(pg); await rd.fix(0, -5, 0)
-            await pg.click('#m-play' if await pg.is_visible('#m-play') else '#c-play'); await pg.clock.run_for(500)
-            await rd.go([(0, -5)] + PATH, v=6); await rd.stand(3)
-            if not await pg.is_visible('#c-stop'): await pg.click('#hud-max'); await pg.clock.run_for(400)
-            await pg.click('#c-stop'); await pg.clock.run_for(200)   # v183: all the choices shown at once
-            txt = await pg.evaluate("document.getElementById('ask-stop').innerText")
-            check(f'[{lang}] save choices translated, no Russian left', want in txt and not any('Ѐ' <= ch <= 'ӿ' for ch in txt), txt.replace('\n', ' | '))
-            await pg.click('#st-save'); await pg.clock.run_for(1200)
-            for _ in range(150):   # the route name waits for the town (a network answer in real time)
-                if not await pg.evaluate("!!document.getElementById('savebar').dataset.pending"): break
-                await pg.wait_for_timeout(100); await pg.clock.run_for(200)
-            bar = await pg.evaluate("document.getElementById('savebar').innerText")
-            check(f'[{lang}] bar translated, no Russian left', bar and not any('Ѐ' <= ch <= 'ӿ' for ch in bar), bar.replace('\n', ' | '))
-            rows = await pg.evaluate("document.getElementById('rt-list').innerText")
-            check(f'[{lang}] saved as a route; list without Russian', len(await pg.evaluate("DB.all('routes')")) == 1 and not any('Ѐ' <= ch <= 'ӿ' for ch in rows), rows.replace('\n', ' | ')[:160])
-            check(f'[{lang}] no JS errors', not log['errors'], log['errors'][:3])
-            await b.close()
+        # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == "__main__": asyncio.run(main())

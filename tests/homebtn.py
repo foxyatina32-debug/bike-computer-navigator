@@ -8,7 +8,7 @@ def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL
 async def main():
     url = serve(8777)
     async with async_playwright() as p:
-        for lang, word in [('ru', 'Поехали домой'), ('en', 'Go home'), ('he', 'סע הביתה')]:
+        for lang, word in [('ru', 'Поехали домой')]:   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), viewport=(375, 667), geo=(32.09, 34.88))
             await pg.wait_for_timeout(1500)
             await pg.click('.tabs [data-tab="routes"]'); await pg.wait_for_timeout(400)

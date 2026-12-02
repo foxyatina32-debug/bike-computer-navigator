@@ -15,7 +15,7 @@ def over(a, b): return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[
 async def main():
     url = serve(8807)
     async with async_playwright() as p:
-        for lang, vp in (('ru', (430, 932)), ('he', (375, 667)), ('ru', (844, 390))):
+        for lang, vp in (('ru', (430, 932)), ('ru', (375, 667)), ('ru', (844, 390))):   # v187: Russian only — the small screen kept
             tag = f'{lang} {vp[0]}×{vp[1]}'
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), viewport=vp, geo=(32.0901, 34.88))
             await pg.wait_for_timeout(1500)
