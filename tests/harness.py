@@ -21,7 +21,8 @@ def ensure_libs():
 
 def app_html():
     src = open(APP + '/index.html', encoding='utf-8').read()
-    i = src.index('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>')
+    # the tag carries integrity / crossorigin (v182) — found by its address
+    i = re.search(r'<script src="https://cdn\.jsdelivr\.net/npm/leaflet@1\.9\.4/dist/leaflet\.js"[^>]*></script>', src).start()
     j = src.index('<script>', i); k = src.rindex('</script>')
     main = src[j + len('<script>'):k]
     loader = '''<script type="module">

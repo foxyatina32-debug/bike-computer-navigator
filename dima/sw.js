@@ -1,7 +1,8 @@
 // Velokomp service worker: keeps the app shell and libraries available offline.
 // Map tiles are cached by the page itself (Cache Storage "velo-tiles-v1").
 const SHELL = 'velo-me-shell-v3';   // v174   // v167: + the splash pictures   // v129: pages never wait for a slow network more than 4 s
-const LIBS = 'velo-libs-v1';
+// v182: the page now checks the map libraries' integrity (SRI) — an old opaque copy would fail that check, so a fresh cache
+const LIBS = 'velo-libs-v2';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash-end.jpg', './russo-cyr.woff2', './russo-lat.woff2', './unbounded-cyr.woff2', './unbounded-lat.woff2'];
 const LIB_HOSTS = ['cdn.jsdelivr.net'];
 // Libraries are cached at install, so the app opens with no network even on the second ever launch.
@@ -19,12 +20,18 @@ const LIB_URLS = [
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
     caches.open(SHELL).then(c => c.addAll(SHELL_FILES)),
-    caches.open(LIBS).then(c => Promise.all(LIB_URLS.map(u => c.match(u).then(hit => hit || fetch(u, { mode: 'cors' }).then(r => r.ok && c.put(u, r))).catch(() => {}))))
+    // v182: a readable copy from the previous libraries cache is moved over (offline starts keep working after the update)
+    caches.open(LIBS).then(c => Promise.all(LIB_URLS.map(u => c.match(u).then(async hit => {
+      if (hit) return;
+      const old = await caches.open('velo-libs-v1').then(o => o.match(u)).catch(() => null);
+      if (old && old.type !== 'opaque' && old.ok) return c.put(u, old);
+      const r = await fetch(u, { mode: 'cors' }); if (r.ok) return c.put(u, r);
+    }).catch(() => {}))))
   ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('velo-me-shell') && k !== SHELL).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => (k.startsWith('velo-me-shell') && k !== SHELL) || (k.startsWith('velo-libs') && k !== LIBS)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -33,7 +40,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (LIB_HOSTS.includes(url.hostname)) {
     e.respondWith(caches.open(LIBS).then(async c => {
-      const hit = await c.match(req.url); if (hit) return hit;
+      // an opaque copy cannot answer a request that checks integrity (crossorigin) — the browser would refuse it: ask the network
+      const hit = await c.match(req.url); if (hit && !(hit.type === 'opaque' && req.mode === 'cors')) return hit;
       const res = await fetch(req); if (res.ok || res.type === 'opaque') c.put(req.url, res.clone()); return res;
     }));
     return;
