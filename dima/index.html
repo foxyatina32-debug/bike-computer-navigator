@@ -395,6 +395,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .seg button{flex:1;border-radius:11px;padding:9px 4px;font-size:14px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--accent);color:var(--accent-ink)}
 .seg button:disabled{opacity:.3}
+/* v188: no manual offline downloads — the corridor buttons and «Скачать всё» of a new device are not shown */
+.cordl,#nd-all{display:none!important}
 /* v187: the routing engines row fits a 375 px iPhone in Russian (5 buttons; «Встроенный» stuck out by ~28 px) */
 #pl-engine{flex-wrap:wrap}#pl-engine button{flex:1 1 auto;padding-left:3px;padding-right:3px;font-size:12px}   /* fonts wider than ours: the row wraps instead of sticking out */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
@@ -1559,7 +1561,6 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <details class="grp" data-g="map"><summary><span>🗺️ Карта и вид</span><small>Слои, тёмная карта, поворот, цвет маршрута</small></summary>
   <h3>Карта</h3>
   <button class="btn" id="s-layers" style="width:100%;margin-bottom:8px">🗂️ Слои карты: основа и поверх</button>
-  <label class="chk"><input type="checkbox" id="s-darkmap" checked> Тёмная карта</label>
   <h3>Экран</h3>
   <div class="seg segw" id="s-theme"><button data-t="dark">🌙 Тёмный как Google Maps</button><button data-t="md">🗺 Как Google Maps</button></div>
   <label class="chk" id="s-gs-wrap"><input type="checkbox" id="s-gsearch" checked> Строка поиска сверху</label>
@@ -1580,7 +1581,10 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <p class="note" style="margin:0 0 6px">Если карта не крутится: нажмите «Включить компас» и пришлите снимок этой строки.</p>
   </details>
   </details>
-  <details class="grp" data-g="off"><summary><span>📥 Офлайн</span><small>Скачать карты и дороги, обновления, хранилище</small></summary>
+  <details class="grp" data-g="off"><summary><span>💾 Хранилище</span><small>Кэш карт и место на телефоне</small></summary>
+  <!-- v188: ручная загрузка карт, офлайн-маршрутизация и MBTiles убраны из интерфейса; элементы скрыты, чтобы код, который
+       их читает (уже скачанные области, обновление), работал как раньше. Автоматический кэш карт остался. -->
+  <div id="off-legacy" hidden>
   <h3>Подготовить район без сети</h3>
   <p class="note" style="margin:0 0 6px">Одной кнопкой — карта видимой области (с MTB-трассами) и дороги и тропы для маршрутов без интернета. Ниже — то же по отдельности.</p>
   <button class="btn pri" id="prep-go">📥 Подготовить район без сети</button>
@@ -1611,6 +1615,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <input type="file" id="mb-file" hidden>
   <div class="list" id="mb-list" style="margin-top:10px"></div>
   <p class="note">Растровые MBTiles (PNG/JPG/WebP), например из MOBAC. Векторные не поддерживаются. На iPhone комфортно до ~300 МБ.</p>
+  </div>
   <h3>Хранилище</h3>
   <p class="note" id="st-quota"></p>
   <div class="row"><button class="btn" id="st-persist">Запретить автоочистку</button><button class="btn dng" id="st-clear-tiles">Очистить кэш карт</button></div>
@@ -1639,10 +1644,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <p class="note" id="bk-last"></p>
   <input type="file" id="bk-file" hidden>
   </details>
-  <details class="grp" data-g="adv"><summary><span>⚙️ Для продвинутых</span><small>Pro-режим, ключи карт, Google, свой прокси</small></summary>
-  <h3>Режим приложения</h3>
-  <label class="chk"><input type="checkbox" id="s-pro"> Pro-режим (для продвинутых)</label>
-  <p class="note" style="margin:0 0 6px 34px">Добавляет ключи карт (Thunderforest, Mapy.com, Google), карты и маршруты Google, свои карты MBTiles, загрузку через прокси и все слои карты. Без него — только бесплатные карты: OpenStreetMap, Israel Hiking, CyclOSM, OpenTopoMap.</p>
+  <details class="grp" data-g="adv"><summary><span>⚙️ Для продвинутых</span><small>Ключи карт, Google, свой прокси</small></summary>
   <h3 data-pro>Ключи карт</h3>
   <p class="note" style="margin-top:0">Бесплатные ключи для карт Thunderforest (Outdoors, OpenCycleMap, Landscape — 150 000 тайлов в месяц) и Mapy.com (250 000 в месяц). Ключи хранятся на этом телефоне, а если вы вошли в аккаунт — ещё и в нём (так они появятся на других ваших телефонах). В файл резервной копии ключи не попадают.</p>
   <div class="row"><input type="password" id="k-tf" placeholder="Ключ Thunderforest" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn" id="k-tf-save">Сохранить</button></div>
@@ -2093,7 +2095,8 @@ S.headingUp = S.orient !== 'north';
 // v187: the ride types «Бег» and «Поход» are gone from the choice — a saved one records as «Ходьба» (old rides keep their type)
 if (S.act === 'run' || S.act === 'hike') S.act = 'walk';
 const saveS = () => lsSet('settings', S);
-const darkMapOn = () => !!S.darkmap && !document.body.classList.contains('sun');
+// v188: the map follows the look — «Тёмный» darkens it, «Как Google Maps» keeps it light (the «Тёмная карта» switch is gone)
+const darkMapOn = () => !document.body.classList.contains('sun');
 // «Привет, Вело» (microphone listening by itself) is switched off for good at the owner's request: voice only by 🎤.
 if (S.wakeword) { S.wakeword = false; saveS(); }
 if (!S.compassOn2) { S.compassOn2 = 1; S.compass = true; saveS(); }
@@ -2429,11 +2432,8 @@ window.addEventListener('resize', syncSheetMax);
 function openSetting(sel) { showTab('profile'); const el = $(sel); if (!el) return; const g = el.closest('details.grp'); if (g) g.open = true; setTimeout(() => el.scrollIntoView({ block: 'center' }), 50); }
 (function initPro() {
   $$('.sheet h3[data-pro]').forEach(h => { const box = h.closest('.sbox'); (box || h).classList.add('pro-only'); });
-  let pro = lsGet('pro', null);
-  // First start after this update: whoever already uses keys, Google, own maps or a non-basic map keeps Pro, nothing disappears.
-  if (pro === null) pro = !!(lsGet('gkey', '') || lsGet('tfkey', '') || lsGet('mapykey', '') || !BASIC_BASES.includes(lsGet('base', 'ihm_mtb_he')));
-  setPro(pro, true);
-  $('#s-pro').onchange = e => setPro(e.target.checked);
+  // v188: Pro is always on — the switch is gone (one rider, keys already in): every map, the keys, Google, the proxy
+  setPro(true, true);
 })();
 function showTab(t, fromHistory) {
   const wasOpen = $$('.sheet').some(x => !x.hidden);
@@ -2507,7 +2507,7 @@ setInterval(syncPages, 700); setTimeout(syncPages, 0);
 
 /* ================= settings UI ================= */
 function applySettings() {
-  ['autopause', 'autorec', 'autozoom', 'voice', 'reroute', 'tofinish', 'newways', 'wake', 'darkmap'].forEach(k => $('#s-' + k).checked = !!S[k]);
+  ['autopause', 'autorec', 'autozoom', 'voice', 'reroute', 'tofinish', 'newways', 'wake'].forEach(k => $('#s-' + k).checked = !!S[k]);
   $('#s-compactnav').checked = !!S.compactNav; $('#s-ridemode').checked = S.rideMode !== false; $('#s-places').checked = !!S.places; $$('#s-orient button').forEach(b => b.classList.toggle('on', b.dataset.o === S.orient));
   $('#map').classList.toggle('darkmap', darkMapOn());
   if (tileLayers.google && tileLayers.google._map) tileLayers.google.refresh();
@@ -2567,7 +2567,7 @@ $('#g-save').onclick = async () => {
   try { await googleRoute([[32.0853, 34.7818], [32.0800, 34.7806]], {}, { quiet: true }); $('#g-st').textContent += ' ✓ Маршруты Google работают.'; }
   catch (e) { $('#g-st').textContent += ' ✗ Маршруты Google: ' + e.message; }
 };
-['autopause', 'autorec', 'autozoom', 'voice', 'reroute', 'tofinish', 'newways', 'wake', 'darkmap'].forEach(k => $('#s-' + k).onchange = e => { S[k] = e.target.checked; saveS(); applySettings(); updateWake(); });
+['autopause', 'autorec', 'autozoom', 'voice', 'reroute', 'tofinish', 'newways', 'wake'].forEach(k => $('#s-' + k).onchange = e => { S[k] = e.target.checked; saveS(); applySettings(); updateWake(); });
 $('#s-weight').value = S.weight || '';
 $('#s-zoombtns').checked = S.zoomBtns !== false;
 $('#s-zoombtns').onchange = e => { S.zoomBtns = e.target.checked; saveS(); placeGpxBtn(); };
@@ -4434,9 +4434,9 @@ async function builtinRoute(points, bk, terrain, x = {}) {
     if (on && inside(on.bbox, points)) G = on.G;
     else if (pend && inside(pend.bbox, points)) G = await pend.p; // several routes asked at once share one download
     else {
-      if (await reallyOffline()) throw new Error('нет интернета и нет скачанной области. Настройки → Офлайн-маршрутизация');   // v174
+      if (await reallyOffline()) throw new Error('нет интернета — встроенному движку нужны дороги из OpenStreetMap');   // v174
       const bb = bboxOf(points, 0.02);
-      if (areaKm2(bb) > AREA_MAX) throw new Error('слишком дальний маршрут для встроенного движка — выберите BRouter или скачайте область');
+      if (areaKm2(bb) > AREA_MAX) throw new Error('слишком дальний маршрут для встроенного движка — выберите BRouter');
       if (!x.quiet) toast('Загружаю дороги и тропы OSM…', 4000);
       const p = overpass(overpassGraphQuery(...bb, 90)).then(j => makeGraph(compactOverpass(j)));
       Graphs.pending = { bbox: bb, p };
@@ -7769,7 +7769,7 @@ async function preRender() {
   if (shabbatAt(new Date(t0), +mid[0], +mid[1]) || shabbatAt(new Date(arr), +mid[0], +mid[1]))
     row('🕯', PR3('Шабат: многие кафе и магазины по пути закрыты', 'Shabbat: many cafés and stores on the way are closed', 'שבת: הרבה בתי קפה וחנויות בדרך סגורים'), PR3('Возьмите еду и воду с собой', 'Take food and water with you', 'קחו אוכל ומים איתכם'), true);
   // --- v179: the offline map along the route — on the phone or not (checked below, a sample of its tiles)
-  if (Pre.cor != null) { const f = Pre.cor; row('🗺', f >= 0.95 ? PR3('Офлайн-карта вдоль маршрута скачана', 'The offline map along the route is downloaded', 'המפה הלא מקוונת לאורך המסלול הורדה') : f > 0.05 ? PR3('Офлайн-карта вдоль маршрута скачана частично', 'The offline map along the route is partly downloaded', 'המפה הלא מקוונת לאורך המסלול הורדה חלקית') : PR3('Офлайн-карты вдоль маршрута нет', 'No offline map along the route', 'אין מפה לא מקוונת לאורך המסלול'),
+  if (Pre.cor != null && Pre.cor >= 0.95) { const f = Pre.cor; row('🗺', f >= 0.95 ? PR3('Офлайн-карта вдоль маршрута скачана', 'The offline map along the route is downloaded', 'המפה הלא מקוונת לאורך המסלול הורדה') : f > 0.05 ? PR3('Офлайн-карта вдоль маршрута скачана частично', 'The offline map along the route is partly downloaded', 'המפה הלא מקוונת לאורך המסלול הורדה חלקית') : PR3('Офлайн-карты вдоль маршрута нет', 'No offline map along the route', 'אין מפה לא מקוונת לאורך המסלול'),
     f >= 0.95 ? '' : PR3('Без сети карта будет пустой — скачайте её кнопкой ниже', 'Without network the map will be blank — download it with the button below', 'בלי רשת המפה תהיה ריקה — הורידו אותה בכפתור למטה'), f < 0.95); $('#pre-off').hidden = !tileCache || f >= 0.95; }
   // --- v177: one-way ways ridden the wrong way (asked below with the weather; any route — a file, a link, the generator's)
   if (Pre.ow && Pre.ow.length) row('⛔', `${PR3('Против одностороннего движения', 'Against one-way traffic', 'נגד כיוון התנועה')}: ${Pre.ow.length} · ${PR3('первый через', 'the first in', 'הראשון בעוד')} ${fmtKm(Pre.ow[0].at)} ${tr('км')}${Pre.ow[0].name ? ' (' + esc(Pre.ow[0].name) + ')' : ''}`, PR3('По данным OpenStreetMap. Там ведите велосипед или объезжайте', 'From OpenStreetMap. Walk the bike there or ride round', 'לפי OpenStreetMap. שם הובילו את האופניים או עקפו'), true);
@@ -7926,7 +7926,7 @@ const pinIcon = kind => L.divIcon({ className: '', iconSize: [26, 26], iconAncho
 function miniMap(el, tr, opts = {}) {
   const pts = tr.filter(p => isFinite(p[0]) && isFinite(p[1])); if (pts.length < 2) { el.classList.add('nomap'); return null; }
   const m = L.map(el, { trackResize: !!opts.live, zoomControl: false, attributionControl: false, rotate: false, rotateControl: false, compassControl: false, dragging: !!opts.live, touchZoom: !!opts.live, scrollWheelZoom: false, doubleClickZoom: !!opts.live, boxZoom: false, keyboard: false, tap: false, maxZoom: 18 });
-  el.classList.toggle('darkmap', !!S.darkmap);
+  el.classList.toggle('darkmap', darkMapOn());   // v188: like the big map — by the look
   miniTiles().addTo(m);
   const ll = pts.map(p => [p[0], p[1]]), lls = segLL(pts, opts.brk);
   if (opts.colors) opts.colors.forEach(([seg, col]) => L.polyline(seg, { color: col, weight: 6, opacity: 1, interactive: false, lineCap: 'round' }).addTo(m));
@@ -11516,10 +11516,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '187';
+const APP_BUILD = '188';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-02', APP_NEWS = "Приложение стало проще: только русский язык, в Настройках две темы («Тёмный» и «Как Google Maps»), запись — Вело, Ходьба, Авто; убрана кнопка регистрации";
+const APP_DATE = '2026-12-02', APP_NEWS = "Ещё проще: без ручной загрузки офлайн-карт и MBTiles (кэш карт остался, раздел «Хранилище»), Pro-режим включён всегда, тёмная карта — по теме («Тёмный» — тёмная, «Как Google Maps» — светлая)";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -11577,10 +11577,9 @@ async function newDevRender() {
   const rows = [
     `<div class="item"><span class="t">📍 ${tr('Геолокация')}</span>${gs === 'granted' ? ok('разрешена') : `<span class="a"><button class="btn sm pri" id="nd-geo">${tr('Разрешить')}</button></span>`}</div>`,
     `<div class="item"><span class="t">🧭 ${tr('Компас')}</span>${!compassNeedsTap() ? ok('не нужен разрешение') : Compass.perm === 'granted' ? ok('разрешена') : `<span class="a"><button class="btn sm pri" id="nd-cmp">${tr('Включить')}</button></span>`}</div>`,
-    `<div class="item"><span class="t">🗺 ${tr('Офлайн-карты как на прежнем устройстве')}</span><span class="s">${m.maps.length ? `${m.maps.length} ${tr('областей')} · ≈${tiles.toLocaleString(LOC)} тайлов` : '✓ ' + tr('уже здесь')}</span></div>`,
-    `<div class="item"><span class="t">🛣 ${tr('Дороги для маршрутов без сети')}</span><span class="s">${m.roads.length ? `${m.roads.length} ${tr('областей')}: ${m.roads.slice(0, 4).map(r => esc(r.name)).join(', ')}` : '✓ ' + tr('уже здесь')}</span></div>`,
+    // v188: offline maps / roads / own map files of the other device are not offered (no manual downloads)
   ];
-  if (m.files.length) rows.push(`<div class="item"><span class="t">📁 ${m.files.map(f => esc(f.name)).join(', ')}</span><span class="s">${tr('Свои файлы карт — добавьте файлом на этом устройстве (через аккаунт такие большие файлы не передаются)')}</span></div>`);
+  if (false && m.files.length) rows.push(`<div class="item"><span class="t">📁 ${m.files.map(f => esc(f.name)).join(', ')}</span><span class="s">${tr('Свои файлы карт — добавьте файлом на этом устройстве (через аккаунт такие большие файлы не передаются)')}</span></div>`);
   $('#nd-rows').innerHTML = rows.join('');
   $('#nd-all').hidden = !(m.maps.length || m.roads.length); $('#nd-all-s').textContent = m.maps.length || m.roads.length ? `${m.maps.length + m.roads.length} ${tr('областей')}` : '';
   const g = $('#nd-geo'); if (g) g.onclick = async () => { geoRetry(); setTimeout(newDevRender, 2500); };
@@ -11621,7 +11620,7 @@ $('#nd-open').onclick = () => newDevOpen();
 async function newDevCheck() {
   try { if (!Acct.u || lsGet('newdevDone', 0)) { newDevRender(); return; }
     const m = await newDevRender();   // opened by itself only when maps / roads / files are missing here (the permissions are in it, not a reason)
-    const want = m.maps.some(a => !m.skipped(a)) || m.roads.some(r => !m.skipped(r)) || m.files.length;
+    const want = false;   // v188: no offline maps / roads to bring over — the dialog no longer opens by itself (Настройки → Данные → «Новое устройство»)
     if (want && $$('.ask').every(a => a.hidden) && Ride.status === 'idle') newDevOpen(); } catch {}
 }
 setTimeout(newDevCheck, 4000);
@@ -11757,7 +11756,7 @@ function askResume(an) {
 }
 window.addEventListener('hashchange', () => { if (/^#share&/.test(location.hash)) { openSharedLink(); return; } if (location.hash === '#add') { openAdd(); try { history.replaceState(null, '', location.pathname + location.search); } catch {} } });
 window.addEventListener('online', () => toast('Интернет есть'));
-window.addEventListener('offline', () => toast('Нет интернета — работают офлайн-карты и сохранённые маршруты', 4000));
+window.addEventListener('offline', () => toast('Нет интернета — работают сохранённые маршруты и уже загруженные участки карты', 4000));
 
 /* ================= Voice commands: «поехали домой», «поехали в Модиин», «поехали 31.95, 34.88» ================= */
 // Speech → text: the browser's own recognizer (Safari: webkitSpeechRecognition). Where it is missing, the text field

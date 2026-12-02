@@ -1,4 +1,4 @@
-# Step 1: Basic / Pro mode. Step 2: customizable telemetry cells (long press → metric).
+# Step 1: Pro mode (v188: always on). Step 2: customizable telemetry cells (long press → metric).
 # Run: python3 tests/dash.py
 import asyncio, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,31 +16,15 @@ async def longpress(pg, sel, ms=750):
 async def main():
     url = serve(8784)
     async with async_playwright() as p:
-        # ---- fresh user: Basic by default ----
+        # ---- v188: Pro always on, no switch (Basic mode and MBTiles are gone) ----
         m = Mocks(); b, ctx, pg, log = await open_app(p, url + '?lang=ru', m)
         await pg.evaluate("showTab('profile')"); await pg.wait_for_timeout(300)
-        st = await pg.evaluate(f"({{ pro: isPro(), keys: {VIS}('#k-tf'), google: {VIS}('#g-key'), mb: {VIS}('#mb-list'), sw: {VIS}('#s-pro') }})")
-        check('fresh user: Basic, keys / Google / MBTiles hidden, Pro switch visible', not st['pro'] and not st['keys'] and not st['google'] and not st['mb'] and st['sw'], st)
-        await pg.evaluate("showTab('layers')"); await pg.wait_for_timeout(300)
-        bases = await pg.evaluate("[...document.querySelectorAll('#ly-base input')].map(i => i.value)")
-        check('Basic: only free base maps', sorted(bases) == sorted(['ihm_mtb_he', 'ihm_mtb_en', 'ihm_he', 'osm', 'cyclosm', 'topo', 'sat']), bases)
-        await pg.evaluate("showTab('routes'); routeSeg('plan')"); g1 = await pg.evaluate(f"{VIS}('#pl-engine [data-e=google]')")
-        await pg.evaluate("showTab('routes'); routeSeg('mine')"); px1 = await pg.evaluate(f"{VIS}('#url-proxy')")
-        check('Basic: no Google engine, no proxy option', not g1 and not px1, (g1, px1))
-        # switch on Pro
-        await pg.evaluate("showTab('profile')"); await pg.click('#s-pro'); await pg.wait_for_timeout(300)
-        st2 = await pg.evaluate(f"({{ pro: isPro(), keys: {VIS}('#k-tf'), google: {VIS}('#g-key'), mb: {VIS}('#mb-list'), saved: lsGet('pro') }})")
+        st = await pg.evaluate(f"({{ pro: isPro(), keys: {VIS}('#k-tf'), google: {VIS}('#g-key'), sw: !!document.getElementById('s-pro') }})")
+        check('fresh user: Pro on, keys and Google shown, no switch', st['pro'] and st['keys'] and st['google'] and not st['sw'], st)
         await pg.evaluate("showTab('layers')"); n_all = await pg.evaluate("document.querySelectorAll('#ly-base input').length")
-        check('Pro on: keys, Google, MBTiles and all layers; remembered', st2['pro'] and st2['keys'] and st2['google'] and st2['mb'] and st2['saved'] is True and n_all > 6, f"{st2} · {n_all} layers")
-        await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.wait_for_timeout(500)
-        check('Pro survives a restart', await pg.evaluate("isPro()"))
-        # switch Pro off while on a Pro-only map → back to a free map
-        await pg.evaluate("setBase('esri_topo'); lsSet('base', 'esri_topo'); setPro(false, true)")
-        check('Pro off on a Pro map → free map', await pg.evaluate("baseKey") == 'ihm_mtb_he')
-        await b.close()
-        # ---- existing user with a Google key: stays Pro (nothing disappears) ----
-        b, ctx, pg, log2 = await open_app(p, url + '?lang=ru', Mocks(), storage=[['velo:gkey', '"AIzaX"']])
-        check('existing user with keys: Pro kept automatically', await pg.evaluate("isPro()"))
+        check('all base maps offered', n_all > 7, n_all)
+        await pg.evaluate("showTab('routes'); routeSeg('plan')"); g1 = await pg.evaluate(f"{VIS}('#pl-engine [data-e=google]')")
+        check('the Google engine offered', g1)
         await b.close()
 
         # ---- Step 2: cells ----
