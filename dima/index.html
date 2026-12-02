@@ -58,6 +58,7 @@ const tr = (() => {
     "Файл GPX": ["GPX file", "קובץ GPX"], "Экран на руле": ["Screen on the bars", "המסך על הכידון"], "🔊 Проверить подсказки поворотов": ["🔊 Test the turn prompts", "🔊 בדיקת הנחיות הפנייה"],
     "К карте": ["To the map", "למפה"], "▶ К старту и весь маршрут": ["▶ To the start, then all of it", "▶ להתחלה ואז את כל המסלול"], "↘ С ближайшей точки": ["↘ From the nearest point", "↘ מהנקודה הקרובה"],
     "пропустишь": ["skips", "מדלג על"], "📄 GPX на сайте": ["📄 GPX on the site", "📄 GPX באתר"], "Только подъезд": ["Only the way there", "רק הדרך להתחלה"]});   // v183
+  Object.assign(D, {"«Кольцо» в «Куда поедем?» — до 10 вариантов: построенные кольца добирают список, если готовых трасс рядом мало; «Ещё варианты» больше не выключается, пока ищутся маршруты": ["«Loop» in «Where to?» — up to 10 options: built loops fill the list when there are few ready trails around; «More options» no longer goes off while routes are being found", "«מעגלי» ב«לאן נוסעים?» — עד 10 אפשרויות: מעגלים שנבנו משלימים את הרשימה כשיש מעט מסלולים מוכנים בסביבה; «אפשרויות נוספות» כבר לא נכבה בזמן חיפוש המסלולים"]});   // v184
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
   Object.assign(D, {"Ещё варианты": ["More options", "אפשרויות נוספות"], "📥 Офлайн": ["📥 Offline", "📥 לא מקוון"], "📥 Карта вдоль маршрута": ["📥 Map along the route", "📥 מפה לאורך המסלול"], "📥 Скачать карту вдоль маршрута": ["📥 Download the map along the route", "📥 הורדת המפה לאורך המסלול"],
     "Карта уже скачивается — дождитесь конца": ["The map is downloading already — wait for the end", "המפה כבר יורדת — חכו לסיום"], "Маршрут слишком длинный для одной загрузки": ["The route is too long for one download", "המסלול ארוך מדי להורדה אחת"],
@@ -9713,7 +9714,10 @@ $('#nr-load').onclick = () => loadNear();
 // Israel Hiking Map base), my saved routes and the Rochvim Kavuh catalog (start point, length, climb — its line and GPX
 // stay on the site). Each is scored against the answers; the list shows the best 10, a few of each kind.
 const GEN_KM = [10, 15, 20, 30, 40, 60, 80, 100], GEN_H = [1, 1.5, 2, 3, 4];
-const Gen = { q: null, ans: {}, step: 0, seq: 0, items: [], st: {}, me: null, turn: 0, shown: [] };
+const Gen = { q: null, ans: {}, step: 0, seq: 0, bt: 0, items: [], st: {}, me: null, turn: 0, shown: [] };
+// v184: a search is `seq`; the routes built for it come in batches («Ещё варианты» starts a new one and drops the one still running) —
+// a built batch carries {s: seq, b: batch}, the other sources the plain seq
+const genLive = my => my && typeof my === 'object' ? my.s === Gen.seq && my.b === Gen.bt : my === Gen.seq;
 const genR = q => q.area ? Math.max(2000, amax(q.area.map(p => hav(Gen.me || p, p))) + 1000) : Math.max(8000, Math.min(40000, q.km * 600));   // how far away a ready route may start (v162: the area)
 const GEN_WIND = ['на север', 'на северо-восток', 'на восток', 'на юго-восток', 'на юг', 'на юго-запад', 'на запад', 'на северо-запад'];
 const genDirWord = th => GEN_WIND[Math.round((((th % 360) + 360) % 360) / 45) % 8];
@@ -9850,6 +9854,11 @@ function genPick(q, me) {
   const savedOsm = new Set(Gen.items.filter(x => x.kind === 'mine').map(x => (String(x.src || '').match(/(relation\/\d+)/) || [])[1]).filter(Boolean));
   const sc = Gen.items.filter(x => !(x.osm && savedOsm.has(x.osm))).map(x => ({ x, s: genScore(q, x, me) })).filter(y => y.s != null).sort((a, b) => a.s - b.s);
   const cap = q.type === 'tohome' ? { gen: 10, rk: 0, mine: 0, osm: 0 } : q.area ? { gen: 8, rk: 3, mine: 3, osm: 3 } : { gen: 5, rk: 4, mine: 4, osm: 4 }, used = {}, out = [];
+  if (q.type === 'loop' && !q.area) {   // v184: ready routes keep up to 5 places, built loops fill the rest of the 10
+    const u = {}; let oth = 0;
+    for (const { x } of sc) { if (x.kind === 'gen') continue; const k = x.kind === 'mtb' || x.kind === 'bicycle' ? 'osm' : x.kind; if ((u[k] || 0) < cap[k]) { u[k] = (u[k] || 0) + 1; oth++; } }
+    cap.gen = 10 - Math.min(5, oth);
+  }
   for (const { x } of sc) {
     const k = x.kind === 'mtb' || x.kind === 'bicycle' ? 'osm' : x.kind;
     if ((used[k] || 0) >= cap[k]) continue; used[k] = (used[k] || 0) + 1; out.push(x); if (out.length >= 10) break;
@@ -9873,16 +9882,17 @@ async function genRun(a) {
   // from home: OSM routes and the Rochvim Kavuh catalog start elsewhere — not asked for
   Gen.st = { built: 'run', osm: q.from === 'home' || q.to ? 'skip' : 'run', mine: q.to ? 'skip' : 'run', rk: q.terrain === 'road' || q.from === 'home' || q.to ? 'skip' : 'run' };
   genRenderList(); setTimeout(() => { try { $('#gen-box').scrollIntoView({ block: 'start' }); } catch {} }, 60);
-  const jobs = [genJob(my, 'built', q.to ? genBuiltHome(q, me, my) : q.area ? genBuiltArea(q, me, my) : genBuilt(q, me, my))];
+  const bt = { s: my, b: ++Gen.bt };
+  const jobs = [genJob(bt, 'built', q.to ? genBuiltHome(q, me, bt) : q.area ? genBuiltArea(q, me, bt) : genBuilt(q, me, bt))];
   if (Gen.st.mine !== 'skip') jobs.push(genJob(my, 'mine', genMine(q, me)));
   if (Gen.st.osm !== 'skip') jobs.push(genJob(my, 'osm', genOsm(q, me)));
   if (Gen.st.rk !== 'skip') jobs.push(genJob(my, 'rk', genRk(q, me)));
   await Promise.all(jobs);
 }
-function genAdd(my, src, arr) { if (my !== Gen.seq) return; Gen.items = Gen.items.filter(x => x.gsrc !== src).concat((arr || []).map(x => ({ ...x, gsrc: src }))); }
+function genAdd(my, src, arr) { if (!genLive(my)) return; Gen.items = Gen.items.filter(x => x.gsrc !== src).concat((arr || []).map(x => ({ ...x, gsrc: src }))); }
 function genJob(my, src, p) {
-  return p.then(arr => { genAdd(my, src, arr); if (my === Gen.seq) Gen.st[src] = 'ok'; },
-    e => { if (my === Gen.seq) Gen.st[src] = 'err:' + ((e && e.message) || e); }).finally(() => { if (my === Gen.seq) genRenderList(); });
+  return p.then(arr => { genAdd(my, src, arr); if (genLive(my)) Gen.st[src] = 'ok'; },
+    e => { if (genLive(my)) Gen.st[src] = 'err:' + ((e && e.message) || e); }).finally(() => { if (genLive(my)) genRenderList(); });
 }
 async function genMine(q, me) {
   const R = genR(q);
@@ -9934,10 +9944,10 @@ const ontoLine = (pts, c) => pts.map(p => { let b = null, bd = Infinity; for (co
 // Built here: loops through three points on a circle (resized until the length is within ~12 %, as «Кольцо от меня»)
 // and one-way rides towards a point in the chosen direction; three at a time.
 const genAt = (c, b, d) => [c[0] + Math.cos(b * D2R) * d / 110540, c[1] + Math.sin(b * D2R) * d / (111320 * Math.cos(c[0] * D2R))];
-async function genLoopAt(me, th, L, o) {
+async function genLoopAt(me, th, L, o, sp = 90) {   // sp: how far round the circle the side points are (v184: other shapes)
   let r = L / (2 * Math.PI) * 0.8, best = null;
   for (let k = 0; k < 3; k++) {
-    const C = genAt(me, th, r), pts = [me, genAt(C, th - 90, r), genAt(C, th, r), genAt(C, th + 90, r), me];
+    const C = genAt(me, th, r), pts = [me, genAt(C, th - sp, r), genAt(C, th, r), genAt(C, th + sp, r), me];
     const res = noSpurs(await routeVia(pts, o, { quiet: true, timeout: 20000 })), len = cumDist(res.coords).pop();   // v161: no tails
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len };
     if (Math.abs(len - L) / L <= 0.12) break;
@@ -9957,21 +9967,30 @@ async function genOneAt(me, th, L, o) {
 }
 async function genBuilt(q, me, my) {
   const o = genOpts(q), L = q.km * 1000, t = Gen.turn || 0;
-  const sh = t ? (t % 2 ? 1 : -1) * 20 * Math.ceil(t / 2) : 0;   // «Ещё варианты»: turned a little each time
+  const sh = q.type === 'loop' ? [0, 10, -10, 5, -5, 15, -15][t % 7] : t ? (t % 2 ? 1 : -1) * 20 * Math.ceil(t / 2) : 0;   // «Ещё варианты»: turned a little each time
   const base = q.dir != null ? q.dir + sh : (t * 50 + 20) % 360, V = [];
-  if (q.type !== 'one') (q.dir != null ? [0, -40, 40] : [0, 120, 240]).forEach(x => V.push({ loop: true, th: base + x }));
+  if (q.type === 'loop') {
+    // v184: «Кольцо» — up to 10 loops: five directions × two shapes (other shapes again on «Ещё варианты»)
+    const offs = q.dir != null ? [0, -20, 20, -40, 40] : [0, 72, 144, 216, 288], sps = t % 2 ? [72, 110] : [90, 55];
+    sps.forEach((sp, j) => offs.forEach(x => V.push({ loop: true, th: base + x + (q.dir == null && j ? 36 : 0), sp })));
+  } else if (q.type !== 'one') (q.dir != null ? [0, -40, 40] : [0, 120, 240]).forEach(x => V.push({ loop: true, th: base + x }));
   if (q.type !== 'loop') (q.dir != null ? [-15, 15] : q.type === 'one' ? [60, 180, 300] : [60, 180]).forEach(x => V.push({ loop: false, th: base + x }));
   const out = []; let err = null, i = 0;
   const worker = async () => {
     while (i < V.length) {
-      const v = V[i++]; if (my !== Gen.seq) return;
+      const v = V[i++]; if (!genLive(my)) return;
       try {
-        const r = v.loop ? await genLoopAt(me, v.th, L, o) : await genOneAt(me, v.th, L, o);
-        if (!r || my !== Gen.seq) continue;
-        const name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
-        const ow = /^BRouter/.test(r.engine || '') ? await owViol(r.coords).catch(() => null) : null;   // v177
-        out.push(genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps, ow }, me));
-        genAdd(my, 'built', out); genRenderList();
+        const r = v.loop ? await genLoopAt(me, v.th, L, o, v.sp) : await genOneAt(me, v.th, L, o);
+        if (!r || !genLive(my)) continue;
+        let name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
+        const same = out.filter(x => x.name === name || x.name.startsWith(name + ' · ')).length; if (same) name += ' · ' + (same + 1);   // v184: several the same way
+        const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
+        if (out.some(x => x.loop === it.loop && Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 300)) continue;   // v184: the same roads twice — kept once
+        out.push(it); genAdd(my, 'built', out); genRenderList();
+        // v177: wrong-way stretches from OpenStreetMap; v184: checked after the route is shown — its queue waits behind the
+        // big OpenStreetMap searches, and the list (and «Ещё варианты») waited for it for minutes
+        if (/^BRouter/.test(r.engine || '')) Promise.race([owViol(r.coords), new Promise(z => setTimeout(z, 30000, null))]).catch(() => null)
+          .then(ow => { if (ow && ow.length && genLive(my)) { it.ow = ow; genAdd(my, 'built', out); genRenderList(); } });
       } catch (e) { err = e; }
     }
   };
@@ -9981,7 +10000,7 @@ async function genBuilt(q, me, my) {
 }
 async function genMore() {
   if (!Gen.q || !Gen.me) return;
-  Gen.turn++; const my = Gen.seq; Gen.st.built = 'run'; genRenderList();
+  Gen.turn++; const my = { s: Gen.seq, b: ++Gen.bt }; Gen.st.built = 'run'; genRenderList();   // the batch still running (if any) is dropped
   await genJob(my, 'built', Gen.q.to ? genBuiltHome(Gen.q, Gen.me, my) : Gen.q.area ? genBuiltArea(Gen.q, Gen.me, my) : genBuilt(Gen.q, Gen.me, my));
 }
 const genSrcTxt = it => it.kind === 'gen' ? tr('Построен') + (it.loop ? ' · ' + tr('кольцо') : '') : it.kind === 'mine' ? tr('Мой')
@@ -9995,7 +10014,7 @@ function genRenderList() {
   one('built', tr('Построено')); one('osm', 'OpenStreetMap'); one('mine', tr('Мои')); if (!RK.err) one('rk', 'Rochvim Kavuh');
   if (Gen.st.rk !== 'skip') { const s = rkStats(); if (RK.err) parts.push('Rochvim Kavuh — ' + RK.err); else if (s.total && s.done < s.total) parts.push(`${tr('каталог Rochvim Kavuh загружается')}: ${s.done} ${tr('из')} ${s.total}`); }
   $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
-  $('#gen-more').disabled = Gen.st.built === 'run';
+  $('#gen-more').disabled = false;   // v184: never off — a press while routes are being built starts a new batch at once
   $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
     || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
   const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
@@ -10060,7 +10079,7 @@ async function genBuiltHome(q, me, my) {
   const o = genOpts(q), H = q.to, out = [], t = Gen.turn || 0;
   let direct = null, err = null;
   if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await routeVia([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
-  if (my !== Gen.seq) return out;
+  if (!genLive(my)) return out;
   if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
   const dl = direct ? cumDist(direct.coords).pop() : hav(me, H) * 1.3;
   const L = q.short ? dl * 1.3 : q.km * 1000;
@@ -10070,9 +10089,9 @@ async function genBuiltHome(q, me, my) {
   let i = 0;
   const worker = async () => {
     while (i < V.length) {
-      const phi = V[i++]; if (my !== Gen.seq) return;
+      const phi = V[i++]; if (!genLive(my)) return;
       try {
-        const r = await genHomeVia(me, H, L, phi, o); if (!r || my !== Gen.seq) continue;
+        const r = await genHomeVia(me, H, L, phi, o); if (!r || !genLive(my)) continue;
         const it = genItem({ kind: 'gen', name: `${tr('Домой')} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same way twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }   // two detours the same way round: told apart
@@ -10171,10 +10190,10 @@ async function genBuiltArea(q, me, my) {
   const out = []; let err = null, i = 0;
   const worker = async () => {
     while (i < V.length) {
-      const v = V[i++]; if (my !== Gen.seq) return;
+      const v = V[i++]; if (!genLive(my)) return;
       try {
         const r = v.edge ? await genEdgeLoop(me, poly, cen, o, v.edge === 2) : await genAreaLoop(me, v.th, L, o, poly, cen, v.loop);
-        if (!r || my !== Gen.seq) continue;
+        if (!r || !genLive(my)) continue;
         // the same way twice (a small area gives few): kept once
         if (out.some(x => Math.abs(x.len - r.len) < r.len * .03 && hav(x.mid, genItem({ line: r.coords }, me).mid) < 150)) continue;
         const name = v.edge ? tr('Кольцо по краю участка') + (v.edge === 2 ? ' · ' + tr('в другую сторону') : '') : (v.loop ? tr('Кольцо в участке') : tr('В участке')) + ' · ' + tr(genDirWord(v.th));
@@ -10187,7 +10206,7 @@ async function genBuiltArea(q, me, my) {
   if (!out.length && err) throw err;
   // the area holds no ride as long as asked: say how long they come out (not a silent short list)
   const mx = out.length ? amax(out.map(x => x.len)) : 0;
-  if (mx && mx < L * .75 && my === Gen.seq) toast(`${tr('Участок небольшой — маршруты в нём получаются до')} ≈ ${fmtKm(mx)} ${tr('км')}. ${tr('Обведите участок побольше для более длинных')}`, 6000);
+  if (mx && mx < L * .75 && genLive(my)) toast(`${tr('Участок небольшой — маршруты в нём получаются до')} ≈ ${fmtKm(mx)} ${tr('км')}. ${tr('Обведите участок побольше для более длинных')}`, 6000);
   return out;
 }
 // drawing: one finger on the map, the area closes by itself; «Готово» → the questions
@@ -11715,10 +11734,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '183';
+const APP_BUILD = '184';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-02', APP_NEWS = "«Стоп» виден в любом разделе и всегда справа; крупнее подсказка поворота; в конце поездки сразу все способы сохранить и «Открыть поездку»; 🎤 внизу под большим пальцем; «К старту» или «С ближайшей точки» прямо на карточке маршрута; голос помощника не перебивает подсказки поворотов";
+const APP_DATE = '2026-12-02', APP_NEWS = "«Кольцо» в «Куда поедем?» — до 10 вариантов: построенные кольца добирают список, если готовых трасс рядом мало; «Ещё варианты» больше не выключается, пока ищутся маршруты";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
