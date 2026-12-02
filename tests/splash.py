@@ -50,7 +50,10 @@ async def main():
             await pg.wait_for_timeout(1500); r = await pg.evaluate(ST)
             check(f'[{vp[0]}px] the video plays, muted, inline, 720×1280', r and not r['paused'] and r['t'] > .3 and r['muted'] and r['inline'] and [r['vw'], r['vh']] == [720, 1280] and not r['still'], r)
             check(f'[{vp[0]}px] the video is whole (contain) above the readout (172 px kept below it)', r and r['fit'] == 'contain' and r['box'] == [vp[0], vp[1] - 172], r)
-            await pg.wait_for_timeout(2900)
+            # the readout fades in on its own clock (2.85–4.15 s after the page is first drawn); a slow machine draws the page late
+            # (WebKit on GitHub: > 0.5 s after it arrives) — so wait until it is shown (or the splash is gone), not a fixed 2.9 s
+            try: await pg.wait_for_function(f"(() => {{ const h = {HUD}; return !h || h.op > .99; }})()", timeout=4000, polling=100)
+            except Exception: pass
             h = await pg.evaluate(HUD)
             check(f'[{vp[0]}px] «the bike computer boots»: what it is, 4 systems ticked, «ПОЕХАЛИ», in Russo One, below the video', h and h['tag'] == 'MTB-ВЕЛОКОМПЬЮТЕР + НАВИГАТОР' and h['chips'] == ['✓GPS', '✓ТРОПЫ', '✓КАРТЫ ОФЛАЙН', '✓SOS'] and h['go'] == 'ПОЕХАЛИ ▶' and h['op'] > .9 and 'Russo One' in h['font'] and h['font_ok'] and h['tagTop'] >= h['vidBottom'] - 2, h)
             check(f'[{vp[0]}px] the name «ВЕЛЛОБАНДА» in Unbounded at the foot of the video, above the line, whole on the screen', h and h['name'] == 'ВЕЛЛОБАНДА' and h['nameOp'] > .9 and 'Unbounded' in h['nameFont'] and h['name_ok'] and h['nameBottom'] <= h['hudTop'] + 2 and h['nameL'] >= 0 and h['nameR'] <= h['vw'], h)
@@ -74,7 +77,10 @@ async def main():
         await pg.wait_for_timeout(900); await pg.mouse.click(200, 400); await pg.wait_for_timeout(600)
         check('a tap ends the splash at once', await pg.evaluate("!document.getElementById('splash')")); await b.close()
         b, pg, errs = await run(p, url, (390, 844), block_video=True)
-        await pg.wait_for_timeout(600); r = await pg.evaluate(ST); g = await gone_within(pg, 2500)
+        # the last frame fades in (.35 s) once the video gives up — wait for it rather than a fixed 0.6 s
+        try: await pg.wait_for_function(f"(() => {{ const r = {ST}; return !r || (r.still && r.endOp > .5); }})()", timeout=2000, polling=50)
+        except Exception: pass
+        r = await pg.evaluate(ST); g = await gone_within(pg, 2500)
         check('the video does not load: its last frame instead, gone soon', r and r['still'] and r['endW'] == 720 and r['endOp'] > .5 and g is not None, [r, g]); await b.close()
         b, pg, errs = await run(p, url, (390, 844), reduced=True)
         await pg.wait_for_timeout(500); r = await pg.evaluate(ST); g = await gone_within(pg, 2000)
