@@ -58,6 +58,7 @@ const tr = (() => {
     "Файл GPX": ["GPX file", "קובץ GPX"], "Экран на руле": ["Screen on the bars", "המסך על הכידון"], "🔊 Проверить подсказки поворотов": ["🔊 Test the turn prompts", "🔊 בדיקת הנחיות הפנייה"],
     "К карте": ["To the map", "למפה"], "▶ К старту и весь маршрут": ["▶ To the start, then all of it", "▶ להתחלה ואז את כל המסלול"], "↘ С ближайшей точки": ["↘ From the nearest point", "↘ מהנקודה הקרובה"],
     "пропустишь": ["skips", "מדלג על"], "📄 GPX на сайте": ["📄 GPX on the site", "📄 GPX באתר"], "Только подъезд": ["Only the way there", "רק הדרך להתחלה"]});   // v183
+  Object.assign(D, {"После выбора точки «Куда» карточка маршрута открывается сразу: проверка одностороннего движения больше не держит её, пока сервер OpenStreetMap занят": ["After choosing the «Where to» point the route card opens at once: the one-way check no longer holds it while the OpenStreetMap server is busy", "אחרי בחירת נקודת היעד כרטיס המסלול נפתח מיד: בדיקת החד-סטרי כבר לא מעכבת אותו כששרת OpenStreetMap עמוס"]});   // v185
   Object.assign(D, {"«Кольцо» в «Куда поедем?» — до 10 вариантов: построенные кольца добирают список, если готовых трасс рядом мало; «Ещё варианты» больше не выключается, пока ищутся маршруты": ["«Loop» in «Where to?» — up to 10 options: built loops fill the list when there are few ready trails around; «More options» no longer goes off while routes are being found", "«מעגלי» ב«לאן נוסעים?» — עד 10 אפשרויות: מעגלים שנבנו משלימים את הרשימה כשיש מעט מסלולים מוכנים בסביבה; «אפשרויות נוספות» כבר לא נכבה בזמן חיפוש המסלולים"]});   // v184
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
   Object.assign(D, {"Ещё варианты": ["More options", "אפשרויות נוספות"], "📥 Офлайн": ["📥 Offline", "📥 לא מקוון"], "📥 Карта вдоль маршрута": ["📥 Map along the route", "📥 מפה לאורך המסלול"], "📥 Скачать карту вдоль маршрута": ["📥 Download the map along the route", "📥 הורדת המפה לאורך המסלול"],
@@ -4743,15 +4744,18 @@ function brMix(pr) {
     return mix[0] + mix[1] + mix[2] + mix[3] > 0 ? mix : null;
   } catch { return null; }
 }
+// v185: the one-way check waits at most a few seconds — its OpenStreetMap queue can stand for minutes behind other searches
+// (slow servers, retries), and the planner showed no route card all that time; not answered in time = the route unchecked
+const owQuick = (c, ms = 8000) => Promise.race([owViol(c), new Promise((_, no) => setTimeout(() => no(new Error('one-way check: no answer')), ms))]);
 async function brouterRoute(points, bk, terrain, x = {}) {
   const r = await brouterRoute0(points, bk, terrain, x);
   if (!x.owFix || x.single) return r;
-  let v; try { v = await owViol(r.coords); } catch { return r; }   // OpenStreetMap silent: the route as it is, unchecked
+  let v; try { v = await owQuick(r.coords); } catch { return r; }   // OpenStreetMap silent or slow: the route as it is, unchecked
   if (!v.length) return { ...r, ow: [] };
   // v177: the wrong-way stretches closed (small circles at their middles) and asked once more; kept if it has fewer of them
   try {
     const avoid = (x.avoid || []).concat(v.slice(0, 12).map(q => [q.ll[0], q.ll[1], 8]));
-    const r2 = await brouterRoute0(points, bk, terrain, { ...x, avoid, quiet: true }), v2 = await owViol(r2.coords);
+    const r2 = await brouterRoute0(points, bk, terrain, { ...x, avoid, quiet: true, timeout: Math.min(x.timeout || 20000, 20000) }), v2 = await owQuick(r2.coords);
     if (v2.length < v.length && cumDist(r2.coords).pop() <= cumDist(r.coords).pop() * 1.6) return { ...r2, ow: v2, owFixed: v.length - v2.length };
   } catch {}
   return { ...r, ow: v };
@@ -11734,10 +11738,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '184';
+const APP_BUILD = '185';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-02', APP_NEWS = "«Кольцо» в «Куда поедем?» — до 10 вариантов: построенные кольца добирают список, если готовых трасс рядом мало; «Ещё варианты» больше не выключается, пока ищутся маршруты";
+const APP_DATE = '2026-12-02', APP_NEWS = "После выбора точки «Куда» карточка маршрута открывается сразу: проверка одностороннего движения больше не держит её, пока сервер OpenStreetMap занят";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
