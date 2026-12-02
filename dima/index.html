@@ -58,6 +58,7 @@ const tr = (() => {
     "Файл GPX": ["GPX file", "קובץ GPX"], "Экран на руле": ["Screen on the bars", "המסך על הכידון"], "🔊 Проверить подсказки поворотов": ["🔊 Test the turn prompts", "🔊 בדיקת הנחיות הפנייה"],
     "К карте": ["To the map", "למפה"], "▶ К старту и весь маршрут": ["▶ To the start, then all of it", "▶ להתחלה ואז את כל המסלול"], "↘ С ближайшей точки": ["↘ From the nearest point", "↘ מהנקודה הקרובה"],
     "пропустишь": ["skips", "מדלג על"], "📄 GPX на сайте": ["📄 GPX on the site", "📄 GPX באתר"], "Только подъезд": ["Only the way there", "רק הדרך להתחלה"]});   // v183
+  Object.assign(D, {"«Маршрут сюда» спрашивает, как ехать: туда разными дорогами, туда и обратно кольцом или сразу самая короткая — до 10 вариантов": ["«Route here» asks how to go: there by different ways, there and back as a loop, or the shortest at once — up to 10 options", "«מסלול לכאן» שואל איך לנסוע: לשם בדרכים שונות, הלוך וחזור במעגל או הקצרה מיד — עד 10 אפשרויות"]});   // v186
   Object.assign(D, {"После выбора точки «Куда» карточка маршрута открывается сразу: проверка одностороннего движения больше не держит её, пока сервер OpenStreetMap занят": ["After choosing the «Where to» point the route card opens at once: the one-way check no longer holds it while the OpenStreetMap server is busy", "אחרי בחירת נקודת היעד כרטיס המסלול נפתח מיד: בדיקת החד-סטרי כבר לא מעכבת אותו כששרת OpenStreetMap עמוס"]});   // v185
   Object.assign(D, {"«Кольцо» в «Куда поедем?» — до 10 вариантов: построенные кольца добирают список, если готовых трасс рядом мало; «Ещё варианты» больше не выключается, пока ищутся маршруты": ["«Loop» in «Where to?» — up to 10 options: built loops fill the list when there are few ready trails around; «More options» no longer goes off while routes are being found", "«מעגלי» ב«לאן נוסעים?» — עד 10 אפשרויות: מעגלים שנבנו משלימים את הרשימה כשיש מעט מסלולים מוכנים בסביבה; «אפשרויות נוספות» כבר לא נכבה בזמן חיפוש המסלולים"]});   // v184
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
@@ -6821,7 +6822,8 @@ function placePopup(ll, title, pin) {
   const pop = L.popup({ offset: gsPin ? [0, -32] : [0, 7], autoPanPaddingTopLeft: tl, autoPanPaddingBottomRight: br }).setLatLng(ll).setContent(`<div class="pop">${head}<div class="row"><button class="btn pri sm" data-pp="here">Маршрут сюда</button><button class="btn sm" data-pp="add">Добавить точку</button></div><div class="row" style="margin-top:6px"><button class="btn sm gm" data-pp="gm">Google Maps</button><button class="btn sm wz" data-pp="wz">Waze</button></div></div>`).openOn(map);
   pop.on('remove', () => { if (gsPin && !map.hasLayer(pop)) gsUnpin(); });
   const el = pop.getElement();
-  el.querySelector('[data-pp="here"]').onclick = () => { map.closePopup(); Plan.wps = []; addWp(ll, 'Точка на карте'); $('#pl-fromgps').checked = true; showTab('routes'); routeSeg('plan'); buildPlan(); };
+  // v186: «Маршрут сюда» asks how to go (there by different ways, a loop through it, or the shortest at once) — up to 10 options
+  el.querySelector('[data-pp="here"]').onclick = () => { map.closePopup(); areaShow(null); genOpen({ dest: { ll: [ll[0], ll[1]], name: title || '' } }, false); };
   el.querySelector('[data-pp="add"]').onclick = () => { map.closePopup(); addWp(ll); showTab('routes'); routeSeg('plan'); };
   el.querySelector('[data-pp="gm"]').onclick = () => { map.closePopup(); openExt('google', ll); };
   el.querySelector('[data-pp="wz"]').onclick = () => { map.closePopup(); openExt('waze', ll); };
@@ -9726,7 +9728,7 @@ const genR = q => q.area ? Math.max(2000, amax(q.area.map(p => hav(Gen.me || p, 
 const GEN_WIND = ['на север', 'на северо-восток', 'на восток', 'на юго-восток', 'на юг', 'на юго-запад', 'на запад', 'на северо-запад'];
 const genDirWord = th => GEN_WIND[Math.round((((th % 360) + 360) % 360) / 45) % 8];
 const genUp = s => s.charAt(0).toUpperCase() + s.slice(1);
-function genSteps() { return ['type', 'km', ...(Gen.ans && (Gen.ans.area || Gen.ans.type === 'tohome') ? [] : ['dir']), ...(BIKES[RO.bike] && BIKES[RO.bike].paved ? [] : ['terrain']), 'climb']; }
+function genSteps() { return ['type', 'km', ...(Gen.ans && (Gen.ans.area || Gen.ans.dest || Gen.ans.type === 'tohome') ? [] : ['dir']), ...(BIKES[RO.bike] && BIKES[RO.bike].paved ? [] : ['terrain']), 'climb']; }
 function genSpd() { const b = BIKES[RO.bike] || BIKES.xc; return RO.mode === 'foot' ? 1.3 : b.spd[1] * 0.9; }
 function genOpen(pre, noSkip) {
   Gen.ans = Object.assign({}, pre || {}); const st = genSteps(); startGPS();
@@ -9743,7 +9745,14 @@ function genStep() {
   const cur = k === 'type' && a.from === 'home' ? 'home' : a[k];   // v158: «from home» is shown as its own answer
   const opt = (v, t, s) => `<button class="btn opt${cur !== undefined && String(cur) === String(v) ? ' pri' : ''}" data-v="${v}"><b>${t}</b>${s ? `<span>${s}</span>` : ''}</button>`;
   let t = '', h = '';
-  if (k === 'type') { t = a.area ? 'Какой маршрут?' : 'Куда поедем?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте')
+  if (k === 'type' && a.dest) {   // v186: «Маршрут сюда» — how to get to the place (or back from it)
+    const me0 = planStartQuiet(), dn = esc(a.dest.name || tr('Точка на карте'));
+    t = PR3('Как поедем?', 'How shall we go?', 'איך נוסעים?');
+    h = `<p class="note" style="margin:0 0 8px">📍 ${dn}${me0 ? ` · ${PR3('по прямой', 'straight line', 'בקו ישר')} ${fmtKm(hav(me0, a.dest.ll))} км` : ''}</p>`
+      + opt('topt', PR3('→ Туда — разными дорогами', '→ There — different ways', '→ לשם — בדרכים שונות'), PR3('Самая короткая и подлиннее — до 10 вариантов', 'The shortest and longer ones — up to 10 options', 'הקצרה וארוכות יותר — עד 10 אפשרויות'))
+      + opt('viapt', PR3('⟳ Туда и обратно — кольцом', '⟳ There and back — a loop', '⟳ הלוך וחזור — מעגלי'), PR3('Туда одной дорогой, назад другой — до 10 вариантов', 'There one way, back another — up to 10 options', 'הלוך בדרך אחת, חזור באחרת — עד 10 אפשרויות'))
+      + opt('quick', PR3('⚡ Сразу самая короткая', '⚡ The shortest at once', '⚡ הקצרה מיד'), PR3('Один маршрут без вопросов, как раньше', 'One route without questions, as before', 'מסלול אחד בלי שאלות, כמו קודם')); }
+  else if (k === 'type') { t = a.area ? 'Какой маршрут?' : 'Куда поедем?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте')
     + (a.area ? '' : opt('home', PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית'), genHome() ? `${PR3('Старт и финиш — дома', 'Start and finish at home', 'התחלה וסיום בבית')}: ${esc(genHome().name || '')}` : PR3('Дом ещё не задан', 'Home is not set yet', 'הבית עוד לא הוגדר')))
     + (a.area ? '' : opt('tohome', PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), genHome() ? `${PR3('Отсюда до дома', 'From here to home', 'מכאן הביתה')}: ${esc(genHome().name || '')}` : PR3('Дом ещё не задан', 'Home is not set yet', 'הבית עוד לא הוגדר')))
     + opt('any', 'Неважно', 'Покажи и то, и другое')
@@ -9754,11 +9763,11 @@ function genStep() {
     t = 'Какой длины?';
     if (a.area) h += `<p class="note" style="margin:0 0 8px">${tr('Участок')}: ≈ ${fmtKm(areaPerim(a.area))} ${tr('км по краю')}, ≈ ${(areaKm2Of(a.area)).toFixed(1).replace('.', LANG === 'ru' ? ',' : '.')} ${tr('км²')}</p>`;
     const hh = x => String(x).replace('.', LANG === 'ru' ? ',' : '.');
-    const hm = a.type === 'tohome' && genHome(), me0 = hm && planStartQuiet();
+    const hm = a.dest ? a.dest : a.type === 'tohome' && genHome(), me0 = hm && planStartQuiet();   // v186: or the place of «Маршрут сюда»
     if (hm) {   // v164: the way home — the shortest one, or a detour of the length chosen
-      const D = me0 ? hav(me0, genHome().ll) : 0, base = Math.max(5, Math.ceil(D * 1.3 / 1000)), ks = [...new Set([1.5, 2, 3, 4].map(f => Math.max(base + 2, Math.round(base * f / 5) * 5 || 5)))];
-      if (me0) h += `<p class="note" style="margin:0 0 8px">${tr('До дома по прямой')}: ${fmtKm(D)} км</p>`;
-      h += `<div class="chips gq-chips"><button class="chip${+a.km === 0 ? ' on' : ''}" data-km="0">${tr('Самая короткая')}</button>${ks.map(x => `<button class="chip${+a.km === x ? ' on' : ''}" data-km="${x}">${x} км</button>`).join('')}</div>`
+      const via = a.type === 'viapt', D = me0 ? hav(me0, hm.ll) : 0, base = Math.max(5, Math.ceil(D * (via ? 2.6 : 1.3) / 1000)), ks = [...new Set([1.5, 2, 3, 4].map(f => Math.max(base + 2, Math.round(base * f / 5) * 5 || 5)))];
+      if (me0) h += `<p class="note" style="margin:0 0 8px">${a.dest ? PR3('До точки по прямой', 'To the place in a straight line', 'עד הנקודה בקו ישר') : tr('До дома по прямой')}: ${fmtKm(D)} км</p>`;
+      h += `<div class="chips gq-chips"><button class="chip${+a.km === 0 ? ' on' : ''}" data-km="0">${via ? PR3('Самое короткое', 'The shortest', 'הקצר ביותר') : tr('Самая короткая')}</button>${ks.map(x => `<button class="chip${+a.km === x ? ' on' : ''}" data-km="${x}">${x} км</button>`).join('')}</div>`
         + `<div class="row" style="margin-top:10px"><input type="number" id="gq-kmin" min="3" max="200" step="1" inputmode="numeric" placeholder="${tr('Своя длина, км')}" style="flex:1;min-width:0"><button class="btn" id="gq-kmok">OK</button></div>`;
     } else
     h += `<div class="chips gq-chips">${GEN_KM.map(x => `<button class="chip${+a.km === x ? ' on' : ''}" data-km="${x}">${x} км</button>`).join('')}</div>`
@@ -9778,6 +9787,8 @@ function genStep() {
     { const gl = $('#gq-last'); if (gl) gl.onclick = () => { const sf = startFix(2 * 3600e3); if (sf) { Gen.ans.start = sf.ll; genStep(); } }; }   // v174
     if (re) re.onclick = () => { geoRetry(); setTimeout(() => { if (!$('#ask-gen').hidden) genStep(); }, 2500); }; }
   const next = v => {
+    if (k === 'type' && v === 'quick' && a.dest) {   // v186: the one shortest route, as «Маршрут сюда» did before
+      $('#ask-gen').hidden = true; Plan.wps = []; addWp(a.dest.ll, a.dest.name || 'Точка на карте'); $('#pl-fromgps').checked = true; showTab('routes'); routeSeg('plan'); buildPlan(); return; }
     if (k === 'type' && /^(ab|area|pts)$/.test(v)) {   // v178: not a generator question — the planner it names
       $('#ask-gen').hidden = true;
       if (v === 'ab') openAB(); else if (v === 'area') areaDraw();
@@ -9814,6 +9825,8 @@ function genSummary(q) {
   const ty = { loop: 'Кольцо', one: 'В одну сторону', any: 'Кольцо или в одну сторону' }[q.type];
   const te = { road: 'по дорогам', mixed: 'смешанный', off: 'бездорожье' }[q.terrain];
   const cl = { flat: 'ровно', mod: 'умеренные подъёмы', hill: 'в горы', any: '' }[q.climb];
+  if (q.type === 'topt' || q.type === 'viapt') return [q.type === 'topt' ? PR3('→ Туда — разными дорогами', '→ There — different ways', '→ לשם — בדרכים שונות') : PR3('⟳ Туда и обратно — кольцом', '⟳ There and back — a loop', '⟳ הלוך וחזור — מעגלי'),
+    '📍 ' + (q.destName || tr('Точка на карте')), q.short ? (q.type === 'topt' ? tr('самая короткая и похожие') : PR3('самое короткое и похожие', 'the shortest and similar', 'הקצר ביותר ודומים')) : q.km + ' км', tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
   if (q.type === 'tohome') return [PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), q.short ? tr('самая короткая и похожие') : q.km + ' км', tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
   return [q.area ? '✏️ ' + tr('В участке') : '', q.from === 'home' ? PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית') : tr(ty), q.km + ' км', q.area ? '' : tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
 }
@@ -9836,7 +9849,7 @@ function genScore(q, it, me) {
   if (q.from === 'home' && (!it.loop || hav(me, it.start) > 500)) return null;   // v158: from home — only loops that start (and end) at home
   let s = q.short ? (it.direct ? 0 : 5 + Math.abs(Math.log(r)) * 40) : Math.abs(Math.log(r)) * 120;
   if (q.area) { if (it.inA == null) it.inA = it.kind === 'rk' ? (inPoly(it.start, q.area) ? 1 : 0) : insideFrac(it.line, q.area);   /* a catalog route: only its start is known */ if (it.inA < (it.kind === 'gen' ? .6 : .7)) return null; s += (1 - it.inA) * 100; }   // v162: mostly inside the drawn area
-  if (q.type === 'loop' && !it.loop) { if (it.kind === 'gen') return null; s += 35; }
+  if ((q.type === 'loop' || q.type === 'viapt') && !it.loop) { if (it.kind === 'gen') return null; s += 35; }
   if (q.type === 'one' && it.loop) s += 15;
   if (q.dir != null && it.kind !== 'gen' && !q.area) {
     const c = it.mid || it.start, dc = hav(me, c);
@@ -9857,7 +9870,7 @@ function genScore(q, it, me) {
 function genPick(q, me) {
   const savedOsm = new Set(Gen.items.filter(x => x.kind === 'mine').map(x => (String(x.src || '').match(/(relation\/\d+)/) || [])[1]).filter(Boolean));
   const sc = Gen.items.filter(x => !(x.osm && savedOsm.has(x.osm))).map(x => ({ x, s: genScore(q, x, me) })).filter(y => y.s != null).sort((a, b) => a.s - b.s);
-  const cap = q.type === 'tohome' ? { gen: 10, rk: 0, mine: 0, osm: 0 } : q.area ? { gen: 8, rk: 3, mine: 3, osm: 3 } : { gen: 5, rk: 4, mine: 4, osm: 4 }, used = {}, out = [];
+  const cap = q.type === 'tohome' || q.type === 'topt' || q.type === 'viapt' ? { gen: 10, rk: 0, mine: 0, osm: 0 } : q.area ? { gen: 8, rk: 3, mine: 3, osm: 3 } : { gen: 5, rk: 4, mine: 4, osm: 4 }, used = {}, out = [];
   if (q.type === 'loop' && !q.area) {   // v184: ready routes keep up to 5 places, built loops fill the rest of the 10
     const u = {}; let oth = 0;
     for (const { x } of sc) { if (x.kind === 'gen') continue; const k = x.kind === 'mtb' || x.kind === 'bicycle' ? 'osm' : x.kind; if ((u[k] || 0) < cap[k]) { u[k] = (u[k] || 0) + 1; oth++; } }
@@ -9876,18 +9889,23 @@ async function genRun(a) {
   // v158: «Кольцо от дома» — built from the saved home (no GPS needed); only loops, start and finish at home
   if (a.from === 'home' && !a.area) { const h = genHome(); if (!h) { toast(GEN_NOHOME(), 6000); return; } q.from = 'home'; q.type = 'loop'; }
   if (a.area) { q.area = a.area; q.dir = null; }   // v162: routes inside a drawn area
+  if (a.dest && okLL(a.dest.ll) && (q.type === 'topt' || q.type === 'viapt')) {   // v186: the place of «Маршрут сюда»
+    q.dir = null; q.destName = a.dest.name || ''; q.dest = a.dest; const P = [+a.dest.ll[0], +a.dest.ll[1]];   // dest kept: «Изменить запрос» asks about the same place
+    if (q.type === 'topt') q.to = P; else q.via = P;
+    if (!(+a.km > 0)) q.short = true; }
   if (q.type === 'tohome') { if (!genHome()) { toast(GEN_NOHOME(), 6000); return; } q.dir = null; q.to = [+genHome().ll[0], +genHome().ll[1]]; if (!(+a.km > 0)) q.short = true; }   // v164
   const me = q.area ? areaStart(q.area) : q.from === 'home' ? [+genHome().ll[0], +genHome().ll[1]] : a.start && okLL(a.start) ? a.start : planStart(); if (!me) { gpsWait('Жду GPS…', 3000); return; }
-  if (q.short) q.km = Math.max(3, Math.round(hav(me, q.to) * 1.3 / 1000));   // the shortest way home: lengths compared with about it
+  if (q.short && q.to) q.km = Math.max(3, Math.round(hav(me, q.to) * 1.3 / 1000));
+  if (q.type === 'viapt' && q.short) q.km = Math.max(3, Math.round(hav(me, q.via) * 2.6 / 1000));   // the shortest way home: lengths compared with about it
   areaShow(q.area || null);
   Gen.q = q; Gen.me = me; Gen.turn = 0; Gen.items = []; lsSet('genQ', q);
   const my = ++Gen.seq;
   showTab('routes'); routeSeg('plan'); $('#gen-res').hidden = false; $('#gen-sum').textContent = genSummary(q);
   // from home: OSM routes and the Rochvim Kavuh catalog start elsewhere — not asked for
-  Gen.st = { built: 'run', osm: q.from === 'home' || q.to ? 'skip' : 'run', mine: q.to ? 'skip' : 'run', rk: q.terrain === 'road' || q.from === 'home' || q.to ? 'skip' : 'run' };
+  Gen.st = { built: 'run', osm: q.from === 'home' || q.to || q.via ? 'skip' : 'run', mine: q.to || q.via ? 'skip' : 'run', rk: q.terrain === 'road' || q.from === 'home' || q.to || q.via ? 'skip' : 'run' };
   genRenderList(); setTimeout(() => { try { $('#gen-box').scrollIntoView({ block: 'start' }); } catch {} }, 60);
   const bt = { s: my, b: ++Gen.bt };
-  const jobs = [genJob(bt, 'built', q.to ? genBuiltHome(q, me, bt) : q.area ? genBuiltArea(q, me, bt) : genBuilt(q, me, bt))];
+  const jobs = [genJob(bt, 'built', q.to ? genBuiltHome(q, me, bt) : q.via ? genBuiltVia(q, me, bt) : q.area ? genBuiltArea(q, me, bt) : genBuilt(q, me, bt))];
   if (Gen.st.mine !== 'skip') jobs.push(genJob(my, 'mine', genMine(q, me)));
   if (Gen.st.osm !== 'skip') jobs.push(genJob(my, 'osm', genOsm(q, me)));
   if (Gen.st.rk !== 'skip') jobs.push(genJob(my, 'rk', genRk(q, me)));
@@ -10005,7 +10023,7 @@ async function genBuilt(q, me, my) {
 async function genMore() {
   if (!Gen.q || !Gen.me) return;
   Gen.turn++; const my = { s: Gen.seq, b: ++Gen.bt }; Gen.st.built = 'run'; genRenderList();   // the batch still running (if any) is dropped
-  await genJob(my, 'built', Gen.q.to ? genBuiltHome(Gen.q, Gen.me, my) : Gen.q.area ? genBuiltArea(Gen.q, Gen.me, my) : genBuilt(Gen.q, Gen.me, my));
+  await genJob(my, 'built', Gen.q.to ? genBuiltHome(Gen.q, Gen.me, my) : Gen.q.via ? genBuiltVia(Gen.q, Gen.me, my) : Gen.q.area ? genBuiltArea(Gen.q, Gen.me, my) : genBuilt(Gen.q, Gen.me, my));
 }
 const genSrcTxt = it => it.kind === 'gen' ? tr('Построен') + (it.loop ? ' · ' + tr('кольцо') : '') : it.kind === 'mine' ? tr('Мой')
   : it.kind === 'mtb' ? 'MTB · OSM' : it.kind === 'bicycle' ? tr('Вело') + ' · OSM' : 'Rochvim Kavuh' + (it.diff ? ' · ' + it.diff : '');
@@ -10079,12 +10097,53 @@ async function genHomeVia(me, H, L, phi, o) {
   if (!best && lastErr) throw lastErr;
   return best;
 }
+// v186: «Туда и обратно — кольцом» to the place of «Маршрут сюда»: out through a point on one side of the straight line, back
+// through a point on the other side (points on an ellipse whose foci are you and the place, as «Домой — разными дорогами»),
+// resized until the length fits; ten pairs of sides, turned a little on «Ещё варианты».
+async function genViaLoop(me, P, L, p1, p2, o) {
+  const c = hav(me, P) / 2, th = bearing(me, P), C = genAt(me, th, c);
+  const at = (a, phi) => { const b = Math.sqrt(Math.max(1, a * a - c * c)); return genAt(genAt(C, th, a * Math.cos(phi * D2R)), th + 90, b * Math.sin(phi * D2R)); };
+  let a = Math.max(L / 1.3 / 4, c * 1.08), best = null, lastErr = null;
+  for (let k = 0; k < 4; k++) {
+    const A = at(a, p1), B = at(a, p2);
+    let res;
+    try { res = noSpurs(await routeVia([me, A, P, B, me], o, { quiet: true, timeout: 30000 })); }
+    catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }
+    const len = cumDist(res.coords).pop();
+    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, A, B };
+    if (Math.abs(len - L) / L <= 0.12) break;
+    a = Math.max(c * 1.03, a * Math.max(0.5, Math.min(1.8, L / len)));
+  }
+  if (!best && lastErr) throw lastErr;
+  return best;
+}
+async function genBuiltVia(q, me, my) {
+  const o = genOpts(q), P = q.via, L = Math.max(q.km * 1000, hav(me, P) * 2.2), out = [], t = Gen.turn || 0, sh = t * 17;
+  const V = [[90, -90], [55, -125], [125, -55], [55, -55], [125, -125], [30, -90], [90, -30], [150, -150], [70, -110], [110, -70]].map(([x, y]) => [x + sh, y - sh]);
+  let err = null, i = 0;
+  const worker = async () => {
+    while (i < V.length) {
+      const [p1, p2] = V[i++]; if (!genLive(my)) return;
+      try {
+        const r = await genViaLoop(me, P, L, p1, p2, o); if (!r || !genLive(my)) continue;
+        const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me);
+        if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same roads twice: once
+        { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }
+        out.push(it); genAdd(my, 'built', out); genRenderList();
+      } catch (e) { err = e; }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (!out.length && err) throw err;
+  return out;
+}
 async function genBuiltHome(q, me, my) {
   const o = genOpts(q), H = q.to, out = [], t = Gen.turn || 0;
   let direct = null, err = null;
   if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await routeVia([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
   if (!genLive(my)) return out;
-  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
+  const toPt = q.type === 'topt', W = toPt ? PR3('Туда', 'There', 'לשם') : tr('Домой');   // v186: to the place of «Маршрут сюда»
+  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
   const dl = direct ? cumDist(direct.coords).pop() : hav(me, H) * 1.3;
   const L = q.short ? dl * 1.3 : q.km * 1000;
   if (L < hav(me, H) * 1.15) return out;   // asked shorter than the way home: the shortest is the answer
@@ -10096,7 +10155,7 @@ async function genBuiltHome(q, me, my) {
       const phi = V[i++]; if (!genLive(my)) return;
       try {
         const r = await genHomeVia(me, H, L, phi, o); if (!r || !genLive(my)) continue;
-        const it = genItem({ kind: 'gen', name: `${tr('Домой')} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me);
+        const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same way twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }   // two detours the same way round: told apart
         out.push(it); genAdd(my, 'built', out); genRenderList();
@@ -11738,10 +11797,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '185';
+const APP_BUILD = '186';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-02', APP_NEWS = "После выбора точки «Куда» карточка маршрута открывается сразу: проверка одностороннего движения больше не держит её, пока сервер OpenStreetMap занят";
+const APP_DATE = '2026-12-02', APP_NEWS = "«Маршрут сюда» спрашивает, как ехать: туда разными дорогами, туда и обратно кольцом или сразу самая короткая — до 10 вариантов";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

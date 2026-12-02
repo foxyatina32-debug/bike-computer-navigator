@@ -40,6 +40,7 @@ async def main():
         async def route_here(ll):
             await pg.evaluate(f"placePopup({json.dumps(ll)})"); await pg.wait_for_timeout(300)
             await pg.evaluate("document.querySelector('.leaflet-popup [data-pp=\"here\"]').click()")   # the card's «Маршрут сюда» (under the open sheet the 2nd time)
+            await pg.wait_for_timeout(200); await pg.evaluate("document.querySelector('#gq-body [data-v=\"quick\"]').click()")   # v186: «⚡ Сразу самая короткая»
         t0 = time.time(); await route_here([32.18782, 34.84673])
         ok = True
         try: await pg.wait_for_function("!document.getElementById('pl-result').hidden", timeout=20000)
