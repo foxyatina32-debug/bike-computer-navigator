@@ -90,10 +90,12 @@ async def main():
         # ---------- long press: the same card with a red pin
         await pg.evaluate("map.fire('contextmenu', { latlng: L.latLng(32.1, 34.9), containerPoint: L.point(195, 500), originalEvent: new MouseEvent('contextmenu') })"); await pg.wait_for_timeout(400)
         check('a long press: the card with a red pin', await pg.evaluate("!!document.querySelector('.leaflet-popup [data-pp=\"here\"]') && !!document.querySelector('.leaflet-marker-pane .gpin')"))
-        await pg.click('.leaflet-popup [data-pp="here"]'); await pg.wait_for_timeout(400)
+        await pg.click('.leaflet-popup [data-pp="here"]'); await pg.wait_for_timeout(300)
+        await pg.click('#gq-body [data-v="quick"]'); await pg.wait_for_timeout(400)   # v186: «Маршрут сюда» asks how to go; «⚡ Сразу самая короткая» = as before
         wp = await pg.evaluate("Plan.wps.map(w => w.ll.map(v => +(+v).toFixed(3)))")
         check('«Маршрут сюда» builds a route there from my place', wp == [[32.1, 34.9]] and await pg.evaluate("document.getElementById('pl-fromgps').checked"), wp)
-        await pg.evaluate("Plan.wps = []; showTab('rec')"); await pg.wait_for_timeout(300)
+        await pg.wait_for_function("!document.getElementById('nr-pv').hidden", timeout=5000)   # v186: the route is shown on the map first
+        await pg.evaluate("nearPvClose(); Plan.wps = []; showTab('rec')"); await pg.wait_for_timeout(300)
         # ---------- no capsule above the panel (v142: not wanted) — the GPS dot in the mode chip, SOS right above the panel
         await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch)"); t0 = await pg.evaluate("Date.now()")
         for i in range(20): await pg.evaluate(FIX, [32.09 + i * 4 / 110540, 34.88, 4, t0 + i * 1000, 40 + i * 0.4])
