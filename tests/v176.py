@@ -60,7 +60,7 @@ async def main():
         await pg.click('#nr-k [data-k="all"]'); await pg.wait_for_timeout(200)
         await pg.click('#nr-list [data-nm="1"]'); await pg.wait_for_timeout(500)
         r = await pg.evaluate("({ vis: !document.getElementById('nr-pv').hidden, t: document.getElementById('nr-pv-t').textContent, s: document.getElementById('nr-pv-s').textContent, site: !document.getElementById('nr-pv-site').hidden, go: document.getElementById('nr-pv-go').textContent, km: document.getElementById('nr-pv-km').textContent })")
-        check('3. «Смотреть»: its start and numbers, «На сайте», «К старту»', r['vis'] and r['t'] == 'יער בן שמן — סינגל' and 'Rochvim Kavuh' in r['s'] and r['site'] and r['go'] == 'К старту' and r['km'].startswith('18'), r)
+        check('3. «Смотреть»: its start and numbers, «GPX на сайте», «Только подъезд» (v183)', r['vis'] and r['t'] == 'יער בן שמן — סינגל' and 'Rochvim Kavuh' in r['s'] and r['site'] and r['go'] == 'Только подъезд' and r['km'].startswith('18'), r)
         await pg.click('#nr-pv-back'); await pg.wait_for_timeout(400)
         check('3b. «← К списку» back to «Трассы рядом» (not the generator)', await pg.evaluate("!document.getElementById('sheet-routes').hidden && document.getElementById('nr-pv').hidden && document.querySelectorAll('#nr-list .item').length === 3 && document.getElementById('ask-gen').hidden"))
         # ---- 4. the name search

@@ -47,6 +47,17 @@ const tr = (() => {
     "Сначала увидеть маршрут, потом «Поехали»": ["See the route first, then «Let's go»", "קודם לראות את המסלול, אחר כך «יוצאים»"]});   // v180
   Object.assign(D, {"стрелки направления на маршруте; кольцо можно ехать в любую сторону; «Обратно» в предпросмотре": ["direction arrows on the route; a loop can be ridden either way; «Reverse» on the preview", "חיצי כיוון על המסלול; אפשר לרכוב במעגל לשני הכיוונים; «הפוך» בתצוגה המקדימה"]});
   Object.assign(D, {"⇆ Обратно": ["⇆ The other way", "⇆ בכיוון ההפוך"], " (обратно)": [" (the other way)", " (בכיוון ההפוך)"]});   // v181
+  Object.assign(D, {"«Стоп» виден в любом разделе и всегда справа; крупнее подсказка поворота; в конце поездки сразу все способы сохранить и «Открыть поездку»; 🎤 внизу под большим пальцем; «К старту» или «С ближайшей точки» прямо на карточке маршрута; голос помощника не перебивает подсказки поворотов": ["«Stop» in every section and always on the right; a bigger turn prompt; at the end of a ride every way to save at once and «Open the ride»; 🎤 at the bottom under the thumb; «To the start» or «From the nearest point» right on the route card; the assistant's voice does not cut off turn prompts", "«עצור» בכל מסך ותמיד מימין; הנחיית פנייה גדולה יותר; בסוף רכיבה כל דרכי השמירה מיד ו«פתח את הרכיבה»; 🎤 למטה מתחת לאגודל; «להתחלה» או «מהנקודה הקרובה» ישר בכרטיס המסלול; קול העוזר לא קוטע הנחיות פנייה"],
+
+    "Открыть поездку": ["Open the ride", "פתח את הרכיבה"], "Скрыть на 2 мин": ["Hide for 2 min", "הסתר ל-2 דק׳"], "⇆ Развернуть": ["⇆ Reverse", "⇆ הפוך"],
+    "🏠 Домой — выбрать длину и дорогу": ["🏠 Home — choose the length and the way", "🏠 הביתה — לבחור אורך ודרך"], "⇄ Вернуться той же дорогой": ["⇄ Back the same way", "⇄ חזרה באותה דרך"],
+    "⟳ Вернуться другой дорогой": ["⟳ Back another way", "⟳ חזרה בדרך אחרת"], "Туда и обратно по этому маршруту": ["There and back on this route", "הלוך ושוב במסלול הזה"],
+    "В Историю (маршрут уже есть в «Мои маршруты»)": ["To History (the route is in «My routes» already)", "להיסטוריה (המסלול כבר ב«המסלולים שלי»)"],
+    "🧭 Пока по GPS — компас ещё не отвечает": ["🧭 By GPS for now — the compass is not answering yet", "🧭 לפי GPS בינתיים — המצפן עוד לא עונה"],
+    "🧭 Компас не разрешён — пока по GPS (Настройки → Компас телефона)": ["🧭 The compass is not allowed — by GPS for now (Settings → Phone compass)", "🧭 המצפן לא מורשה — לפי GPS בינתיים (הגדרות ← מצפן הטלפון)"],
+    "Файл GPX": ["GPX file", "קובץ GPX"], "Экран на руле": ["Screen on the bars", "המסך על הכידון"], "🔊 Проверить подсказки поворотов": ["🔊 Test the turn prompts", "🔊 בדיקת הנחיות הפנייה"],
+    "К карте": ["To the map", "למפה"], "▶ К старту и весь маршрут": ["▶ To the start, then all of it", "▶ להתחלה ואז את כל המסלול"], "↘ С ближайшей точки": ["↘ From the nearest point", "↘ מהנקודה הקרובה"],
+    "пропустишь": ["skips", "מדלג על"], "📄 GPX на сайте": ["📄 GPX on the site", "📄 GPX באתר"], "Только подъезд": ["Only the way there", "רק הדרך להתחלה"]});   // v183
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
   Object.assign(D, {"Ещё варианты": ["More options", "אפשרויות נוספות"], "📥 Офлайн": ["📥 Offline", "📥 לא מקוון"], "📥 Карта вдоль маршрута": ["📥 Map along the route", "📥 מפה לאורך המסלול"], "📥 Скачать карту вдоль маршрута": ["📥 Download the map along the route", "📥 הורדת המפה לאורך המסלול"],
     "Карта уже скачивается — дождитесь конца": ["The map is downloading already — wait for the end", "המפה כבר יורדת — חכו לסיום"], "Маршрут слишком длинный для одной загрузки": ["The route is too long for one download", "המסלול ארוך מדי להורדה אחת"],
@@ -814,6 +825,8 @@ body.pv-on #hud{display:none!important}
 #nr-pv .pv-st{display:flex;gap:8px;margin:10px 0 8px}#nr-pv .pv-st div{flex:1;background:rgba(255,255,255,.05);border-radius:14px;padding:8px 10px}
 #nr-pv .pv-st b{display:block;font-size:18px;font-weight:800}#nr-pv .pv-st span{color:var(--muted);font-size:12px}
 #nr-pv .pv-n{color:var(--text);font-size:14px;margin:0 0 4px}#nr-pv .pv-d{color:var(--muted);font-size:13px;margin:0 0 4px}#nr-pv .row{margin-top:10px}#nr-pv .row .btn{flex:1}
+/* v183 (UX audit): where the ride begins, chosen on the card (far from the route) — no window after «Поехали» */
+#nr-pv .pv-join .btn{display:grid;gap:2px;align-content:center;min-height:52px;padding:6px 10px;text-align:center}#nr-pv .pv-join b{font-size:14px}#nr-pv .pv-join span{font-size:12px;color:var(--muted);font-weight:600}
 #ins-chip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabs-b) + 182px);z-index:40;background:var(--glass-hi);border:1px solid var(--line);color:var(--ink);font:600 14px/1 inherit;font-family:inherit;padding:9px 14px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 .poim.g{background:#fff7d6;border-color:#c99a00}
 .poim.g.closed{opacity:.55}
@@ -885,6 +898,7 @@ body.pv-on #hud{display:none!important}
 .ask .credit.off .crt{opacity:.4}
 .ask .opt b{font-size:16px}.ask .opt span{font-size:13px;font-weight:500;opacity:.8}
 .ask .cancel{width:100%;background:none;border:0;color:var(--muted);font:inherit;font-size:15px;padding:8px}
+.ask .st-del{margin-top:10px}   /* v183: deleting is the last, secondary choice */
 .toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--top) + 136px);background:var(--glass-hi);border:1px solid var(--line);color:var(--ink);padding:11px 18px;border-radius:16px;z-index:100;width:max-content;max-width:calc(100% - 32px);box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:15px;font-weight:600}
 /* v112: after «✓ Сохранить» — what was saved, «Переименовать» and «📄 Файл» */
 .savebar{position:fixed;z-index:101;top:calc(var(--top) + 60px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:460px;margin:0 auto;border-radius:18px;padding:12px;display:grid;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
@@ -893,7 +907,7 @@ body.pv-on #hud{display:none!important}
 .savebar .sb-t span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .savebar .sb-row{display:flex;gap:8px}
 .savebar .sb-row .btn{flex:1;min-height:44px;min-width:0;padding:0 10px;white-space:nowrap}
-.savebar .sb-row .sb-x{flex:none;width:44px;padding:0}
+.savebar .sb-row .sb-x,.savebar .sb-row .sb-gpx{flex:none;width:44px;padding:0}   /* v183: «Открыть поездку» takes the room of «📄 Файл» */
 .savebar .sb-share{min-height:50px;font-size:16px;font-weight:800}
 .me{width:30px;height:30px;position:relative}
 .wp{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--route);border:2px solid #fff;display:grid;place-items:center}
@@ -930,18 +944,19 @@ body.pv-on #hud{display:none!important}
 .locw .cur .n{font-size:13px;color:var(--accent)}
 .locw .nx .n,.locw .pv .n{font-size:11px}
 /* navigation banner */
-.navb{top:calc(var(--top) + 50px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));border-radius:18px;padding:10px 12px;grid-template-columns:42px 1fr auto auto;gap:10px}
-#nv-icon{width:42px;height:42px;border-radius:12px;background:var(--accent-dim);border:1px solid rgba(253,224,71,.4);display:grid;place-items:center;color:var(--accent)}
-.navb svg,#nv-icon svg{width:28px;height:28px}
-.navb .d{font-size:20px;color:var(--accent)}
-.navb .t{font-size:13px;font-weight:600;color:var(--ink);margin-top:2px;-webkit-line-clamp:3}
-.navb .t small{display:block;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.navb .r{font-size:13px}
-.navb .r small{font-size:10px}
+.navb{top:calc(var(--top) + 50px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));border-radius:18px;padding:10px 12px;grid-template-columns:50px 1fr auto auto;gap:10px}
+#nv-icon{width:50px;height:50px;border-radius:12px;background:var(--accent-dim);border:1px solid rgba(253,224,71,.4);display:grid;place-items:center;color:var(--accent)}
+.navb svg,#nv-icon svg{width:36px;height:36px}
+/* v183 (UX audit): the turn read in a glance on the bars — distance 30 px, the instruction 17 px (were 20 / 13) */
+.navb .d{font-size:30px;color:var(--accent)}
+.navb .t{font-size:17px;font-weight:700;color:var(--ink);margin-top:2px;-webkit-line-clamp:2;line-height:1.2}
+.navb .t small{display:block;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navb .r{font-size:15px}
+.navb .r small{font-size:11px}
 .navb.off{background:rgba(185,28,28,.88);border-color:rgba(254,202,202,.5)}
 .navb.off .d{color:#fff}
 .navb.off #nv-icon{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
-.navb .act button{border-radius:10px;padding:7px 10px;font-size:13px}
+.navb .act button{border-radius:12px;padding:10px;font-size:15px;min-height:48px}   /* v183: «Перестроить» / «Скрыть на 2 мин» 48 px */
 /* bottom: card panel + buttons */
 .hud{left:var(--side);right:max(8px,env(safe-area-inset-right,0px));gap:6px}
 .panel{border-radius:20px;padding:8px 10px 6px;min-width:0}
@@ -995,14 +1010,16 @@ body.pv-on #hud{display:none!important}
 .mini .mp{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .mini .mp.rec{background:#38bdf8;color:#0f172a}
 /* v111: ■ always visible in the folded panel while a ride is recorded or paused — solid red, not glass */
-.mini.has-stop{grid-template-columns:40px 50px repeat(4,auto) 32px}
+.mini.has-stop{grid-template-columns:40px repeat(4,auto) 50px 32px}
+/* v183 (UX audit): ■ on the right — the side «Стоп» has in the open panel and the bar in the sections; ⏸ stays left, far from it */
+.mini .ms{order:1;grid-row:1;grid-column:-3/-2}.mini .ex{order:2;grid-row:1;grid-column:-2/-1}.mini .ma{order:3}   /* fixed to the right end: three numbers (no route) or four */
 .mini .ms{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#dc2626;border:1px solid #dc2626;color:#fff;box-shadow:0 4px 14px rgba(220,38,38,.45)}
 .mini .ms svg{width:20px;height:20px}
 .mini .ms:active{transform:scale(.94)}
 /* v179 (audit): ■ Стоп a little apart from ⏸ (they stood 6 px apart — 3 px on a small phone): a bump, a glove */
 .mini.has-stop .ms{margin-left:10px}
-@media (max-width:359px){.mini.has-stop .ms{margin-left:8px}}
-@media (max-width:359px){.mini.has-stop{grid-template-columns:34px 42px repeat(4,auto) 28px;gap:4px 3px;padding-left:6px;padding-right:6px}.mini.has-stop .mp,.mini.has-stop .ms{width:34px;height:34px;border-radius:10px}.mini.has-stop .ex{width:28px;height:28px}.mini.has-stop .c b{font-size:14px}.mini.has-stop .c.sp b{font-size:17px}.mini.has-stop .c span{font-size:9px}}
+@media (max-width:359px){.mini.has-stop .ms{margin-left:6px}}
+@media (max-width:359px){.mini.has-stop{grid-template-columns:34px repeat(4,auto) 40px 28px;gap:4px 3px;padding-left:6px;padding-right:6px}.mini.has-stop .mp,.mini.has-stop .ms{width:34px;height:34px;border-radius:10px}.mini.has-stop .ex{width:28px;height:28px}.mini.has-stop .c b{font-size:14px}.mini.has-stop .c.sp b{font-size:17px}.mini.has-stop .c span{font-size:9px}}
 .mini .c b{font-size:clamp(15px,4.8vw,19px)}
 .mini .c.sp b{font-size:clamp(19px,6vw,24px)}
 .mini .c span{font-size:10px}
@@ -1072,6 +1089,24 @@ details.more[open] > summary::before{content:'▾ '}
 /* «В поездке»: on the move only the map, compass, «моё место», 🎤 (a new destination by voice), SOS and the ride cards stay */
 body.ridemode #t-layers,body.ridemode #t-mode,body.ridemode #t-3d,body.ridemode #t-gpx,body.ridemode #t-ret,body.ridemode #z-in,body.ridemode #z-out,body.ridemode #legend-tab{opacity:0!important;pointer-events:none!important}
 #v3d{position:fixed;inset:0;z-index:88;background:#0b1220}
+/* v183 (UX audit): the ride bar of the sections — ■ Стоп on the right (as on the map), what is recorded on the left (a tap: the map) */
+.recbar{position:fixed;z-index:26;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(var(--tabs-b) + 62px);display:flex;gap:10px;align-items:stretch;max-width:520px;margin:0 auto}
+.recbar[hidden]{display:none}
+.recbar button{min-height:52px;border-radius:16px;font:inherit;font-weight:800;display:flex;align-items:center;gap:8px}
+.recbar .rb-map{flex:1;min-width:0;padding:0 14px;background:var(--glass-hi);border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.recbar .rb-map span{font-size:15px}.recbar .rb-map b{margin-left:auto;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recbar .rb-dot{width:10px;height:10px;border-radius:50%;background:#ef4444;flex:none;animation:rbpulse 1.6s ease-in-out infinite}
+.recbar.paused .rb-dot{background:#f59e0b;animation:none}
+@keyframes rbpulse{50%{opacity:.35}}
+.recbar .rb-stop{flex:none;padding:0 20px;background:#dc2626;border:1px solid #dc2626;color:#fff;font-size:17px;box-shadow:0 4px 14px rgba(220,38,38,.45)}
+.recbar .rb-stop svg{width:20px;height:20px}
+.recbar .rb-stop:active{transform:scale(.96)}
+body.recbar-on .sheet:not(.tapmode){padding-bottom:calc(var(--tabs-b) + 132px)}   /* full-screen sections: their end scrolls clear of the bar */
+body.recbar-on .sheet.tapmode{bottom:calc(var(--tabs-b) + 124px)}
+body.v3rec .recbar{z-index:89;bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
+body.md .recbar .rb-map{background:var(--gm-s);border-color:transparent;box-shadow:var(--gm-sh)}
+@media (prefers-reduced-motion:reduce){.recbar .rb-dot{animation:none}}
+
 #v3d-map{position:absolute;inset:0}
 .v3top{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;gap:10px;align-items:center}
 .v3top .seg{flex:1;max-width:260px;margin-inline-start:auto;background:rgba(10,14,20,.8)}
@@ -1121,6 +1156,9 @@ body.ridemode #t-layers,body.ridemode #t-mode,body.ridemode #t-3d,body.ridemode 
 .rcchips span{background:rgba(10,14,20,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:12px;padding:5px 10px;font-size:13px;font-weight:600;color:#f8fafc}
 .rcchips span+span{color:var(--track,#e2e08a)}
 .rcgo{position:absolute;z-index:500;top:8px;right:8px;width:34px;height:34px;border-radius:17px;background:rgba(10,14,20,.72);color:#fff;font-size:16px;border:0}
+/* v183 (UX audit): the share button a recognisable «share» sign, 40 px; the ride just saved outlined */
+.rcgo{width:40px;height:40px;border-radius:20px;display:grid;place-items:center}.rcgo svg{width:20px;height:20px}
+.rcard.fresh{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 [dir=rtl] .rcchips{left:auto;right:10px}
 body.md .rcchips span+span{color:#8ab4f8}[dir=rtl] .rcgo{right:auto;left:8px}
 .rcbody{padding:12px 14px 14px}
@@ -1285,6 +1323,7 @@ body.ridemode #t-ret.offer{opacity:1!important;pointer-events:auto!important}
 .prfoot .btn{flex:1;justify-content:center;min-height:48px;font-size:16px;font-weight:800}
 .prfoot .btn.pri{flex:1.6}
 #rt-home{width:100%;margin-top:12px;padding:13px 14px;font-size:16px}#rt-home.busy{opacity:.55}
+#rt-home2{width:100%;margin-top:8px;min-height:44px;font-size:15px}   /* v183: the way home of a chosen length, next to the quick one */
 #rt-home-s{margin:6px 2px 0;overflow-wrap:anywhere}
 .vc{position:fixed;z-index:45;top:calc(var(--top) + 60px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:460px;margin:0 auto;border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;gap:8px}
 .vc[hidden]{display:none}
@@ -1358,6 +1397,8 @@ body:not(.wide) .ctrls .cb svg{width:20px;height:20px}
 .nv-btns .nv-x{margin:0}
 .nv-snd{width:30px;height:30px}
 .nv-snd svg{width:16px;height:16px}
+/* v183 (UX audit): ✕ and 🔊 are 40 px targets, apart (they were 30 px) */
+#navb .nv-x{width:40px;height:40px}#navb .nv-btns{gap:10px}
 .nv-snd:not(.on){background:rgba(255,106,92,.22);border-color:rgba(255,106,92,.55);color:var(--warn)}
 /* v151 (R06): no fresh GPS in the navigation banner */
 #navb.stale #nv-dist { opacity: .75; } .nv-nogps { font-size: 30px; line-height: 1; filter: grayscale(1); }
@@ -1366,9 +1407,11 @@ body:not(.wide) .ctrls .cb svg{width:20px;height:20px}
 /* the folded panel: its grid gets wider columns for ▶ / ■ and the opener (44 px — the iPhone minimum for a touch; the
    numbers still need their room); under 360 px wide its own compact layout stays */
 @media (min-width: 360px) {
-  body.onride .mini.has-stop { grid-template-columns: 44px 50px repeat(4, auto) 40px; gap: 4px 4px; }   /* v179: ■ 10 px from ⏸ (4 + 6); the gaps 1 px narrower pay for it — the numbers have the room they had */
+  body.onride .mini.has-stop { grid-template-columns: 44px repeat(4, auto) 54px 40px; gap: 4px 4px; }   /* v183: ■ 48 px, on the right */   /* v179: ■ 10 px from ⏸ (4 + 6); the gaps 1 px narrower pay for it — the numbers have the room they had */
   body.onride .mini.has-stop .ms { margin-left: 6px; }
-  body.onride #m-play, body.onride #m-stop { width: 44px !important; height: 44px !important; }
+  body.onride #m-play { width: 44px !important; height: 44px !important; }
+  body.onride #m-stop { width: 48px !important; height: 48px !important; }
+  body.onride .mini .c.sp b { font-size: clamp(24px, 7.4vw, 29px); }   /* v183 (UX audit): the speed read at a glance (was ≈ 23 px) */
   body.onride #hud-max { width: 40px !important; height: 40px !important; }
 }
 body.onride #t-mic, body.onride #t-compass, body.onride #z-in, body.onride #z-out, body.onride #z-me, body.onride #c-loc { width: 48px !important; height: 48px !important; }
@@ -1386,11 +1429,11 @@ body.sun #navb.off #nv-icon { background: rgba(255, 255, 255, .2); border-color:
 body.sun #navb.off .nv-x, body.sun #navb.off #nv-snd { background: rgba(255, 255, 255, .2); color: #fff; }
 body.sun #navb.off .act button { background: #fff; color: #991b1b; border-color: #fff; }
 /* v153 audit: touch targets riding — ✕ and 🔊 on the route banner and «Свернуть» get a bigger hit area (44 px) without
-   moving anything; «Перестроить» / «Игнорировать» 40 px tall, white with red text on the red banner in every look (readable) */
+   moving anything; «Перестроить» / «Скрыть на 2 мин» (v183: was «Игнорировать») 40 px tall, white with red text on the red banner in every look (readable) */
 #nv-x, #nv-snd, #hud-min { position: relative; }
 #nv-x::after, #nv-snd::after { content: ''; position: absolute; inset: -7px; }
 #hud-min::after { content: ''; position: absolute; inset: -10px 0; }
-.navb .act button { min-height: 40px; }
+.navb .act button { min-height: 48px; }   /* v183: was 40 */
 #navb.off .act button { background: #fff !important; color: #b91c1c !important; border-color: #fff !important; }
 /* v155: the lanes at a turn (car mode) */
 .nv-lanes { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; direction: ltr; padding: 2px 0 2px; }
@@ -1497,7 +1540,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <div class="r"><span id="nv-rem">—</span><small>ОСТАЛОСЬ</small><span id="nv-eta">—</span><small id="nv-etl">ПРИБЫТИЕ</small></div>
   <div class="nv-btns"><button class="nv-x" id="nv-x" aria-label="Завершить навигацию"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="nv-x nv-snd on" id="nv-snd" aria-label="Выключить звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button></div>
   <div class="nv-lanes" id="nv-lanes" hidden aria-label="Полосы"></div>
-  <div class="act" id="nv-act" hidden><button id="nv-rejoin">Перестроить</button><button id="nv-ignore">Игнорировать</button></div>
+  <div class="act" id="nv-act" hidden><button id="nv-rejoin">Перестроить</button><button id="nv-ignore">Скрыть на 2 мин</button></div>
   <div class="nv-next" id="nv-next"><span id="nv-next-t"></span><b id="nv-next-eta"></b></div>
 </section>
 
@@ -1564,6 +1607,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <header><button class="back" data-close aria-label="Назад к карте"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg>На карту</button><h2>Маршруты</h2><button class="close" data-close aria-label="Закрыть">×</button></header>
   <div class="seg" id="rseg"><button data-r="mine" class="on">Мои</button><button data-r="plan">Построить</button><button data-r="trails">Трассы</button></div>
   <button class="btn pri" id="rt-home">🏠 Поехали домой</button>
+  <button class="btn" id="rt-home2">🏠 Домой — выбрать длину и дорогу</button>
   <p class="note" id="rt-home-s"></p>
 
   <div id="r-plan" hidden>
@@ -1628,7 +1672,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
       <div class="row" style="margin-bottom:8px"><button class="btn gm" id="nav-gm">Продолжить в Google Maps</button><button class="btn wz" id="nav-wz">Waze</button></div>
       <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-poi">☕ Что по пути: магазин, вода, веломастерская</button></div>
       <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-ins">Анализ маршрута: покрытие, точки, погода</button></div>
-      <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-back">⇄ Туда и обратно</button><button class="btn" id="nav-ret">⟳ Назад другой дорогой</button></div>
+      <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-back">⇄ Вернуться той же дорогой</button><button class="btn" id="nav-ret">⟳ Вернуться другой дорогой</button></div>
       <div class="row"><button class="btn" id="nav-rev">Развернуть</button><button class="btn" id="nav-loop">Сменить старт</button><button class="btn cordl" id="nav-off">📥 Карта вдоль маршрута</button><button class="btn" id="nav-fit">Показать весь</button><button class="btn dng" id="nav-stop">Завершить</button></div>
     </div>
     <details id="ext-box" class="more" hidden>
@@ -1761,26 +1805,29 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="btn dng" id="app-off" style="width:100%;margin-top:4px"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7.05 6.05a7 7 0 1 0 9.9 0"/></svg> Выключить приложение</button>
   <p class="note" style="margin:6px 0 0">Сохраняет поездку и маршрут и останавливает GPS, компас, экран и голос — в фоне ничего не работает.</p>
   <details class="grp" data-g="ride"><summary><span>🚴 Поездка и навигация</span><small>Вид спорта, голос, автопауза, перестроение</small></summary>
-  <h3>Поездка</h3>
+  <h3>Запись</h3>   <!-- v183 (UX audit): the group in four parts by the task -->
   <div class="seg" id="s-act" style="margin-bottom:8px"><button data-a="bike">🚴 Вело</button><button data-a="run">🏃 Бег</button><button data-a="walk">🚶 Ходьба</button><button data-a="hike">🥾 Поход</button><button data-a="car">🚗 Авто</button></div>
   <p class="note" style="margin:0 0 6px">Карточки на главном экране настраиваются: долгое нажатие на карточку — выбрать, что в ней показывать.</p>
   <div class="row" style="margin:0 0 8px;align-items:center"><span style="flex:1">Вес, кг — для подсчёта калорий</span><input type="number" id="s-weight" inputmode="decimal" min="25" max="250" step="1" placeholder="—" style="width:84px"></div>
   <label class="chk"><input type="checkbox" id="s-autopause" checked> Автопауза на остановках</label>
   <label class="chk"><input type="checkbox" id="s-autorec" checked> Начинать запись поездки, когда вы поехали (кроме режима «Авто»)</label>
+  <label class="chk"><input type="checkbox" id="s-preride" checked> «Перед выездом»: погода, закат, вода и сложные места маршрута — когда вы его начинаете</label>
+  <h3>Навигация</h3>
   <label class="chk"><input type="checkbox" id="s-voice" checked> Звук (голосовые подсказки навигации)</label>
-  <button class="btn sm" id="voice-test" style="margin:0 0 8px 34px">🔊 Проверить голос</button>
+  <button class="btn sm" id="voice-test" style="margin:0 0 8px 34px">🔊 Проверить подсказки поворотов</button>
   <label class="chk"><input type="checkbox" id="s-autozoom" checked> Автомасштаб в навигации: крупнее перед поворотом и на малой скорости, дальше — на большой</label>
   <label class="chk"><input type="checkbox" id="s-reroute" checked> Сбился — автоматически перестраивать маршрут</label>
   <label class="chk"><input type="checkbox" id="s-tofinish"> Перестраивать сразу к финишу (выкл. — назад на трассу)</label>
   <label class="chk"><input type="checkbox" id="s-newways" checked> Спрашивать, сохранить ли участок, которого нет на карте</label>
+  <label class="chk"><input type="checkbox" id="s-alerts" checked> «Впереди…»: мост, ж/д переезд, лестница, шлагбаум, брод, светофор — карточка и голос</label>
+  <label class="chk"><input type="checkbox" id="s-compactnav" checked> Сворачивать панель при навигации</label>
+  <h3>Экран на руле</h3>
   <label class="chk"><input type="checkbox" id="s-wake" checked> Не гасить экран, пока приложение открыто</label>
   <div id="s-wake-st" style="margin:-4px 0 8px 32px;font-size:12px;color:var(--muted)"></div>
-  <label class="chk"><input type="checkbox" id="s-compactnav" checked> Сворачивать панель при навигации</label>
-  <label class="chk"><input type="checkbox" id="s-alerts" checked> «Впереди…»: мост, ж/д переезд, лестница, шлагбаум, брод, светофор — карточка и голос</label>
-  <label class="chk"><input type="checkbox" id="s-spdb" checked> Режим «Авто»: спидометр-кружок на карте и ограничение скорости на дороге</label>
-  <label class="chk"><input type="checkbox" id="s-preride" checked> «Перед выездом»: погода, закат, вода и сложные места маршрута — когда вы его начинаете</label>
   <label class="chk"><input type="checkbox" id="s-ridemode" checked> Режим «В поездке»: в движении прятать лишние кнопки на карте (🎤 остаётся; касание карты — вернуть все)</label>
   <label class="chk"><input type="checkbox" id="s-places" checked> Населённые пункты на карте (иврит): где я, впереди, позади</label>
+  <h3>Авто</h3>
+  <label class="chk"><input type="checkbox" id="s-spdb" checked> Режим «Авто»: спидометр-кружок на карте и ограничение скорости на дороге</label>
   <h3>Навигатор по умолчанию</h3>
   <div class="seg" id="s-extnav"><button data-n="auto">Автовыбор</button><button data-n="app">Это приложение</button><button data-n="google">Google Maps</button><button data-n="waze">Waze</button></div>
   <p class="note">«Авто»: маршрут по городу (велосипед «Шоссе»/«Город», покрытие «По дорогам» или почти весь путь по асфальту) ведёт Google Maps в велорежиме, а трассы, тропы и GPX — навигация этого приложения. Кнопка «Навигация» откроет выбранный навигатор. Google Maps ведёт в велорежиме; Waze прокладывает автомобильный маршрут — подходит, чтобы доехать до старта трассы на машине.</p>
@@ -1912,7 +1959,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </section>
 
 <button id="ins-chip" hidden aria-label="Убрать покрытие и точки с карты">Покрытие и точки <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Обратно</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
+<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row pv-join" id="nr-pv-join" hidden><button class="btn" id="nr-pv-start"><b>▶ К старту и весь маршрут</b></button><button class="btn" id="nr-pv-near"><b>↘ С ближайшей точки</b><span id="nr-pv-near-s"></span></button></div><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Развернуть</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
 <div id="pick-bar" hidden><span>Нажмите на линию маршрута — там будут старт и финиш</span><div class="row"><button class="btn pri" id="pick-me">Моё место</button><button class="btn" id="pick-x">Отмена</button></div></div>
 <div class="ask" id="ask-rt" hidden><div class="box">
   <h2 id="rtm-name"></h2>
@@ -2041,13 +2088,10 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <h2>Завершить поездку?</h2>
   <p id="ask-stop-info"></p>
   <button class="btn pri opt" id="st-save"><b>✓ Сохранить</b><span>В Историю и в «Мои маршруты»</span></button>
-  <button class="btn opt dng" id="st-del"><b>Удалить без сохранения</b><span>Трек и статистика будут стёрты</span></button>
-  <button class="cancel" id="st-more">Ещё варианты</button>
-  <div id="st-x" hidden>
-  <button class="btn opt" id="st-file"><b>📄 Сохранить + файл GPX</b><span>И сразу «Сохранить в Файлы», Strava, WhatsApp</span></button>
   <button class="btn opt" id="st-hist"><b>Только в Историю</b><span>Без добавления в «Мои маршруты»</span></button>
-  </div>
+  <button class="btn opt" id="st-file"><b>📄 Сохранить + файл GPX</b><span>И сразу «Сохранить в Файлы», Strava, WhatsApp</span></button>
   <button class="cancel" id="st-cont">Продолжить поездку</button>
+  <button class="btn opt dng st-del" id="st-del"><b>Удалить без сохранения</b><span>Трек и статистика будут стёрты</span></button>
 </div></div>
 <div class="ask" id="ask-remode" hidden><div class="box">
   <h2 id="rm-t">Перестроить маршрут?</h2>
@@ -2058,8 +2102,8 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 <div class="ask" id="ask-ret" hidden><div class="box">
   <h2>Вернуться к старту</h2>
   <p id="rt-info"></p>
-  <button class="btn pri opt" id="rt-back"><b>⇄ Туда и обратно</b><span>Обратно той же дорогой</span></button>
-  <button class="btn opt" id="rt-loop"><b>⟳ Назад другой дорогой</b><span>Обратно по другим дорогам, если рядом они есть</span></button>
+  <button class="btn pri opt" id="rt-back"><b>⇄ Вернуться той же дорогой</b><span>Туда и обратно по этому маршруту</span></button>
+  <button class="btn opt" id="rt-loop"><b>⟳ Вернуться другой дорогой</b><span>Обратно по другим дорогам, если рядом они есть</span></button>
   <button class="btn opt cancel" id="rt-no"><b>Отмена</b></button>
 </div></div>
 <div class="ask" id="ask-endnav" hidden><div class="box">
@@ -2107,6 +2151,9 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="btn opt" id="vr-again"><b>Записать заново</b></button>
   <button class="cancel" id="vr-x">Закрыть</button>
 </div></div>
+<!-- v183 (UX audit): while a ride is recorded or paused, ■ Стоп stays in reach in every section (and in 3D) — the panel with the
+     buttons belongs to the map, and leaving the map used to hide «Стоп» with it -->
+<div class="recbar" id="recbar" hidden><button class="rb-map" id="rb-map" aria-label="К карте"><i class="rb-dot"></i><span id="rb-st">Запись</span><b id="rb-num"></b></button><button class="rb-stop" id="rb-stop" aria-label="Завершить поездку"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3.5" fill="currentColor"/></svg><span>Стоп</span></button></div>
 <div id="v3d" hidden>
   <div id="v3d-map"></div>
   <div class="v3top"><button class="rdbtn" id="v3-x"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg> Закрыть</button><div class="seg" id="v3-seg"><button data-s="sat">Спутник</button><button data-s="map">Карта</button></div></div>
@@ -2123,7 +2170,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 <div class="savebar glass" id="savebar" hidden role="status">
   <div class="sb-t"><b id="sb-title">✓ Сохранено</b><span id="sb-sub"></span></div>
   <button class="btn pri sb-share" id="sb-share">📤 Отправить друзьям</button>
-  <div class="sb-row"><button class="btn" id="sb-ren">Переименовать</button><button class="btn" id="sb-gpx">📄 Файл</button><button class="btn sb-x" id="sb-x" aria-label="Закрыть"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sb-row"><button class="btn" id="sb-open">Открыть поездку</button><button class="btn" id="sb-ren">Переименовать</button><button class="btn sb-gpx" id="sb-gpx" aria-label="Файл GPX">📄</button><button class="btn sb-x" id="sb-x" aria-label="Закрыть"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 </div>
 <div class="geohelp glass" id="geohelp" hidden role="alert">
   <div class="gh-h"><b id="gh-t">📍 Нет доступа к геолокации</b><button class="gh-x" id="gh-x" aria-label="Закрыть">×</button></div>
@@ -2169,6 +2216,7 @@ function toastPos(t) {
   const hud = $('#hud'), wide = document.body.classList.contains('wide');
   if (!$('#v3d').hidden) y = innerHeight - 150;
   else if (!wide && !hud.hidden && $$('.sheet').every(x => x.hidden)) y = Math.min(y, hud.getBoundingClientRect().top - 60);
+  const rb = $('#recbar'); if (rb && !rb.hidden) y = Math.min(y, rb.getBoundingClientRect().top - 8);   // v183: above the ride bar, not over ■ Стоп
   // A dialog (window from below) is open: the message goes to the top, so it does not cover the dialog's title and buttons.
   const dlg = $$('.ask').find(a => !a.hidden && !a.classList.contains('nb'));
   if (dlg) {
@@ -2580,9 +2628,14 @@ function placeGpxBtn() {
   const gsv = document.body.classList.contains('gsr');   // the search pill on top: «+» and 🎤 are in it
   rt.hidden = !(Nav.route && rt.classList.contains('offer')); $('#t-gpx').hidden = !!Nav.route || gsv; rt.style.left = ''; $('#t-mic').classList.toggle('gsh', gsv);
   const above = !$('#t-gpx').hidden ? $('#t-gpx') : !nb.hidden ? nb : $('.top');
-  $('#t-mic').style.top = (above.getBoundingClientRect().bottom + 10) + 'px';
+  // v183 (UX audit): riding, 🎤 stays in one place under the thumb — right above the «где я» button at the bottom right — instead
+  // of following the route banner up and down (it moved 40 px when going off the route); the zoom buttons take its place up top
+  const lf0 = $('#c-loc'), lr0 = lf0 && !$('#hud').hidden && getComputedStyle(lf0).display !== 'none' ? lf0.getBoundingClientRect() : null;
+  const micPin = document.body.classList.contains('onride') && !document.body.classList.contains('wide') && !gsv && !!(lr0 && lr0.width);
+  document.body.classList.toggle('micpin', micPin);
+  $('#t-mic').style.top = (micPin ? lr0.top - 12 - $('#t-mic').offsetHeight : above.getBoundingClientRect().bottom + 10) + 'px';
   if (!rt.hidden) { const mr = $('#t-mic').getBoundingClientRect(); rt.style.top = (mr.top + (mr.height - rt.offsetHeight) / 2) + 'px'; rt.style.right = (innerWidth - mr.left + 8) + 'px'; }
-  let zy = gsv ? above.getBoundingClientRect().bottom + 14 : $('#t-mic').getBoundingClientRect().top + $('#t-mic').offsetHeight + 18; const zOn = S.zoomBtns !== false;
+  let zy = gsv || micPin ? above.getBoundingClientRect().bottom + 14 : $('#t-mic').getBoundingClientRect().top + $('#t-mic').offsetHeight + 18; const zOn = S.zoomBtns !== false;
   // SOS: bottom-left above the ride panel (mirrors the «где я» button), out of the way of the left-edge legend tab.
   { const hr = $('#hud').hidden ? null : $('#hud').getBoundingClientRect(), wide = document.body.classList.contains('wide');
     // v153 audit: no room above the panel (the smallest iPhone, the full panel) — under the compass and its label, not on it
@@ -2611,7 +2664,9 @@ function placeGpxBtn() {
   { const tb = $('#t-traffic'); if (!tb.hidden) { tb.style.top = zy + 'px'; zy += tb.offsetHeight + 6; } }
   const lf = $('#c-loc'), lr = lf && getComputedStyle(lf).display !== 'none' && !$('#hud').hidden ? lf.getBoundingClientRect() : null;
   ['#t-gpx', '#t-ret', '#t-compass', '#t-mic', '#t-sos', '#z-in', '#z-out', '#z-me', '#t-traffic'].forEach(k => { const el = $(k); el.classList.remove('ovh'); const r = el.getBoundingClientRect();
-    if (r.bottom + (k === '#t-compass' ? 18 : 0) > lim || (lr && lr.width && r.bottom > lr.top - 6 && r.top < lr.bottom && r.right > lr.left && r.left < lr.right)) el.classList.add('ovh'); });
+    if (r.bottom + (k === '#t-compass' ? 18 : 0) > lim || (lr && lr.width && r.bottom > lr.top - 6 && r.top < lr.bottom && r.right > lr.left && r.left < lr.right)) el.classList.add('ovh');
+    // v183: the pinned 🎤 keeps its place — a zoom button reaching down to it steps aside
+    if (micPin && k !== '#t-mic' && k !== '#t-ret') { const m = $('#t-mic').getBoundingClientRect(); if (r.height && r.bottom > m.top - 6 && r.top < m.bottom + 6 && r.right > m.left && r.left < m.right) el.classList.add('ovh'); } });
   try { spdPos(lim); } catch {}
 }
 window.addEventListener('resize', () => setTimeout(placeGpxBtn, 50));
@@ -2662,6 +2717,7 @@ function showTab(t, fromHistory) {
   $$('.sheet').forEach(s => s.hidden = s.id !== 'sheet-' + t);
   $('#hud').hidden = t !== 'rec' && !document.body.classList.contains('wide'); // wide screen: instruments stay beside the panel
   if (t !== 'ab') { try { abHide(); } catch {} }
+  try { renderRecBar(); } catch {}   // v183: ■ Стоп outside the map
   if (t !== 'rec') { const h = $('#hello'); if (h && !h.hidden) { h.classList.remove('on'); h.hidden = true; } }   // the greeting belongs to the map
   if (t !== 'rec' && !$('#savebar').hidden) { clearTimeout(sbT); $('#savebar').hidden = true; }   // the «Сохранено» bar too: it would cover the map in «Построить»
   if (t !== 'rec' && typeof nearPvClose === 'function') nearPvClose();
@@ -3144,7 +3200,7 @@ async function enableCompass(fromGesture) {
       try { r = await DeviceOrientationEvent.requestPermission(); } catch (er) { r = null; Compass.perm = 'err'; Compass.err = String(er && (er.name || er.message) || er).slice(0, 60); } finally { Compass.asking = false; }
       if (r == null) return false;
       Compass.perm = r;
-      if (r !== 'granted') { Compass.denied = true; toast('Компас не разрешён — направление только по GPS. Включить: Настройки → Компас телефона', 5000); return false; }
+      if (r !== 'granted') { Compass.denied = true; toast('🧭 Компас не разрешён — пока по GPS (Настройки → Компас телефона)', 4000); return false; }
     }
     Att.off = null; Att.abs = false; Att.lastH = null; Att.turnT = 0; Att.learnT = 0; // the gyroscope's frame restarts with the listener: learn north again
     window.addEventListener('deviceorientation', onOrient, true);
@@ -3307,7 +3363,9 @@ function renderCompass() {
   const o = S.orient;
   $('#t-compass').classList.toggle('hu', o !== 'north');
   $('#t-compass').classList.toggle('live', o === 'compass');
-  $('#compass-lbl').textContent = RotMan.on ? 'Повёрнута' : { north: 'Север', compass: 'Компас', course: 'По ходу' }[o];
+  // v183 (UX audit): the compass that does not answer yet is said right under the button («По GPS») instead of a long message over the map
+  $('#compass-lbl').textContent = tr(RotMan.on ? 'Повёрнута' : o === 'compass' && !compassFresh() ? 'По GPS' : { north: 'Север', compass: 'Компас', course: 'По ходу' }[o]);
+  renderCompass.fresh = compassFresh();
   if (RotMan.on) { $('#t-compass').classList.add('hu'); $('#t-compass').setAttribute('aria-label', 'Карта повёрнута пальцами. Нажмите — вернуть'); return; }
   $('#t-compass').setAttribute('aria-label', { north: 'Север вверх. Нажмите — карта по компасу телефона', compass: 'Карта по компасу телефона. Нажмите — по направлению езды', course: 'Карта по направлению езды. Нажмите — север вверх' }[o]);
 }
@@ -3326,9 +3384,11 @@ async function setOrientation(o, quiet) {
   else if (!compassDrives()) { const rh = riderHeading(); if (rh) setMapBearing(rh.h); }
   renderCompass();
   if (quiet) return;
-  if (o === 'compass') setTimeout(() => toast(compassFresh() ? '🧭 Карта крутится по компасу телефона' : '🧭 Компас ещё не отвечает — пока карта по направлению езды (GPS)', 3500), 400);
+  if (o === 'compass') setTimeout(() => toast(compassFresh() ? '🧭 Карта крутится по компасу телефона' : '🧭 Пока по GPS — компас ещё не отвечает', 2500), 400);
   else toast(o === 'course' ? '🧭 Карта по направлению езды (GPS)' : '🧭 Север всегда вверх');
 }
+// v183: the label under the compass follows the compass coming alive or going quiet (no message over the map)
+setInterval(() => { try { if (S.orient === 'compass' && renderCompass.fresh !== compassFresh()) renderCompass(); } catch {} }, 1500);
 function setMapBearing(h) {
   if (!map.setBearing) return;
   mapHdg = ((h % 360) + 360) % 360; map.setBearing((360 - mapHdg) % 360); renderCompass();
@@ -4103,7 +4163,24 @@ function renderRecUI() {
   $('#m-stop').hidden = Ride.status === 'idle'; $('#mini').classList.toggle('has-stop', Ride.status !== 'idle'); fitMini.k = '';
   setOnride(Ride.status !== 'idle' || !!tdzGet(() => Nav.route));
   renderMetrics();
+  renderRecBar();
 }
+// v183 (UX audit): the ride bar — shown while a ride is recorded or paused and the map's panel is not on the screen
+function renderRecBar() {
+  const bar = $('#recbar'); if (!bar) return;
+  const v3 = !!($('#v3d') && !$('#v3d').hidden);
+  const on = Ride.status !== 'idle' && !document.body.classList.contains('wide') && ($('#hud').hidden || v3);
+  if (bar.hidden === on) bar.hidden = !on;
+  document.body.classList.toggle('recbar-on', on && !v3); document.body.classList.toggle('v3rec', on && v3);
+  if (!on) return;
+  bar.classList.toggle('paused', Ride.status === 'paused');
+  $('#rb-st').textContent = tr(Ride.status === 'paused' ? 'Пауза' : 'Запись');
+  $('#rb-num').textContent = `${fmtClock(Ride.movingMs)} · ${fmtKm(Ride.dist)} ${tr('км')}`;
+  $('#rb-stop').disabled = !!Ride.stopping;
+}
+$('#rb-stop').onclick = () => $('#c-stop').click();
+$('#rb-map').onclick = () => { if ($('#v3d') && !$('#v3d').hidden) $('#v3-x').click(); showTab('rec'); };
+setInterval(() => { try { renderRecBar(); } catch {} }, 1000);
 // v166 (audit): no location access — the ride does not start (it used to switch to recording and record nothing)
 $('#c-play').onclick = () => Ride.status === 'rec' ? Ride.pause() : GPS.denied && Ride.status === 'idle' ? geoHelp() : Ride.start();
 // «■ Стоп»: one dialog — finish and save / delete without saving (asks twice) / keep riding.
@@ -4112,7 +4189,8 @@ $('#c-stop').onclick = () => {
   if (Ride.status === 'idle') return;
   delArmed = 0; $('#st-del b').textContent = 'Удалить без сохранения';
   $('#ask-stop-info').textContent = `${fmtKm(Ride.dist)} км · ${fmtClock(Ride.movingMs)} в движении`;
-  $('#st-save span').textContent = tr(Ride.dist >= 500 ? 'В Историю и в «Мои маршруты»' : 'В Историю (в «Мои маршруты» — поездки от 500 м)');   // v172 (audit 3)
+  // v172 (audit 3) / v183: the line says what the tap really does — a ride on a saved route does not make a second copy of it
+  $('#st-save span').textContent = tr(Nav.rid ? 'В Историю (маршрут уже есть в «Мои маршруты»)' : Ride.dist >= 500 ? 'В Историю и в «Мои маршруты»' : 'В Историю (в «Мои маршруты» — поездки от 500 м)');
   $('#ask-stop').hidden = false;
 };
 $('#st-save').onclick = async () => { $('#ask-stop').hidden = true; if (await Ride.stop(true)) quickSave(Ride.lastSaved); };
@@ -6032,7 +6110,11 @@ const Nav = {
     // Far away: the way there can be left to Google Maps (same mode); this navigation stays on and picks the route up there.
     const far = Math.min(n.dist, ds) > 1500;
     $('#aj-gm').hidden = !far; $('#aj-gm-t').textContent = tr('До старта в Google Maps') + (how ? ` (${tr(how)})` : '');
-    this.joinAt = n; this.joinFrom = p; this.choosing = true; $('#ask-join').hidden = false;
+    this.joinAt = n; this.joinFrom = p; this.choosing = true;
+    // v183: answered on the route card («К старту и весь маршрут» / «С ближайшей точки») — not asked again
+    if (this.preJoin && Date.now() - (this.preJoinT || 0) < 25000) { const k = this.preJoin; this.preJoin = null; this.joinChoice(k === 'start' && along <= 300 ? 'near' : k); return; }
+    this.preJoin = null;
+    $('#ask-join').hidden = false;
     $('#nv-icon').innerHTML = ARROW(0); $('#nv-dist').textContent = km(n.dist); $('#nv-txt').textContent = 'Вы не на маршруте';
   },
   joinChoice(kind) {
@@ -7494,7 +7576,7 @@ async function renderRoutes() {
   // v136: a card like a maps app — length, climb, difficulty and source as chips; «▶ Поехали», and Google Maps / Waze / GPX on view
   const grade = r => { try { const ms = insTime(r.coords, null, RO.bike, S.fit ?? 1); return insGrade(r.coords, null, ms).g; } catch { return null; } };
   $('#rt-list').innerHTML = list.length ? list.map(r => { const g = r.coords && r.coords.length > 1 ? grade(r) : null;
-    return `<div class="item rtit" data-rid="${esc(r.id)}"><span class="t">${esc(r.name)}</span><span class="rchips"><b class="ac">${fmtKm(r.dist)} км</b>${r.asc ? `<b>↗ ${Math.round(r.asc)} м</b>` : ''}${g != null ? `<b class="gr g${g}">${GRADE[g]}</b>` : ''}${r.source ? `<b class="src">${esc(r.source)}</b>` : ''}</span><span class="a"><button class="btn rsee" data-see="${esc(r.id)}">Смотреть</button><button class="btn pri rgo" data-nav="${esc(r.id)}">▶ Поехали</button><button class="btn rmore" data-more aria-label="Ещё" aria-expanded="false">⋯</button></span><span class="a3"><button class="btn sm gm" data-gm="${esc(r.id)}">Google Maps</button><button class="btn sm wz" data-wz="${esc(r.id)}">Waze</button><button class="btn sm" data-gpx="${esc(r.id)}">GPX</button></span><span class="a2" hidden><button class="btn sm" data-rev="${esc(r.id)}">⇆ Обратно</button><button class="btn sm" data-own="${esc(r.id)}">Свой старт</button><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}">Удалить</button></span></div>`; }).join('') : '<div class="empty">Пока пусто. Импортируйте GPX или сохраните маршрут.</div>';
+    return `<div class="item rtit" data-rid="${esc(r.id)}"><span class="t">${esc(r.name)}</span><span class="rchips"><b class="ac">${fmtKm(r.dist)} км</b>${r.asc ? `<b>↗ ${Math.round(r.asc)} м</b>` : ''}${g != null ? `<b class="gr g${g}">${GRADE[g]}</b>` : ''}${r.source ? `<b class="src">${esc(r.source)}</b>` : ''}</span><span class="a"><button class="btn rsee" data-see="${esc(r.id)}">Смотреть</button><button class="btn pri rgo" data-nav="${esc(r.id)}">▶ Поехали</button><button class="btn rmore" data-more aria-label="Ещё" aria-expanded="false">⋯</button></span><span class="a3"><button class="btn sm gm" data-gm="${esc(r.id)}">Google Maps</button><button class="btn sm wz" data-wz="${esc(r.id)}">Waze</button><button class="btn sm" data-gpx="${esc(r.id)}">GPX</button></span><span class="a2" hidden><button class="btn sm" data-rev="${esc(r.id)}">⇆ Развернуть</button><button class="btn sm" data-own="${esc(r.id)}">Свой старт</button><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}">Удалить</button></span></div>`; }).join('') : '<div class="empty">Пока пусто. Импортируйте GPX или сохраните маршрут.</div>';
   const get = id => list.find(r => r.id === id);
   $$('#rt-list [data-more]').forEach(b => b.onclick = () => { const a = b.closest('.rtit').querySelector('.a2'), open = a.hidden; a.hidden = !open; b.setAttribute('aria-expanded', open); b.classList.toggle('on', open); });
   $$('#rt-list [data-own]').forEach(b => b.onclick = () => ownStart(get(b.dataset.own)));
@@ -8168,8 +8250,8 @@ async function renderRides() {
   const monthName = ts => { const s = new Date(ts).toLocaleDateString(LOC, { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); };
   $('#ride-list').innerHTML = list.length ? groups.map(g => `<div class="hmon"><b>${esc(monthName(g.ts))}</b><span>${g.items.length}</span></div>` + g.items.map(r => {
     const a = ACTS[actOf(r)], v = rideAvg(r);
-    return `<div class="rcard rideit" data-open="${esc(r.id)}">
-      <div class="rcmap" data-mm="${esc(r.id)}"><div class="rcchips"><span>${a.ic} ${esc(fmtShortDay(r.start))}</span><span>${esc(rideSrc(r))}</span></div><button class="rcgo" data-card="${esc(r.id)}" aria-label="${tr('Открытка')}">↗</button></div>
+    return `<div class="rcard rideit${r.id === HS.fresh ? ' fresh' : ''}" data-open="${esc(r.id)}">
+      <div class="rcmap" data-mm="${esc(r.id)}"><div class="rcchips"><span>${a.ic} ${esc(fmtShortDay(r.start))}</span><span>${esc(rideSrc(r))}</span></div><button class="rcgo" data-card="${esc(r.id)}" aria-label="${tr('Открытка')}"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg></button></div>
       <div class="rcbody"><span class="t">${esc(rideTitle(r))}</span>
         <div class="rc3"><div><span>${tr('Дистанция')}</span><b>${fmtKm(r.dist)} <small>км</small></b></div><div><span>${tr('Время')}</span><b>${fmtClock(r.movingMs)}</b></div><div><span>${a.pace ? tr('Темп') : tr('Средняя')}</span><b>${a.pace ? fmtPace(v) : kmh0(v)} <small>${a.pace ? '/км' : 'км/ч'}</small></b></div></div></div>
     </div>`; }).join('')).join('')
@@ -8440,7 +8522,7 @@ let sbT = 0;
 function showSaveBar(r, rec, tried, pending, gaps) {
   $('#toast').hidden = true;
   if (pending) $('#savebar').dataset.pending = '1'; else delete $('#savebar').dataset.pending;
-  const sub = () => pending ? tr('В Истории. Сохраняю как маршрут…') : rec ? `${rec.name} — ${tr('в Истории и в «Маршруты → Мои»')}` : tried ? tr('В Истории. Маршрут сохранить не удалось')
+  const sub = () => pending ? tr('В Истории. Сохраняю как маршрут…') : rec ? `${tr('Поездка')}: ${rideTitle(r)} · ${tr('Маршрут')}: ${rec.name}` : tried ? tr('В Истории. Маршрут сохранить не удалось')
     : r.routeId ? tr('В Истории. Маршрут уже есть в «Маршруты → Мои»') : gaps ? tr('В Истории. В записи разрывы — маршрут не создан сам: «В мои маршруты» в поездке') : tr('В Истории');
   $('#sb-title').textContent = '✓ ' + tr(rec ? 'Сохранено' : 'Поездка сохранена');
   $('#sb-sub').textContent = sub();
@@ -8448,6 +8530,10 @@ function showSaveBar(r, rec, tried, pending, gaps) {
   const hide = () => { clearTimeout(sbT); $('#savebar').hidden = true; };
   $('#savebar').hidden = false; clearTimeout(sbT); sbT = setTimeout(hide, 15000);
   $('#sb-share').onclick = () => { hide(); openRideShare(r); };
+  // v183 (UX audit): the ride just saved, opened straight away — whatever filter the History list has
+  $('#sb-open').hidden = !!pending || !r.id;
+  if (r.id && HS.fresh !== r.id) { HS.fresh = r.id; try { renderRides(); } catch {} }   // v183: the ride just saved is marked in History for this session
+  $('#sb-open').onclick = () => { hide(); showTab('history'); HS.fromRoute = null; openRide(r.id); };
   $('#sb-x').onclick = hide;
   $('#sb-gpx').onclick = () => { hide(); shareGpx(rec ? rec.name : rideTitle(r), r.track || [], true, actOf(r), r.brk); };
   $('#sb-ren').onclick = async () => {
@@ -9523,6 +9609,7 @@ function nearPvClose() {
   if (NPV.layer) { map.removeLayer(NPV.layer); NPV.layer = null; }
   NPV.it = null; NPV.back = null; NPV.go = null; $('#nr-pv').hidden = true; arrowsClear('pv'); document.body.classList.remove('pv-on');
   $('#nr-pv-site').hidden = true; $('#nr-pv-go').textContent = 'Поехали';   // v157: the Rochvim Kavuh card changes them
+  $('#nr-pv-join').hidden = true; $('#nr-pv-site').classList.remove('pri'); $('#nr-pv-site').textContent = 'Открыть на сайте'; $('#nr-pv-go').classList.add('pri');   // v183
 }
 /* v181 (the owner: «I can't see which way to ride the route»): small white chevrons «›» along the line, like Komoot / Google Maps —
    drawn as vectors so they turn with the map (it may turn with the compass); about every 90 px, 7 px long at any zoom. One set per
@@ -9580,6 +9667,17 @@ function nearPreview(it, back) {
   const shape = loop ? tr('Кольцо: старт и финиш в одной точке') : `${tr('В одну сторону: финиш в')} ${km(hav(a, z))} ${tr('от старта')}`;
   const toStart = me ? ` · ${tr('до старта')} ${km(hav(me, a))}` + (it.d != null && it.d < hav(me, a) - 200 ? `, ${tr('до маршрута')} ${km(it.d)}` : '') : '';
   $('#nr-pv-n').textContent = shape + toStart;
+  // v183 (UX audit): far from the route with a fresh fix — «to the start, then all of it» or «join at the nearest point, N km
+  // skipped» right here (the same two ways the window «Вы не на маршруте» offers after «Поехали»; «Поехали» still opens it)
+  { let jn = null;
+    if (me && !gpsStale() && parts.length === 1) {
+      let best = Infinity, bi = 0; for (let i = 0; i < c.length; i++) { const d = hav(me, c[i]); if (d < best) { best = d; bi = i; } }
+      const along = cumDist(c)[bi] || 0;
+      if (best > 150 && along > 300 && hav(me, a) > 150) jn = along;
+    }
+    $('#nr-pv-join').hidden = jn == null;
+    if (jn != null) $('#nr-pv-near-s').textContent = `${tr('пропустишь')} ${km(jn)}`;
+  }
   const desc = it.tags && (it.tags['description:ru'] || it.tags.description || it.tags['description:he'] || it.tags['description:en']);
   $('#nr-pv-d').textContent = desc ? String(desc).slice(0, 180) : ''; $('#nr-pv-d').hidden = !desc;
   showTab('rec'); document.body.classList.add('pv-on'); $('#nr-pv').hidden = false; setFollow(false);
@@ -9591,6 +9689,9 @@ function nearPreview(it, back) {
     map.fitBounds(g.getBounds(), { paddingTopLeft: [64, pt], paddingBottomRight: [72, pb], maxZoom: 16 });
   } catch {} });
 }
+function pvJoin(kind) { Nav.preJoin = kind; Nav.preJoinT = Date.now(); $('#nr-pv-go').click(); setTimeout(() => { if (Nav.preJoin === kind && Date.now() - Nav.preJoinT > 25000) Nav.preJoin = null; }, 30000); }
+$('#nr-pv-start').onclick = () => pvJoin('start');
+$('#nr-pv-near').onclick = () => pvJoin('near');
 $('#nr-pv-back').onclick = () => { const b = NPV.back; nearPvClose(); if (b) b(); else { showTab('routes'); routeSeg('trails'); } };
 $('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it;
   // v181: turned round on the card — ridden that way (the place's own start knew only the line it was given)
@@ -10252,7 +10353,8 @@ function rkPreview(it, back) { setTimeout(() => { try { $('#nr-pv-rev').hidden =
   const shape = { loop: tr('Кольцо'), outback: tr('Туда и обратно'), one: tr('Из точки в точку') }[it.rtype] || '';
   $('#nr-pv-n').textContent = [shape, `${tr('до старта')} ${km(it.d)}`].filter(Boolean).join(' · ');
   $('#nr-pv-d').textContent = tr('Линия и GPX — на сайте (после 3 скачиваний — бесплатный вход через Google). Скачанный файл добавьте: Маршруты → Файл GPX.'); $('#nr-pv-d').hidden = false;
-  $('#nr-pv-site').hidden = false; $('#nr-pv-go').textContent = 'К старту';
+  // v183 (UX audit): the app builds only the way to the start here; the line itself is the site's GPX — said on the buttons
+  $('#nr-pv-site').hidden = false; $('#nr-pv-site').textContent = '📄 GPX на сайте'; $('#nr-pv-site').classList.add('pri'); $('#nr-pv-go').classList.remove('pri'); $('#nr-pv-go').textContent = 'Только подъезд';
   showTab('rec'); document.body.classList.add('pv-on'); $('#nr-pv').hidden = false; setFollow(false);
   try { $('#nr-pv').style.bottom = Math.max(12, innerHeight - $('.tabs').getBoundingClientRect().top + 10) + 'px'; } catch {}
   requestAnimationFrame(() => { try { map.setView(it.start, 14); } catch {} });
@@ -10271,6 +10373,8 @@ async function genToStart(it) {
 }
 function rkOpenSite(it) { const a = document.createElement('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 $('#gen-open').onclick = () => { areaShow(null); genOpen({}, false); };
+// v183 (UX audit): «Домой — разными дорогами» right under «Поехали домой» (it was the first answer of «Куда поедем?»); no home yet → how to set it
+$('#rt-home2').onclick = () => { if (!genHome()) { showTab('rec'); Voice.goHome(); return; } areaShow(null); genOpen({ type: 'tohome' }, false); };
 $('#gen-edit').onclick = () => genOpen(Gen.q ? { ...Gen.q } : {}, true);
 $('#gen-area').onclick = () => areaDraw();
 $('#gen-more').onclick = () => genMore();
@@ -10770,8 +10874,8 @@ $('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ 
 $('#r-off').onclick = () => { const c = Plan.cand && Plan.cand.coords; if (c) dlCorridor(c, $('#r-off')); };
 $('#nav-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#nav-off')); };
 $('#pre-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#pre-off')); };
-// v179 (audit): «Ещё варианты» in the start / end windows — opened by a tap, folded again each time a window opens
-for (const [b, x] of [['aj-more', 'aj-x'], ['st-more', 'st-x']]) {
+// v179 (audit): «Ещё варианты» in the start window (v183: the end window shows all its choices) — opened by a tap, folded again each time a window opens
+for (const [b, x] of [['aj-more', 'aj-x']]) {   // v183: the end window shows every way to save at once
   $('#' + b).onclick = () => { $('#' + x).hidden = false; $('#' + b).hidden = true; };
   new MutationObserver(() => { const w = $('#' + x).closest('.ask'); if (w && w.hidden) { $('#' + x).hidden = true; $('#' + b).hidden = false; } }).observe($('#' + x).closest('.ask'), { attributes: true, attributeFilter: ['hidden'] });
 }
@@ -11611,10 +11715,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '182';
+const APP_BUILD = '183';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-01', APP_NEWS = "стрелки направления на маршруте; кольцо можно ехать в любую сторону; «Обратно» в предпросмотре";
+const APP_DATE = '2026-12-02', APP_NEWS = "«Стоп» виден в любом разделе и всегда справа; крупнее подсказка поворота; в конце поездки сразу все способы сохранить и «Открыть поездку»; 🎤 внизу под большим пальцем; «К старту» или «С ближайшей точки» прямо на карточке маршрута; голос помощника не перебивает подсказки поворотов";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -11866,8 +11970,16 @@ const Voice = (() => {
   const el = id => document.getElementById(id);
   const home = () => lsGet('home', null);
   // Spoken answer even when turn-by-turn voice is off: the rider asked by voice.
+  // v183 (UX audit): through the same queue as the navigation — a turn prompt being spoken is not cut off by an answer
+  // (the answer waits behind it), and the next turn prompt still cuts off a long answer.
   function speak(text) {
-    try { if (!('speechSynthesis' in window)) return; const u = new SpeechSynthesisUtterance(text); u.lang = SPEECH_LANG; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text); u.lang = SPEECH_LANG; u.rate = 1.05;
+      if (!((speechSynthesis.speaking || speechSynthesis.pending) && SAY.prio)) speechSynthesis.cancel();
+      u.onstart = () => { SAY.prio = false; };
+      speechSynthesis.speak(u);
+    } catch {}
   }
   function status(txt, kind) { const s = el('vc-st'); if (!s) return; s.textContent = txt; s.className = 'vc-st' + (kind ? ' ' + kind : ''); }
   function heard(txt) { const h = el('vc-heard'); h.textContent = txt ? '«' + txt + '»' : ''; h.hidden = !txt; }

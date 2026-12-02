@@ -73,7 +73,7 @@ async def main():
         await pg.evaluate("showTab('routes'); routeSeg('mine')"); await pg.wait_for_timeout(400)
         await pg.click('#rt-list [data-more]'); await pg.wait_for_timeout(200)
         vis = await pg.evaluate("[...document.querySelectorAll('#rt-list .a2 button')].map(b => b.textContent.trim())")
-        check('«⋯» of a route has «⇆ Обратно» first', vis[0] == '⇆ Обратно', vis)
+        check('«⋯» of a route has «⇆ Обратно» first', vis[0] == '⇆ Развернуть', vis)
         await pg.click('#rt-list [data-rev]'); await pg.wait_for_timeout(500)
         st = await pg.evaluate("({ name: Nav.route.name, first: Nav.route.coords[0][0], w: Nav.wpts.map(w => w.name), tab: $('#sheet-routes').hidden })")
         check('«⇆ Обратно» → navigation from the finish, points of interest in reverse order, on the map', st['name'] == 'Мой маршрут (обратно)' and st['first'] > 32.13 and st['w'] == ['B', 'A'] and st['tab'], st)

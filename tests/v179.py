@@ -55,10 +55,8 @@ async def main():
         check('3c. opened again: folded again', await pg.evaluate("[...document.querySelectorAll('#ask-join button')].filter(b => b.offsetHeight).map(b => b.id)") == vis)
         await pg.evaluate("document.getElementById('ask-join').hidden = true; document.getElementById('ask-stop').hidden = false"); await pg.wait_for_timeout(200)
         vis = await pg.evaluate("[...document.querySelectorAll('#ask-stop button')].filter(b => b.offsetHeight).map(b => b.id)")
-        check('3d. «Завершить поездку?»: Сохранить, Удалить, «Ещё варианты», Продолжить', vis == ['st-save', 'st-del', 'st-more', 'st-cont'], vis)
-        await pg.click('#st-more'); await pg.wait_for_timeout(200)
-        vis = await pg.evaluate("[...document.querySelectorAll('#ask-stop button')].filter(b => b.offsetHeight).map(b => b.id)")
-        check('3e. «Ещё варианты»: «Сохранить + файл GPX», «Только в Историю»', 'st-file' in vis and 'st-hist' in vis, vis)
+        # v183 (UX audit): the end window shows every way to save at once, deleting last (was folded under «Ещё варианты»)
+        check('3d. «Завершить поездку?»: Сохранить, Только в Историю, + файл GPX, Продолжить, Удалить', vis == ['st-save', 'st-hist', 'st-file', 'st-cont', 'st-del'], vis)
         await pg.evaluate("document.getElementById('ask-stop').hidden = true; Nav.stop()")
         # ---- 4. the automatic start refused by another tab
         r = await pg.evaluate("""(() => { RideTabs.busy = () => true; let saved = 0; const ps = Ride.persist; Ride.persist = () => { saved++; };
@@ -77,8 +75,8 @@ async def main():
             await b.close()
         for lang, w in (('en', ['More options', 'Map along the route']), ('he', ['אפשרויות', 'מפה לאורך המסלול'])):
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks())
-            t = await pg.evaluate("[document.getElementById('aj-more').textContent, document.getElementById('nav-off').textContent, document.getElementById('st-more').textContent]")
-            check(f'6. {lang}: translated', w[0] in t[0] and w[1] in t[1] and w[0] in t[2] and not re.search('[а-яА-Я]', ' '.join(t)) and not log['errors'], t)
+            t = await pg.evaluate("[document.getElementById('aj-more').textContent, document.getElementById('nav-off').textContent]")   # v183: the end window has no «Ещё варианты»
+            check(f'6. {lang}: translated', w[0] in t[0] and w[1] in t[1] and not re.search('[а-яА-Я]', ' '.join(t)) and not log['errors'], t)
             await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

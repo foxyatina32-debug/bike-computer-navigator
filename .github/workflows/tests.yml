@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         t: [splash, v166, regression, startup153, update, swslow, screens, wide, backup, account, stopbtn,
-            generator, areagen, homeways, minifit, compassperm, google, modes, share, gmsearch, v169, nearlist, chromebtn, v172, newdev, v174, v175, v176, v177, v178, v179, v180, v181, v182]
+            generator, areagen, homeways, minifit, compassperm, google, modes, share, gmsearch, v169, nearlist, chromebtn, v172, newdev, v174, v175, v176, v177, v178, v179, v180, v181, v182, v183]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: [regression, startup153, update, v166, v172, newdev, splash, stopbtn, v175, v182]
+        t: [regression, startup153, update, v166, v172, newdev, splash, stopbtn, v175, v182, v183]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
