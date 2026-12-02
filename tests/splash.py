@@ -8,7 +8,7 @@
 import asyncio, sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import serve, Mocks, open_app, launch
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeoutError
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
 DIMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dima')
@@ -32,6 +32,16 @@ async def run(p, url, vp, lang='ru', reduced=False, block_video=False):
     # WebKit fires «load» late on a cold start (the splash is half over by then): the clock starts when the page arrives
     await pg.goto(url + f'?lang={lang}', wait_until='commit' if os.environ.get('VELO_BROWSER') == 'webkit' else 'load')
     return b, pg, errs
+# The state taken in the same step that sees the condition (the splash can go between a wait and a separate read); the splash
+# going away (.out) or showing its still frame does not count as success; a JS error is raised, only a timeout gives None.
+async def splash_sample(pg, snapshot, condition, *, timeout, polling):
+    try:
+        handle = await pg.wait_for_function(f"""() => {{ const state = {snapshot};
+            return state && !document.querySelector('#splash.out') && ({condition}) ? state : false; }}""", timeout=timeout, polling=polling)
+    except PlaywrightTimeoutError:
+        return None
+    try: return await handle.json_value()
+    finally: await handle.dispose()
 async def gone_within(pg, ms):
     t0 = time.time()
     while time.time() - t0 < ms / 1000:
@@ -46,15 +56,18 @@ async def main():
         if os.environ.get('VELO_BROWSER') == 'webkit':   # WebKit's first video decode on a cold machine is slow: one start to warm it up
             b, pg, errs = await run(p, url, (390, 844)); await pg.wait_for_timeout(3000); await b.close()
         for vp in ((390, 844), (1280, 800)):
-            b, pg, errs = await run(p, url, vp)
+            b, pg, errs = await run(p, url, vp); t0 = time.monotonic()
             await pg.wait_for_timeout(1500); r = await pg.evaluate(ST)
             check(f'[{vp[0]}px] the video plays, muted, inline, 720×1280', r and not r['paused'] and r['t'] > .3 and r['muted'] and r['inline'] and [r['vw'], r['vh']] == [720, 1280] and not r['still'], r)
             check(f'[{vp[0]}px] the video is whole (contain) above the readout (172 px kept below it)', r and r['fit'] == 'contain' and r['box'] == [vp[0], vp[1] - 172], r)
-            await pg.wait_for_timeout(2900)
-            h = await pg.evaluate(HUD)
+            # the readout fades in on its own CSS clock (the last chip 3.85–4.15 s from when its animation is applied); a slow
+            # machine applies it late (WebKit on GitHub), so the state is taken once it is shown, not after a fixed 2.9 s.
+            # («ПОЕХАЛИ» fades in 4.15–5.15 s, about when the video ends — its text is checked, not its fade.)
+            h = await splash_sample(pg, HUD, """state.op > .9 && !document.querySelector('#splash.still')
+              && +getComputedStyle(document.querySelector('.sp-hud')).opacity > .9""", timeout=4000, polling=50)
             check(f'[{vp[0]}px] «the bike computer boots»: what it is, 4 systems ticked, «ПОЕХАЛИ», in Russo One, below the video', h and h['tag'] == 'MTB-ВЕЛОКОМПЬЮТЕР + НАВИГАТОР' and h['chips'] == ['✓GPS', '✓ТРОПЫ', '✓КАРТЫ ОФЛАЙН', '✓SOS'] and h['go'] == 'ПОЕХАЛИ ▶' and h['op'] > .9 and 'Russo One' in h['font'] and h['font_ok'] and h['tagTop'] >= h['vidBottom'] - 2, h)
             check(f'[{vp[0]}px] the name «ВЕЛЛОБАНДА» in Unbounded at the foot of the video, above the line, whole on the screen', h and h['name'] == 'ВЕЛЛОБАНДА' and h['nameOp'] > .9 and 'Unbounded' in h['nameFont'] and h['name_ok'] and h['nameBottom'] <= h['hudTop'] + 2 and h['nameL'] >= 0 and h['nameR'] <= h['vw'], h)
-            g = await gone_within(pg, 2500)
+            g = await gone_within(pg, max(0, 6900 - (time.monotonic() - t0) * 1000))   # the same 6.9 s in all as before
             check(f'[{vp[0]}px] gone when the video ends (~5 s in all)', g is not None, g)
             await pg.reload(); await pg.wait_for_timeout(400)
             check(f'[{vp[0]}px] not shown again within 30 s', await pg.evaluate("!document.getElementById('splash')"))
@@ -73,8 +86,10 @@ async def main():
         b, pg, errs = await run(p, url, (390, 844))
         await pg.wait_for_timeout(900); await pg.mouse.click(200, 400); await pg.wait_for_timeout(600)
         check('a tap ends the splash at once', await pg.evaluate("!document.getElementById('splash')")); await b.close()
-        b, pg, errs = await run(p, url, (390, 844), block_video=True)
-        await pg.wait_for_timeout(600); r = await pg.evaluate(ST); g = await gone_within(pg, 2500)
+        b, pg, errs = await run(p, url, (390, 844), block_video=True); t0 = time.monotonic()
+        # the last frame fades in (.35 s) once the video gives up — the state taken when it is shown, not after a fixed 0.6 s
+        r = await splash_sample(pg, ST, "state.still && state.endW == 720 && state.endOp > .5", timeout=2000, polling=50)
+        g = await gone_within(pg, max(0, 3100 - (time.monotonic() - t0) * 1000))   # the same 3.1 s in all as before
         check('the video does not load: its last frame instead, gone soon', r and r['still'] and r['endW'] == 720 and r['endOp'] > .5 and g is not None, [r, g]); await b.close()
         b, pg, errs = await run(p, url, (390, 844), reduced=True)
         await pg.wait_for_timeout(500); r = await pg.evaluate(ST); g = await gone_within(pg, 2000)
