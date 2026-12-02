@@ -1,6 +1,7 @@
 # v186: «Маршрут сюда» (a found place or a long press) asks how to go: «→ Туда — разными дорогами» (the shortest and longer
 # ways, up to 10), «⟳ Туда и обратно — кольцом» (out one way, back another, through the place, up to 10), «⚡ Сразу самая
-# короткая» (one route, as before); then the length, surface, climbs; «Изменить запрос» asks about the same place.
+# короткая» (one route, shown on the map first — «Поехали» / «Назад»); then the length, surface, climbs; «Изменить запрос»
+# asks about the same place; «🗺 Посмотреть на карте» is above «Начать» on the route card.
 # Run: python3 tests/v186.py
 import asyncio, sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +51,14 @@ async def main():
         await pg.wait_for_function("!document.getElementById('pl-result').hidden && Plan.cand", timeout=20000)
         s = await pg.evaluate("({wps: Plan.wps.map(w => w.name), gps: document.getElementById('pl-fromgps').checked, closed: document.getElementById('ask-gen').hidden})")
         check('6. «⚡ Сразу самая короткая»: one route from here, the card open (as before)', s['wps'] == ['Парк'] and s['gps'] and s['closed'], s)
+        await pg.wait_for_function("!document.getElementById('nr-pv').hidden", timeout=5000)
+        v = await pg.evaluate("({pv: !document.getElementById('nr-pv').hidden, go: document.getElementById('nr-pv-go').textContent, line: !!NPV.layer && map.hasLayer(NPV.layer), sheet: document.getElementById('sheet-routes').hidden, km: document.getElementById('nr-pv-km').textContent})")
+        check('6b. the route is shown on the map first: the whole line, «Поехали» / «Назад», the sheet out of the way', v['pv'] and v['go'] == 'Поехали' and v['line'] and v['sheet'] and v['km'] not in ('', '0'), v)
+        await pg.click('#nr-pv-back'); await pg.wait_for_timeout(400)
+        v = await pg.evaluate("({pv: document.getElementById('nr-pv').hidden, card: !document.getElementById('pl-result').hidden && !document.getElementById('sheet-routes').hidden, nav: !Nav.route})")
+        check('6c. «← Назад»: back to the route card (change it, «Начать»), nothing started', v['pv'] and v['card'] and v['nav'], v)
+        o = await pg.evaluate("(() => { const a = document.getElementById('r-view').getBoundingClientRect().top, b = document.getElementById('r-nav').getBoundingClientRect().top; return a < b; })()")
+        check('6d. «🗺 Посмотреть на карте» above «Начать»', o)
         check('7. no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)

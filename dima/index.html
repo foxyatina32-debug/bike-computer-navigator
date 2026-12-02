@@ -58,7 +58,7 @@ const tr = (() => {
     "Файл GPX": ["GPX file", "קובץ GPX"], "Экран на руле": ["Screen on the bars", "המסך על הכידון"], "🔊 Проверить подсказки поворотов": ["🔊 Test the turn prompts", "🔊 בדיקת הנחיות הפנייה"],
     "К карте": ["To the map", "למפה"], "▶ К старту и весь маршрут": ["▶ To the start, then all of it", "▶ להתחלה ואז את כל המסלול"], "↘ С ближайшей точки": ["↘ From the nearest point", "↘ מהנקודה הקרובה"],
     "пропустишь": ["skips", "מדלג על"], "📄 GPX на сайте": ["📄 GPX on the site", "📄 GPX באתר"], "Только подъезд": ["Only the way there", "רק הדרך להתחלה"]});   // v183
-  Object.assign(D, {"«Маршрут сюда» спрашивает, как ехать: туда разными дорогами, туда и обратно кольцом или сразу самая короткая — до 10 вариантов": ["«Route here» asks how to go: there by different ways, there and back as a loop, or the shortest at once — up to 10 options", "«מסלול לכאן» שואל איך לנסוע: לשם בדרכים שונות, הלוך וחזור במעגל או הקצרה מיד — עד 10 אפשרויות"]});   // v186
+  Object.assign(D, {"«Маршрут сюда» спрашивает, как ехать: туда разными дорогами, туда и обратно кольцом или сразу самая короткая — до 10 вариантов; построенный маршрут сначала показывается на карте («Поехали» / «Назад»)": ["«Route here» asks how to go: there by different ways, there and back as a loop, or the shortest at once — up to 10 options; the route built is shown on the map first («Go» / «Back»)", "«מסלול לכאן» שואל איך לנסוע: לשם בדרכים שונות, הלוך וחזור במעגל או הקצרה מיד — עד 10 אפשרויות"]});   // v186
   Object.assign(D, {"После выбора точки «Куда» карточка маршрута открывается сразу: проверка одностороннего движения больше не держит её, пока сервер OpenStreetMap занят": ["After choosing the «Where to» point the route card opens at once: the one-way check no longer holds it while the OpenStreetMap server is busy", "אחרי בחירת נקודת היעד כרטיס המסלול נפתח מיד: בדיקת החד-סטרי כבר לא מעכבת אותו כששרת OpenStreetMap עמוס"]});   // v185
   Object.assign(D, {"«Кольцо» в «Куда поедем?» — до 10 вариантов: построенные кольца добирают список, если готовых трасс рядом мало; «Ещё варианты» больше не выключается, пока ищутся маршруты": ["«Loop» in «Where to?» — up to 10 options: built loops fill the list when there are few ready trails around; «More options» no longer goes off while routes are being found", "«מעגלי» ב«לאן נוסעים?» — עד 10 אפשרויות: מעגלים שנבנו משלימים את הרשימה כשיש מעט מסלולים מוכנים בסביבה; «אפשרויות נוספות» כבר לא נכבה בזמן חיפוש המסלולים"]});   // v184
   Object.assign(D, {"🗺 Посмотреть на карте": ["🗺 See it on the map", "🗺 להציג על המפה"], "Вернуться к маршруту: вкладка «Маршруты»": ["Back to the route: the «Routes» tab", "חזרה למסלול: הלשונית «מסלולים»"]});   // v180
@@ -1664,8 +1664,8 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
       <div class="seg" id="r-ret" style="margin:10px 0 2px"><button data-k="one" class="on">В одну сторону</button><button data-k="back">Туда и обратно</button><button data-k="loop">Назад другой дорогой</button></div>
       <p class="note" id="r-ret-note" hidden style="margin:4px 0 0"></p>
       <p class="note" id="r-navwhy" hidden style="margin:8px 0"></p>
+      <button class="btn" id="r-view" style="width:100%;margin-bottom:8px;justify-content:center">🗺 Посмотреть на карте</button>   <!-- v186: above «Начать» — the route seen first -->
       <button class="btn pri prgo" id="r-nav">Начать</button>
-      <button class="btn" id="r-view" style="width:100%;margin-top:8px;justify-content:center">🗺 Посмотреть на карте</button>
       <div class="row" style="margin-top:8px"><button class="btn" id="r-app" hidden>Вести здесь</button><button class="btn gm" id="r-gm">Google Maps</button><button class="btn wz" id="r-wz">Waze</button></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="r-save">Сохранить</button><button class="btn" id="r-gpx">GPX</button><button class="btn cordl" id="r-off">📥 Офлайн</button><button class="btn" id="r-ins">Анализ</button><button class="btn" id="r-share">📤 Поделиться</button></div>
     </div>
@@ -6829,7 +6829,7 @@ function placePopup(ll, title, pin) {
   el.querySelector('[data-pp="wz"]').onclick = () => { map.closePopup(); openExt('waze', ll); };
 }
 map.on('contextmenu', e => placePopup([e.latlng.lat, e.latlng.lng]));
-async function buildPlan(pre) {
+async function buildPlan(pre, view) {   // v186: view — the route opened on the map first («Поехали» / «Назад»)
   const pts = Plan.wps.map(w => w.ll);
   if ($('#pl-fromgps').checked) { const me = planStart(); if (!me) { gpsWait('Жду GPS… или снимите галочку «Старт из моего местоположения»', 4000); return; } pts.unshift(me); }
   if (pts.length < 2) { toast('Нужно минимум две точки'); return; }
@@ -6862,6 +6862,7 @@ async function buildPlan(pre) {
     owNote($('#r-ow'), r);   // v177
     $('#pl-result').hidden = false; updNavBtn(); renderExt(r.coords[r.coords.length - 1], r.coords, name);
     $('#sheet-routes').scrollTop = 1e5;
+    if (view) setTimeout(() => { if (Plan.cand && rev === Plan.rev) $('#r-view').click(); }, 0);
   } catch (e) { toast('Маршрут не построен: ' + (e.name === 'AbortError' ? 'нет ответа сервера' : e.message), 5000); }
   finally { $('#pl-go').disabled = false; $('#pl-go').textContent = 'Построить'; }
 }
@@ -9788,7 +9789,7 @@ function genStep() {
     if (re) re.onclick = () => { geoRetry(); setTimeout(() => { if (!$('#ask-gen').hidden) genStep(); }, 2500); }; }
   const next = v => {
     if (k === 'type' && v === 'quick' && a.dest) {   // v186: the one shortest route, as «Маршрут сюда» did before
-      $('#ask-gen').hidden = true; Plan.wps = []; addWp(a.dest.ll, a.dest.name || 'Точка на карте'); $('#pl-fromgps').checked = true; showTab('routes'); routeSeg('plan'); buildPlan(); return; }
+      $('#ask-gen').hidden = true; Plan.wps = []; addWp(a.dest.ll, a.dest.name || 'Точка на карте'); $('#pl-fromgps').checked = true; showTab('routes'); routeSeg('plan'); buildPlan(null, true); return; }
     if (k === 'type' && /^(ab|area|pts)$/.test(v)) {   // v178: not a generator question — the planner it names
       $('#ask-gen').hidden = true;
       if (v === 'ab') openAB(); else if (v === 'area') areaDraw();
@@ -11800,7 +11801,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 const APP_BUILD = '186';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-02', APP_NEWS = "«Маршрут сюда» спрашивает, как ехать: туда разными дорогами, туда и обратно кольцом или сразу самая короткая — до 10 вариантов";
+const APP_DATE = '2026-12-02', APP_NEWS = "«Маршрут сюда» спрашивает, как ехать: туда разными дорогами, туда и обратно кольцом или сразу самая короткая — до 10 вариантов; построенный маршрут сначала показывается на карте («Поехали» / «Назад»)";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
