@@ -396,7 +396,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .seg button.on{background:var(--accent);color:var(--accent-ink)}
 .seg button:disabled{opacity:.3}
 /* v187: the routing engines row fits a 375 px iPhone in Russian (5 buttons; «Встроенный» stuck out by ~28 px) */
-#pl-engine button{flex:1 1 auto;padding-left:3px;padding-right:3px;font-size:12px}
+#pl-engine{flex-wrap:wrap}#pl-engine button{flex:1 1 auto;padding-left:3px;padding-right:3px;font-size:12px}   /* fonts wider than ours: the row wraps instead of sticking out */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .stats div{background:rgba(255,255,255,.07);border-radius:14px;padding:10px;min-width:0}
 .stats b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
