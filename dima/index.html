@@ -677,6 +677,10 @@ body.pv-on #hud{display:none!important}
 .navb .d{font-size:30px;color:var(--accent)}
 .navb .t{font-size:17px;font-weight:700;color:var(--ink);margin-top:2px;-webkit-line-clamp:2;line-height:1.2}
 .navb .t small{display:block;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v189: the 2-line limit is on the instruction itself, so «с улицы …», «затем …» and the landmark below it are always seen
+   (with a street name the instruction takes both lines and the «с улицы» line was cut off) */
+#nv-txt:has(.nv-main){display:block;-webkit-line-clamp:none;overflow:visible}
+.nv-main{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .navb .r{font-size:15px}
 .navb .r small{font-size:11px}
 .navb.off{background:rgba(185,28,28,.88);border-color:rgba(254,202,202,.5)}
@@ -5362,7 +5366,7 @@ async function cueStreets(R) {
   // the banner shows the new text right away (not only on the next GPS fix)
   if (Nav.route === R && GPS.fix && Nav.joined && !Nav.lost && !$('#navb').hidden) {
     const cue = R.cues.find(x => x.d > Nav.progress + 5) || R.cues[R.cues.length - 1];
-    $('#nv-txt').innerHTML = esc(cue.txt) + (cue.from ? `<small>${esc(cue.from)}</small>` : '');
+    $('#nv-txt').innerHTML = `<span class="nv-main">${esc(cue.txt)}</span>` + (cue.from ? `<small>${esc(cue.from)}</small>` : '');
   }
 }
 function buildCues(coords, cum, osrmSteps) {
@@ -6165,7 +6169,7 @@ const Nav = {
     const nx = cue.ang !== 'finish' ? r.cues[i + 1] : null, then = nx && nx.ang !== 'finish' && nx.d - cue.d <= 150 ? nx : null;
     $('#nv-icon').innerHTML = ARROW(cue.ang); $('#nv-dist').textContent = d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м';
     const lm = cueLandmark(r, i);   // «у светофора», «после моста»… (like Google Maps)
-    $('#nv-txt').innerHTML = esc(cue.txt) + (lm ? `<small class="nv-lm">${lm[0]} ${esc(lm[1])}</small>` : '') + (cue.from ? `<small>${esc(cue.from)}</small>` : '') + (then ? `<small class="nv-then">затем ${esc(then.txt.charAt(0).toLowerCase() + then.txt.slice(1))}</small>` : '');
+    $('#nv-txt').innerHTML = `<span class="nv-main">${esc(cue.txt)}</span>` + (lm ? `<small class="nv-lm">${lm[0]} ${esc(lm[1])}</small>` : '') + (cue.from ? `<small>${esc(cue.from)}</small>` : '') + (then ? `<small class="nv-then">затем ${esc(then.txt.charAt(0).toLowerCase() + then.txt.slice(1))}</small>` : '');
     { const n2 = cue.ang !== 'finish' ? r.cues[i + 1] : null;   // the strip under the banner («Как Google Maps»): what comes after this turn
       $('#nv-next-t').textContent = n2 ? PR3('Далее: ', 'Then: ', 'אחר כך: ') + (n2.ang === 'finish' ? PR3('финиш', 'the finish', 'הסיום') : tr(n2.txt.charAt(0).toLowerCase() + n2.txt.slice(1))) : PR3('Финиш маршрута', 'The finish of the route', 'סוף המסלול'); }
     const nm = (this.route.opts && this.route.opts.mode) || 'bike', [dNow, dNear] = nm === 'car' ? [100, 600] : nm === 'foot' ? [20, 100] : [45, 220];
@@ -11516,10 +11520,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '188';
+const APP_BUILD = '189';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-02', APP_NEWS = "Ещё проще: без ручной загрузки офлайн-карт и MBTiles (кэш карт остался, раздел «Хранилище»), Pro-режим включён всегда, тёмная карта — по теме («Тёмный» — тёмная, «Как Google Maps» — светлая)";
+const APP_DATE = '2026-12-03', APP_NEWS = "Подсказка поворота: строка «с улицы …» теперь всегда видна под «Поверните … на улицу …» (раньше обрезалась)";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
