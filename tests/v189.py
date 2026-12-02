@@ -1,6 +1,7 @@
 # v189: the turn banner during navigation shows the street you turn onto AND the line «с улицы …» under it — on screen,
 # not cut off (before, a street name made the instruction take both of the 2 allowed lines and «с улицы …» was clipped,
-# although it was in the page). A very long name is still cut to 2 lines with «…»; iPhone SE and a big iPhone; both looks.
+# although it was in the page). The instruction may take up to 3 lines (a long street name read whole on a small iPhone);
+# a very long name is cut to 3 lines with «…»; iPhone SE and a big iPhone; both looks.
 # Run: python3 tests/v189.py
 import asyncio, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,7 +43,7 @@ async def main():
                 check(f'[{tag}, {theme}] the banner does not run into the compass below it', s['ui'] is None or s['nav'] <= s['ui'] + 1, (s['nav'], s['ui']))
                 check(f'[{tag}, {theme}] no JS errors', not log['errors'], log['errors'][:3]); await b.close()
         b, pg, log, s = await run(p, url, LONG, (375, 667))
-        check('[iPhone SE] a very long street name: the instruction cut to 2 lines with «…», «с улицы Бялик» still seen', s['mainLines'] == 2 and s['mainCut'] and s['from'] == 'с улицы Бялик' and s['fromSeen'], s)
+        check('[iPhone SE] a very long street name: the instruction cut to 3 lines with «…», «с улицы Бялик» still seen', s['mainLines'] == 3 and s['mainCut'] and s['from'] == 'с улицы Бялик' and s['fromSeen'], s)
         check('no JS errors', not log['errors'], log['errors'][:3]); await b.close()
         b, pg, log, s = await run(p, url, [], (390, 844))
         check('no street data: the plain «Поверните направо», no extra line', s['main'] == 'Поверните направо' and s['mainSeen'] and s['from'] is None, s)
