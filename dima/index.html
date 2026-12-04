@@ -6221,7 +6221,11 @@ const Nav = {
       // the destination competes with the way back — whichever gets there shorter wins, so riding home another way
       // is not dragged back to the old line.
       const end = r.coords[r.coords.length - 1], fin = [end[0], end[1]];
-      const toB = r.opts && !this.loopy && !(this.wpts || []).some((w, i) => !this.wptSaid[i]) && hav(me, fin) > 150;
+      // v191: a loop stays a loop after a reroute — the rerouted line starts where the rider was, so its own ends no longer
+      // meet; the route's real start (kept through reroutes and reloads) tells. Was: the second time off a loop, «the finish
+      // is nearer» won and the rest of the loop was dropped (19 km → «590 м — Финиш»).
+      const loopTrip = this.loopy || !!(this.startLL && hav(this.startLL, fin) < 150);
+      const toB = r.opts && !loopTrip && !(this.wpts || []).some((w, i) => !this.wptSaid[i]) && hav(me, fin) > 150;
       if (toB) { jobs.push({ fin: true, pts: [me, fin] }); if (jobs.some(j => j.avoid)) jobs.push({ fin: true, pts: [me, fin], avoid: jobs.find(j => j.avoid).avoid }); }
       // While riding nobody waits: the first ways found + 2.5 s for the rest (v156, was: every request up to 15 s).
       const res = await rrRace(jobs.map(j => routeVia(j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));
@@ -11552,10 +11556,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '190';
+const APP_BUILD = '191';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-04', APP_NEWS = "Поделиться маршрутом: друг по ссылке сразу видит маршрут на карте с кнопками «Поехали», «Google Maps» и «GPX»; в окне «Поделиться» — отдельные кнопки Google Maps, GPX и «🎬 Видео пролёта»; «📤 Поделиться» в карточке маршрута на карте";
+const APP_DATE = '2026-12-04', APP_NEWS = "Кольцо остаётся кольцом: если съехать с кольцевого маршрута второй раз, навигация возвращает на кольцо, а не ведёт сразу к финишу";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
