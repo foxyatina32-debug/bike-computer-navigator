@@ -56,6 +56,7 @@ async def main():
         cp = await pg.evaluate("window.__copied")
         check('8. «Скопировать журнал»: the build, the phone and every line', cp and 'сборка' in cp and 'Mozilla' in cp and cp.count('\n') >= 6, (cp or '')[:200])
         check('9. kept to 30', await pg.evaluate("for (let i = 0; i < 40; i++) Life.plan('update'), Life.prev = Life.get(), Life.record(APP_BUILD); Life.list().length") == 30)
+        check('10. the log belongs to this phone: not in a backup, not synced to the account (the heartbeat would restart the other phone)', await pg.evaluate("BK_SKIP.includes('life') && BK_SKIP.includes('restarts')"))
         check('no JS errors (but the test\'s own)', not [e for e in log['errors'] if 'проверочная' not in e], log['errors'][:3])
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)

@@ -8609,7 +8609,7 @@ $('#act-file').onchange = async e => {
 
 // ---- backup: all rides, routes and settings in one file ----
 /* ---- Backup: one file with rides, routes and settings through the share menu (the rider chooses where) ---- */
-const BK_SKIP = ['offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast'];   // acct: sign-in tokens — never in a file
+const BK_SKIP = ['offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
 const BK_KEYS = ['gkey', 'tfkey', 'mapykey', 'worker', 'lastFix'];   // v172 (audit 3): your proxy's address holds its access key; the last position is not needed   // personal API keys: not written into the file (it may be sent to someone)
 try { localStorage.removeItem('velo:bkNag'); } catch {}
 async function makeBackupFile() {
