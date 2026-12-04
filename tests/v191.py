@@ -103,6 +103,8 @@ async def main():
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), viewport=(320, 640))
         await pg.evaluate(f"Nav.set({{ name: 'Кольцо', coords: {json.dumps(LOOP)}, noAsk: true, noPre: true }}); Nav.joined = true; Nav.render(true, 0)"); await pg.wait_for_timeout(500)
         await pg.evaluate("document.getElementById('navb').classList.add('off'); document.getElementById('nv-act').hidden = false; Nav.finBtn(true)"); await pg.wait_for_timeout(300)
+        # the widest common font (GitHub's runner falls back to DejaVu Sans)
+        await pg.add_style_tag(content="#nv-act button{font-family:'DejaVu Sans',sans-serif !important}")
         r = await pg.evaluate("(() => { const n = document.getElementById('navb').getBoundingClientRect(), B = [...document.querySelectorAll('#nv-act button')].filter(b => b.offsetHeight); return { n: B.length, inside: B.every(b => b.getBoundingClientRect().right <= n.right - 8), whole: B.every(b => b.scrollWidth <= b.clientWidth + 1), h: B.map(b => Math.round(b.getBoundingClientRect().height)) }; })()")
         check('4. [320 px] «Перестроить», «Скрыть на 2 мин», «🏠 Домой» inside the panel, no word cut, 48 px tall', r['n'] == 3 and r['inside'] and r['whole'] and min(r['h']) >= 48, r)
         await b.close()
