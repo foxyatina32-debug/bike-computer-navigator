@@ -1168,6 +1168,7 @@ body.sun #navb.off .act button { background: #fff; color: #991b1b; border-color:
 #hud-min::after { content: ''; position: absolute; inset: -10px 0; }
 .navb .act button { min-height: 48px; }   /* v183: was 40 */
 #navb.off .act button { background: #fff !important; color: #b91c1c !important; border-color: #fff !important; }
+#nv-act button { min-width: 0; padding-left: 6px; padding-right: 6px; font-size: clamp(13px, 4vw, 15px); } #nv-act #nv-rejoin { flex: 1.3; }   /* v191: three buttons fit a small phone (🏠 Домой / 🏁 К финишу) */
 /* v155: the lanes at a turn (car mode) */
 .nv-lanes { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; direction: ltr; padding: 2px 0 2px; }
 .nv-lanes i { width: 30px; height: 34px; border-radius: 7px; background: rgba(255, 255, 255, .14); display: grid; place-items: center; color: #fff; }
@@ -1273,7 +1274,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <div class="r"><span id="nv-rem">—</span><small>ОСТАЛОСЬ</small><span id="nv-eta">—</span><small id="nv-etl">ПРИБЫТИЕ</small></div>
   <div class="nv-btns"><button class="nv-x" id="nv-x" aria-label="Завершить навигацию"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="nv-x nv-snd on" id="nv-snd" aria-label="Выключить звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button></div>
   <div class="nv-lanes" id="nv-lanes" hidden aria-label="Полосы"></div>
-  <div class="act" id="nv-act" hidden><button id="nv-rejoin">Перестроить</button><button id="nv-ignore">Скрыть на 2 мин</button></div>
+  <div class="act" id="nv-act" hidden><button id="nv-rejoin">Перестроить</button><button id="nv-ignore">Скрыть на 2 мин</button><button id="nv-fin" hidden>🏁 К финишу</button></div>
   <div class="nv-next" id="nv-next"><span id="nv-next-t"></span><b id="nv-next-eta"></b></div>
 </section>
 
@@ -5895,7 +5896,7 @@ const Nav = {
   // Declined: a straight-line arrow to the nearest point of the route; navigation picks up once you are on it.
   renderAway(p) {
     const n = this.nearest(p), d = n.dist, ang = this.lastMv != null ? norm180(bearing(p, n.pt) - this.lastMv) : 0;
-    $('#navb').classList.remove('off'); $('#nv-act').hidden = false; $('#nv-rejoin').textContent = tr('Проложить'); syncSheetMax();
+    $('#navb').classList.remove('off'); $('#nv-act').hidden = false; $('#nv-rejoin').textContent = tr('Проложить'); this.finBtn(false); syncSheetMax();
     $('#nv-icon').innerHTML = ARROW(Math.abs(ang) > 150 ? (ang > 0 ? 'uturn-r' : 'uturn-l') : ang);
     $('#nv-dist').textContent = d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м'; $('#nv-txt').textContent = 'До маршрута (по прямой)';
     this.showRemaining(this.route.total, 0);
@@ -6159,7 +6160,7 @@ const Nav = {
         else if (q && q.lanes && q.d - this.progress <= 1500) ln = q.lanes;
       }
       const el = $('#nv-lanes'); if (ln) { const h = laneRow(ln); if (el.innerHTML !== h) el.innerHTML = h; } if (el.hidden !== !ln) el.hidden = !ln; }
-    $('#navb').classList.toggle('off', !!off); $('#nv-act').hidden = !off; $('#nv-rejoin').textContent = tr('Перестроить'); syncSheetMax();
+    $('#navb').classList.toggle('off', !!off); $('#nv-act').hidden = !off; $('#nv-rejoin').textContent = tr('Перестроить'); this.finBtn(!!off); syncSheetMax();
     this.showRemaining(Math.max(0, r.total - this.progress), this.progress);
     if (off) {
       const p = this.offFrom, q = this.offPt, ang = p && q && this.lastMv != null ? norm180(bearing(p, q) - this.lastMv) : 0;
@@ -6187,6 +6188,13 @@ const Nav = {
     this.aheadCheck();
     drawElev();
   },
+  // v191: is the trip a loop? The rerouted line starts where the rider was, so its own ends no longer meet; the route's real
+  // start (kept through reroutes and reloads) tells.
+  loopTrip() { const r = this.route; if (!r) return false; const e = r.coords[r.coords.length - 1]; return !!(this.loopy || (this.startLL && hav(this.startLL, e) < 150)); },
+  // v191: off the route — one tap ends the way back and leads to the finish from here («🏠 Домой» on a loop: its finish is
+  // the start). Not before the start (the route was declined), not when every reroute goes to the finish anyway.
+  finBtn(show) { const b = $('#nv-fin'); if (!b) return; const ok = !!(show && this.route && this.joined && !S.tofinish);
+    if (ok) b.textContent = this.loopTrip() ? '🏠 Домой' : '🏁 К финишу'; b.hidden = !ok; },
   // Back to the original route: try several rejoin points ahead at once and pick the best way —
   // usually a parallel street or trail forward; a short U-turn only when it really is shorter.
   async rejoin(auto) {
@@ -6224,8 +6232,7 @@ const Nav = {
       // v191: a loop stays a loop after a reroute — the rerouted line starts where the rider was, so its own ends no longer
       // meet; the route's real start (kept through reroutes and reloads) tells. Was: the second time off a loop, «the finish
       // is nearer» won and the rest of the loop was dropped (19 km → «590 м — Финиш»).
-      const loopTrip = this.loopy || !!(this.startLL && hav(this.startLL, fin) < 150);
-      const toB = r.opts && !loopTrip && !(this.wpts || []).some((w, i) => !this.wptSaid[i]) && hav(me, fin) > 150;
+      const toB = r.opts && !this.loopTrip() && !(this.wpts || []).some((w, i) => !this.wptSaid[i]) && hav(me, fin) > 150;
       if (toB) { jobs.push({ fin: true, pts: [me, fin] }); if (jobs.some(j => j.avoid)) jobs.push({ fin: true, pts: [me, fin], avoid: jobs.find(j => j.avoid).avoid }); }
       // While riding nobody waits: the first ways found + 2.5 s for the rest (v156, was: every request up to 15 s).
       const res = await rrRace(jobs.map(j => routeVia(j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));
@@ -6323,6 +6330,7 @@ $('#ask-goto').onclick = () => Nav.choose('goto');
 $('#ask-restart').onclick = () => Nav.choose('restart');
 $('#ask-cr-on').onchange = $('#ask-cr-t').oninput = () => Nav.creditUI();
 $('#ask-x').onclick = () => { $('#ask-start').hidden = true; Nav.choosing = false; if (GPS.fix) Nav.onFix(GPS.fix); };
+$('#nv-fin').onclick = () => { if (Nav.route && !Nav.rejoining) { Nav.lastReroute = Date.now(); Nav.toFinish(false); } };   // v191
 $('#nv-ignore').onclick = () => { Nav.ignoreOffUntil = Date.now() + 120000; Nav.offCount = 0; Nav.render(); };
 $('#nav-stop').onclick = () => { Nav.stop(); toast('Навигация завершена'); };
 // ✕ on the navigation banner (like Google Maps): asks first, so a bump on the handlebar does not end the route.
@@ -11559,7 +11567,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 const APP_BUILD = '191';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-04', APP_NEWS = "Кольцо остаётся кольцом: если съехать с кольцевого маршрута второй раз, навигация возвращает на кольцо, а не ведёт сразу к финишу";
+const APP_DATE = '2026-12-04', APP_NEWS = "Кольцо остаётся кольцом: если съехать с кольцевого маршрута второй раз, навигация возвращает на кольцо, а не ведёт сразу к финишу; при съезде с маршрута — кнопка «🏠 Домой» (на кольце) или «🏁 К финишу»: одно касание — и путь от тебя прямо к финишу";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
