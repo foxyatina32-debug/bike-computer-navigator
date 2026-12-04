@@ -1,7 +1,7 @@
 # v191: a loop stays a loop after a reroute. Off a planned loop once — the way back to it; off again — again the way back,
 # never «Маршрут перестроен к финишу» with the rest of the loop dropped (a rerouted line starts where the rider was, so its own
 # ends no longer meet; the route's real start tells it is a loop). A route from A to B still gets the new way to its finish
-# (tests/ownway.py 1). Off the route the panel has one more button: «🏠 Домой» on a loop, «🏁 К финишу» on other routes —
+# (tests/ownway.py 1). Off the route the panel has one more button: «🏁 К старту» on a loop (v192; was «🏠 Домой»), «🏁 К финишу» on other routes —
 # one tap leads to the finish from here. Run: python3 tests/v191.py
 import asyncio, sys, os, json, math
 from urllib.parse import urlparse, parse_qs
@@ -66,10 +66,10 @@ async def main():
         check('2b. it still ends at the loop\'s start', m_of(s2['end']) == [0, 0], m_of(s2['end']))
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
-        # ---- 3. the button «🏠 Домой» / «🏁 К финишу» on the off-route panel (automatic rerouting off: the panel stays)
+        # ---- 3. the button «🏁 К старту» / «🏁 К финишу» on the off-route panel (automatic rerouting off: the panel stays)
         VIS = "(k => { const e = document.getElementById(k); return !!(e && e.offsetHeight && !e.closest('[hidden]')); })"
         STRAIGHT = [ll(i * 50, 0) + [40] for i in range(61)]   # A→B: 3 km north
-        for name, line, want in (('Кольцо', LOOP, '🏠 Домой'), ('Туда', STRAIGHT, '🏁 К финишу')):
+        for name, line, want in (('Кольцо', LOOP, '🏁 К старту'), ('Туда', STRAIGHT, '🏁 К финишу')):
             b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), geo=tuple(ll(0, 0)))
             await ctx.route('https://brouter.de/**', brouter)
             await pg.evaluate("window.overpass = async () => ({ elements: [] }); S.reroute = false; S.tofinish = false; saveS(); 0")
@@ -94,7 +94,7 @@ async def main():
             await pg.wait_for_function("window.__sets.some(s => s.rr)", timeout=30000)
             s3 = await pg.evaluate("({ tot: Math.round(Nav.route.total), end: Nav.route.coords[Nav.route.coords.length - 1], said: window.__said.slice() })")
             fin = line[-1]
-            check(f'3d. [{name}] the tap: a new way from here straight to the finish', m_of(s3['end']) == m_of(fin) and s3['tot'] < (900 if name == 'Кольцо' else 2900) and any('к финишу' in (x or '') for x in s3['said']), s3)
+            check(f'3d. [{name}] the tap: a new way from here straight to the finish', m_of(s3['end']) == m_of(fin) and s3['tot'] < (900 if name == 'Кольцо' else 2900) and any(('к старту' if name == 'Кольцо' else 'к финишу') in (x or '') for x in s3['said']), s3)
             await pg.evaluate("S.tofinish = true; Nav.finBtn(true)")
             check(f'3e. [{name}] «always to the finish» in the settings: the button is not needed, not shown', not await pg.evaluate(f"{VIS}('nv-fin')"))
             check(f'no JS errors ({name})', not log['errors'], log['errors'][:3])
@@ -106,7 +106,7 @@ async def main():
         # the widest common font (GitHub's runner falls back to DejaVu Sans)
         await pg.add_style_tag(content="#nv-act button{font-family:'DejaVu Sans',sans-serif !important}")
         r = await pg.evaluate("(() => { const n = document.getElementById('navb').getBoundingClientRect(), B = [...document.querySelectorAll('#nv-act button')].filter(b => b.offsetHeight); return { n: B.length, inside: B.every(b => b.getBoundingClientRect().right <= n.right - 8), whole: B.every(b => b.scrollWidth <= b.clientWidth + 1), h: B.map(b => Math.round(b.getBoundingClientRect().height)) }; })()")
-        check('4. [320 px] «Перестроить», «Скрыть на 2 мин», «🏠 Домой» inside the panel, no word cut, 48 px tall', r['n'] == 3 and r['inside'] and r['whole'] and min(r['h']) >= 48, r)
+        check('4. [320 px] «Перестроить», «Скрыть на 2 мин», «🏁 К старту» inside the panel, no word cut, 48 px tall', r['n'] == 3 and r['inside'] and r['whole'] and min(r['h']) >= 48, r)
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())
