@@ -174,8 +174,8 @@ async def main():
         check('9.3 the turn card: distance ≥ 28 px, instruction ≥ 16 px', g['d'] >= 28 and g['t'] >= 16, g)
         check('9.4 ✕ and 🔊 are 40 px targets, apart', g['x'] >= 40 and g['snd'] >= 40 and g['gap'] >= 6, g)
         await pg.evaluate("document.getElementById('nv-act').hidden = false")
-        h = await pg.evaluate("Math.min(...[...document.querySelectorAll('#nv-act button')].map(b => b.getBoundingClientRect().height))")
-        check('9.5 «Перестроить» / «Скрыть на 2 мин» 48 px', h >= 48, h)
+        h = await pg.evaluate("Math.min(...[...document.querySelectorAll('#nv-act button')].filter(b => !b.hidden).map(b => b.getBoundingClientRect().height))")
+        check('9.5 «Перестроить» / «Скрыть на 2 мин» 48 px (v191: the hidden «🏠 Домой» not counted)', h >= 48, h)
         await pg.evaluate("document.getElementById('nv-act').hidden = true")
 
         # ---- 10. part 3: 🎤 pinned above «где я»
