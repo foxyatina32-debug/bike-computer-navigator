@@ -52,7 +52,7 @@ async def main():
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', m2)
         await pg.evaluate(f"location.hash = {json.dumps('#' + path)}"); await pg.wait_for_timeout(2500)
         got = await pg.evaluate("DB.all('routes').then(r => r.map(x => ({ n: x.name, d: Math.round(x.dist), ele: x.coords.filter(c => c[2] != null).length, n0: x.coords.length })))")
-        title = await pg.evaluate("document.getElementById('ri-title').textContent")
+        title = await pg.evaluate("document.getElementById('nr-pv').hidden ? '' : document.getElementById('nr-pv-t').textContent")   # v190: on the map card
         d0 = await pg.evaluate(f"Math.round(cumDist({json.dumps(ROUTE)}).pop())")
         check('friend: route saved and opened from the link', len(got) == 1 and got[0]['n'] == 'Бен-Шемен кольцо' and title == 'Бен-Шемен кольцо' and abs(got[0]['d'] - d0) < d0 * 0.02 and got[0]['ele'] > 1, f"{got} vs {d0} m")
         await pg.evaluate(f"location.hash = {json.dumps('#' + path)}"); await pg.wait_for_timeout(2000)

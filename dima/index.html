@@ -550,6 +550,8 @@ body.pv-on #hud{display:none!important}
 #nr-pv .pv-t{font-size:18px;font-weight:800;line-height:1.25}#nr-pv .pv-s{color:var(--muted);font-size:13px;margin-top:2px}
 #nr-pv .pv-st{display:flex;gap:8px;margin:10px 0 8px}#nr-pv .pv-st div{flex:1;background:rgba(255,255,255,.05);border-radius:14px;padding:8px 10px}
 #nr-pv .pv-st b{display:block;font-size:18px;font-weight:800}#nr-pv .pv-st span{color:var(--muted);font-size:12px}
+#ask-share{z-index:97}/* v190: above the map card it is opened from */
+#nr-pv .pv-more{margin-top:8px;flex-wrap:wrap}#nr-pv .pv-more .btn{flex:1;min-height:40px}
 #nr-pv .pv-n{color:var(--text);font-size:14px;margin:0 0 4px}#nr-pv .pv-d{color:var(--muted);font-size:13px;margin:0 0 4px}#nr-pv .row{margin-top:10px}#nr-pv .row .btn{flex:1}
 /* v183 (UX audit): where the ride begins, chosen on the card (far from the route) — no window after «Поехали» */
 #nr-pv .pv-join .btn{display:grid;gap:2px;align-content:center;min-height:52px;padding:6px 10px;text-align:center}#nr-pv .pv-join b{font-size:14px}#nr-pv .pv-join span{font-size:12px;color:var(--muted);font-weight:600}
@@ -1186,7 +1188,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 <script>
 (() => {
   const el = document.getElementById('splash'); if (!el) return;
-  let skip = navigator.webdriver || /[?&]nosplash/.test(location.search);
+  let skip = navigator.webdriver || /[?&]nosplash/.test(location.search) || /^#share&/.test(location.hash);   // v190: a route link opens straight on the route
   try { const k = 'velo:splashAt', t = +sessionStorage.getItem(k) || 0; if (Date.now() - t < 30000) skip = true; sessionStorage.setItem(k, Date.now()); } catch {}
   if (skip) { el.remove(); return; }
   const hide = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 450); };
@@ -1688,7 +1690,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </section>
 
 <button id="ins-chip" hidden aria-label="Убрать покрытие и точки с карты">Покрытие и точки <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row pv-join" id="nr-pv-join" hidden><button class="btn" id="nr-pv-start"><b>▶ К старту и весь маршрут</b></button><button class="btn" id="nr-pv-near"><b>↘ С ближайшей точки</b><span id="nr-pv-near-s"></span></button></div><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Развернуть</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div></div>
+<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row pv-join" id="nr-pv-join" hidden><button class="btn" id="nr-pv-start"><b>▶ К старту и весь маршрут</b></button><button class="btn" id="nr-pv-near"><b>↘ С ближайшей точки</b><span id="nr-pv-near-s"></span></button></div><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Развернуть</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div><div class="row pv-more" id="nr-pv-more"><button class="btn sm" id="nr-pv-share">📤 Поделиться</button><button class="btn sm" id="nr-pv-gm" hidden>🧭 Google Maps</button><button class="btn sm" id="nr-pv-gpx" hidden>📎 GPX</button></div></div>
 <div id="pick-bar" hidden><span>Нажмите на линию маршрута — там будут старт и финиш</span><div class="row"><button class="btn pri" id="pick-me">Моё место</button><button class="btn" id="pick-x">Отмена</button></div></div>
 <div class="ask" id="ask-rt" hidden><div class="box">
   <h2 id="rtm-name"></h2>
@@ -1792,9 +1794,11 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <div class="shimg"><img id="sh-img" alt="Картинка маршрута"><span id="sh-wait">Готовлю картинку…</span></div>
   <p class="note" style="margin:8px 0 4px">Описание — можно исправить перед отправкой:</p>
   <textarea id="sh-txt" rows="9"></textarea>
-  <button class="btn pri opt" id="sh-send"><b>📤 Отправить картинку и описание</b><span>WhatsApp, Telegram, сообщения… — выберите в меню телефона</span></button>
-  <button class="btn opt" id="sh-wa"><b>💬 WhatsApp: только текст со ссылками</b><span>Друг откроет маршрут в Веллобанде или в Google Maps</span></button>
-  <div class="row" style="margin-bottom:6px"><button class="btn sm" id="sh-copy">Скопировать описание</button><button class="btn sm" id="sh-gpx">GPX-файл</button></div>
+  <button class="btn pri opt" id="sh-send"><b>📤 Картинка и ссылка</b><span>Лучше всего: друг откроет точный маршрут в браузере, без установки. WhatsApp, Telegram… — в меню телефона</span></button>
+  <button class="btn opt" id="sh-wa"><b>💬 WhatsApp: текст со ссылкой</b><span>Без картинки — короче</span></button>
+  <button class="btn opt" id="sh-gm"><b>🧭 Навигация в Google Maps</b><span>Только ссылка Google. Для дорог; на тропах Google может повести иначе</span></button>
+  <button class="btn opt" id="sh-gpx"><b>📎 Файл GPX</b><span>Для Garmin, Komoot, Strava — точная линия; нужна такая программа</span></button>
+  <div class="row" style="margin-bottom:6px"><button class="btn sm" id="sh-copy">Скопировать описание</button></div>
   <button class="cancel" id="sh-x">Закрыть</button>
 </div></div>
 <div class="ask" id="ask-install" hidden><div class="box">
@@ -7261,6 +7265,10 @@ $('#sh-txt').addEventListener('input', () => { SH.edited = true; });
 $('#sh-x').onclick = () => { SH.req++; $('#ask-share').hidden = true; };
 $('#sh-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#sh-txt').value); toast('Описание скопировано'); } catch { $('#sh-txt').select(); toast('Выделите и скопируйте текст'); } };
 $('#sh-gpx').onclick = () => SH.r && shareGpx(SH.r.name, SH.r.coords);
+// v190: a short message with the Google Maps navigation link only (the phone's menu; WhatsApp where it has none)
+$('#sh-gm').onclick = async () => { if (!SH.r) return; const t = `${SH.r.name}\n🧭 ${tr('Навигация в Google Maps')}: ${shareGmaps(SH.r.coords)}`;
+  try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = 'https://wa.me/?text=' + encodeURIComponent(t); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 $('#sh-wa').onclick = () => { const a = document.createElement('a'); a.href = 'https://wa.me/?text=' + encodeURIComponent($('#sh-txt').value); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 $('#sh-send').onclick = async () => {
   const text = $('#sh-txt').value;
@@ -7283,7 +7291,10 @@ async function openSharedLink() {
   await addElevation(coords);
   let rec = (await DB.all('routes')).find(x => x.name === name && Math.abs((x.dist || 0) - dist) < Math.max(30, dist * 0.01));
   if (!rec) rec = await saveRoute(name, coords, 'Прислали ссылкой');
-  openRouteInfo(rec.id, 'routes'); toast('Маршрут из ссылки — сохранён в «Мои маршруты»', 4500);
+  // v190: the friend sees the route on the map with its numbers and three ways to use it (ride here, Google Maps, GPX) —
+  // it used to open the data page; it is also kept in «Мои маршруты»
+  routeView({ kind: 'mine', id: rec.id, name: rec.name, line: rec.coords, wpts: rec.wpts, src: 'Прислали ссылкой', link: true }, () => { showTab('routes'); routeSeg('mine'); });
+  toast('Маршрут из ссылки — сохранён в «Мои маршруты»', 3500);
   return true;
 }
 function preview(coords, color, brk) {
@@ -9387,6 +9398,7 @@ function nearPreview(it, back) {
   if (!loop) g.addLayer(L.marker([z[0], z[1]], { icon: L.divIcon({ className: '', iconSize: [36, 43], iconAnchor: [5, 42], html: '<svg class="rte-fin" viewBox="0 0 30 36" aria-label="Финиш"><path d="M4 2v33" stroke="#1b1f24" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3h22v14H4Z" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/><path d="M4 3h5.5v4.67H4ZM15 3h5.5v4.67H15ZM9.5 7.67H15v4.66H9.5ZM20.5 7.67H26v4.66h-5.5ZM4 12.33h5.5V17H4ZM15 12.33h5.5V17H15Z" fill="#1b1f24"/></svg>' }), interactive: false, zIndexOffset: 500 }));
   NPV.layer = g.addTo(map);
   if (parts.length === 1) arrowsSet('pv', parts[0]);   // v181 (a route in pieces — an OSM relation not in one line — has no one way)
+  { const one = parts.length === 1; $('#nr-pv-share').hidden = !one; $('#nr-pv-gm').hidden = !(one && it.link); $('#nr-pv-gpx').hidden = !(one && it.link); $('#nr-pv-more').hidden = !one; }   // v190: share; Google Maps / GPX for a route from a link
   $('#nr-pv-rev').hidden = parts.length !== 1 || !!(it.parts && it.parts.length > 1);
   // The card.
   const kind = it.kindTxt ? it.kindTxt : it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
@@ -9429,6 +9441,10 @@ $('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it;
   if (it && it.rev && g) { nearPvClose(); showTab('rec'); Nav.set({ name: it.name, coords: it.line, wpts: it.wpts || [], ...(it.opts ? { opts: it.opts } : {}), ...(it.kind === 'mine' && it.id ? { rid: it.id } : {}) }); setFollow(true); return; }
   if (g) { nearPvClose(); g(it); } else nearGo(it); };
 // v181: «⇆ Обратно» on the card — the same route from its finish to its start, seen again before riding it
+// v190: send the route seen on the card; for a route from a link — open it in Google Maps or save its GPX
+$('#nr-pv-share').onclick = () => { const it = NPV.it; if (it && it.line) openShare({ name: it.name, coords: it.line, ...(it.opts && it.opts.bike ? { bike: it.opts.bike } : {}) }); };
+$('#nr-pv-gm').onclick = () => { const it = NPV.it; if (!it || !it.line) return; const a = document.createElement('a'); a.href = shareGmaps(it.line); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
+$('#nr-pv-gpx').onclick = () => { const it = NPV.it; if (it && it.line) shareGpx(it.name, it.line); };
 $('#nr-pv-rev').onclick = () => { const it = NPV.it; if (!it || !it.line) return; const back = NPV.back, go = NPV.go;
   const base = String(it.name || '').replace(/ \(обратно\)$/, '');
   routeView({ ...it, line: it.line.slice().reverse(), wpts: (it.wpts || []).slice().reverse(), name: it.rev ? base : base + ' (обратно)', rev: !it.rev, osrmSteps: undefined, opts: it.opts }, back, go); };
@@ -10148,7 +10164,7 @@ async function genRk(q, me) {
   return rkItems(q, me);
 }
 // A Rochvim Kavuh route: only its start is known here — the card shows it with the numbers, the site has the line and GPX.
-function rkPreview(it, back) { setTimeout(() => { try { $('#nr-pv-rev').hidden = true; } catch {} }, 0);
+function rkPreview(it, back) { setTimeout(() => { try { $('#nr-pv-more').hidden = true; } catch {} }, 0); setTimeout(() => { try { $('#nr-pv-rev').hidden = true; } catch {} }, 0);
   nearPvClose(); NPV.it = it; NPV.back = back === undefined ? genBack : back;   // v176: from «Трассы рядом» / the search — back there
   const g = L.featureGroup([L.marker(it.start, { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div class="rte-st" aria-label="Старт"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5Z" fill="#fff"/></svg></div>' }), interactive: false })]);
   NPV.layer = g.addTo(map);
@@ -11521,10 +11537,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '189';
+const APP_BUILD = '190';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-03', APP_NEWS = "Подсказка поворота: строка «с улицы …» теперь всегда видна под «Поверните … на улицу …» (раньше обрезалась)";
+const APP_DATE = '2026-12-04', APP_NEWS = "Поделиться маршрутом: друг по ссылке сразу видит маршрут на карте с кнопками «Поехали», «Google Maps» и «GPX»; в окне «Поделиться» — отдельные кнопки Google Maps и GPX; «📤 Поделиться» в карточке маршрута на карте";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
