@@ -1690,7 +1690,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </section>
 
 <button id="ins-chip" hidden aria-label="Убрать покрытие и точки с карты">Покрытие и точки <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row pv-join" id="nr-pv-join" hidden><button class="btn" id="nr-pv-start"><b>▶ К старту и весь маршрут</b></button><button class="btn" id="nr-pv-near"><b>↘ С ближайшей точки</b><span id="nr-pv-near-s"></span></button></div><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Развернуть</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div><div class="row pv-more" id="nr-pv-more"><button class="btn sm" id="nr-pv-share">📤 Поделиться</button><button class="btn sm" id="nr-pv-gm" hidden>🧭 Google Maps</button><button class="btn sm" id="nr-pv-gpx" hidden>📎 GPX</button></div></div>
+<div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row pv-join" id="nr-pv-join" hidden><button class="btn" id="nr-pv-start"><b>▶ К старту и весь маршрут</b></button><button class="btn" id="nr-pv-near"><b>↘ С ближайшей точки</b><span id="nr-pv-near-s"></span></button></div><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Развернуть</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div><div class="row pv-more" id="nr-pv-more"><button class="btn sm" id="nr-pv-share">📤 Поделиться</button><button class="btn sm" id="nr-pv-video">🎬 Видео</button><button class="btn sm" id="nr-pv-gm" hidden>🧭 Google Maps</button><button class="btn sm" id="nr-pv-gpx" hidden>📎 GPX</button></div></div>
 <div id="pick-bar" hidden><span>Нажмите на линию маршрута — там будут старт и финиш</span><div class="row"><button class="btn pri" id="pick-me">Моё место</button><button class="btn" id="pick-x">Отмена</button></div></div>
 <div class="ask" id="ask-rt" hidden><div class="box">
   <h2 id="rtm-name"></h2>
@@ -1797,6 +1797,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="btn pri opt" id="sh-send"><b>📤 Картинка и ссылка</b><span>Лучше всего: друг откроет точный маршрут в браузере, без установки. WhatsApp, Telegram… — в меню телефона</span></button>
   <button class="btn opt" id="sh-wa"><b>💬 WhatsApp: текст со ссылкой</b><span>Без картинки — короче</span></button>
   <button class="btn opt" id="sh-gm"><b>🧭 Навигация в Google Maps</b><span>Только ссылка Google. Для дорог; на тропах Google может повести иначе</span></button>
+  <button class="btn opt" id="sh-video"><b>🎬 Видео пролёта</b><span>3D-пролёт по маршруту — друг посмотрит его в WhatsApp как обычное видео. Запись ~30 с, экран не выключать</span></button>
   <button class="btn opt" id="sh-gpx"><b>📎 Файл GPX</b><span>Для Garmin, Komoot, Strava — точная линия; нужна такая программа</span></button>
   <div class="row" style="margin-bottom:6px"><button class="btn sm" id="sh-copy">Скопировать описание</button></div>
   <button class="cancel" id="sh-x">Закрыть</button>
@@ -7245,6 +7246,7 @@ async function openShare(r) {
   const my = ++SH.req; SH.r = { ...r, coords: r.coords.map(p => [+p[0], +p[1], p[2] != null ? +p[2] : null]) }; SH.blob = null; SH.edited = false;
   $('#sh-img').removeAttribute('src'); $('#sh-wait').hidden = false; $('#sh-wait').textContent = tr('Готовлю картинку…');
   $('#ask-share').hidden = false;
+  $('#sh-video').hidden = !(canRecord() && hasWebGL());   // v190: only where the phone can film the 3D fly-over
   const c = SH.r.coords;
   if (!c.some(p => p[2] != null)) await addElevation(c);
   let data = await insCached(c), places = ['', ''];
@@ -7265,6 +7267,7 @@ $('#sh-txt').addEventListener('input', () => { SH.edited = true; });
 $('#sh-x').onclick = () => { SH.req++; $('#ask-share').hidden = true; };
 $('#sh-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#sh-txt').value); toast('Описание скопировано'); } catch { $('#sh-txt').select(); toast('Выделите и скопируйте текст'); } };
 $('#sh-gpx').onclick = () => SH.r && shareGpx(SH.r.name, SH.r.coords);
+$('#sh-video').onclick = () => SH.r && openRouteVideo(SH.r.name, SH.r.coords);
 // v190: a short message with the Google Maps navigation link only (the phone's menu; WhatsApp where it has none)
 $('#sh-gm').onclick = async () => { if (!SH.r) return; const t = `${SH.r.name}\n🧭 ${tr('Навигация в Google Maps')}: ${shareGmaps(SH.r.coords)}`;
   try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e.name === 'AbortError') return; }
@@ -9398,7 +9401,7 @@ function nearPreview(it, back) {
   if (!loop) g.addLayer(L.marker([z[0], z[1]], { icon: L.divIcon({ className: '', iconSize: [36, 43], iconAnchor: [5, 42], html: '<svg class="rte-fin" viewBox="0 0 30 36" aria-label="Финиш"><path d="M4 2v33" stroke="#1b1f24" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3h22v14H4Z" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/><path d="M4 3h5.5v4.67H4ZM15 3h5.5v4.67H15ZM9.5 7.67H15v4.66H9.5ZM20.5 7.67H26v4.66h-5.5ZM4 12.33h5.5V17H4ZM15 12.33h5.5V17H15Z" fill="#1b1f24"/></svg>' }), interactive: false, zIndexOffset: 500 }));
   NPV.layer = g.addTo(map);
   if (parts.length === 1) arrowsSet('pv', parts[0]);   // v181 (a route in pieces — an OSM relation not in one line — has no one way)
-  { const one = parts.length === 1; $('#nr-pv-share').hidden = !one; $('#nr-pv-gm').hidden = !(one && it.link); $('#nr-pv-gpx').hidden = !(one && it.link); $('#nr-pv-more').hidden = !one; }   // v190: share; Google Maps / GPX for a route from a link
+  { const one = parts.length === 1; $('#nr-pv-share').hidden = !one; $('#nr-pv-video').hidden = !(one && canRecord() && hasWebGL()); $('#nr-pv-gm').hidden = !(one && it.link); $('#nr-pv-gpx').hidden = !(one && it.link); $('#nr-pv-more').hidden = !one; }   // v190: share; Google Maps / GPX for a route from a link
   $('#nr-pv-rev').hidden = parts.length !== 1 || !!(it.parts && it.parts.length > 1);
   // The card.
   const kind = it.kindTxt ? it.kindTxt : it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
@@ -9444,6 +9447,7 @@ $('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it;
 // v190: send the route seen on the card; for a route from a link — open it in Google Maps or save its GPX
 $('#nr-pv-share').onclick = () => { const it = NPV.it; if (it && it.line) openShare({ name: it.name, coords: it.line, ...(it.opts && it.opts.bike ? { bike: it.opts.bike } : {}) }); };
 $('#nr-pv-gm').onclick = () => { const it = NPV.it; if (!it || !it.line) return; const a = document.createElement('a'); a.href = shareGmaps(it.line); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
+$('#nr-pv-video').onclick = () => { const it = NPV.it; if (it && it.line) openRouteVideo(it.name, it.line); };
 $('#nr-pv-gpx').onclick = () => { const it = NPV.it; if (it && it.line) shareGpx(it.name, it.line); };
 $('#nr-pv-rev').onclick = () => { const it = NPV.it; if (!it || !it.line) return; const back = NPV.back, go = NPV.go;
   const base = String(it.name || '').replace(/ \(обратно\)$/, '');
@@ -11013,7 +11017,7 @@ async function open3D(coords, opts = {}) {
   await v3Build();
   clearInterval(V3.gps); V3.gps = setInterval(() => { try { if (V3.map && V3.map.getSource('v3-me')) V3.map.getSource('v3-me').setData(v3Me()); } catch {} }, 1000);
 }
-function close3D() { VREC.want = null; v3StopFly(); clearInterval(V3.gps); $('#v3d').hidden = true; if (V3.map) { try { V3.map.remove(); } catch {} V3.map = null; } }
+function close3D() { try { $('#nr-pv').style.visibility = ''; } catch {} VREC.want = null; v3StopFly(); clearInterval(V3.gps); $('#v3d').hidden = true; if (V3.map) { try { V3.map.remove(); } catch {} V3.map = null; } }
 /* ---- Fly-over, like Strava: overview → swoop to the start → the camera follows from behind and above along a smoothed line,
    the ridden part lights up, a dot rides the track, distance / time / climb / elevation and a profile with a scrubber below;
    at the finish the camera pulls back to the whole route. Pause, 1× / 2× / 4×, tap the map to pause. ---- */
@@ -11200,6 +11204,17 @@ $$('#v3-seg button').forEach(b => b.onclick = () => { if (V3.style === b.dataset
 const VREC = { want: null, cur: null, last: null };
 function recMime() { try { return ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || ''; } catch { return ''; } }
 const canRecord = () => !!(window.MediaRecorder && window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream && recMime());
+// v190: the same fly-over video for a planned route (no ride behind it: the route's name, no date, no time)
+async function openRouteVideo(name, coords) {
+  if (!canRecord()) return toast('Этот браузер не умеет записывать видео', 3500);
+  const pts = (coords || []).filter(p => isFinite(p[0]) && isFinite(p[1])); if (pts.length < 2) return;
+  if (await reallyOffline()) return toast('3D-вид работает только с интернетом', 3500);
+  if (!hasWebGL()) return toast('Этот браузер не умеет показывать 3D', 3500);
+  VREC.want = { r: { route: true, name: name || tr('Маршрут') } }; $('#ask-share').hidden = true;
+  try { $('#nr-pv').style.visibility = 'hidden'; } catch {}   // the map card lies above the 3D view; back when it closes
+  await open3D(pts.map(p => [p[0], p[1], p[2] != null ? p[2] : null]), { fly: true });
+}
+const recTitle = r => r.route ? r.name : rideTitle(r);
 async function openFlyVideo(r) {
   if (!canRecord()) return toast('Этот браузер не умеет записывать видео', 3500);
   const pts = (r && r.track || []).filter(p => isFinite(p[0]) && isFinite(p[1])); if (pts.length < 2) return toast('У этой поездки нет трека');
@@ -11249,8 +11264,8 @@ function recDraw(cur) {
   gr = g.createLinearGradient(0, H - 300, 0, H); gr.addColorStop(0, 'rgba(5,10,18,0)'); gr.addColorStop(1, 'rgba(5,10,18,.85)'); g.fillStyle = gr; g.fillRect(0, H - 300, W, 300);
   const r = cur.r; g.textBaseline = 'alphabetic';
   g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `700 22px ${FONT}`; g.fillText('VELLOBANDA', 40, 56);
-  if (r) { g.textAlign = 'right'; g.fillText(fmtDay(r.start), W - 40, 56); g.textAlign = 'left';
-    g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; let t = `${ACTS[actOf(r)].ic} ${rideTitle(r)}`; while (g.measureText(t).width > W - 80 && t.length > 4) t = t.slice(0, -2) + '…'; g.fillText(t, 40, 108); }
+  if (r) { if (!r.route) { g.textAlign = 'right'; g.fillText(fmtDay(r.start), W - 40, 56); g.textAlign = 'left'; }
+    g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; let t = r.route ? `🗺 ${r.name}` : `${ACTS[actOf(r)].ic} ${rideTitle(r)}`; while (g.measureText(t).width > W - 80 && t.length > 4) t = t.slice(0, -2) + '…'; g.fillText(t, 40, 108); }
   const cells = [[tr('Дистанция'), fmtKm(s.d), tr('км')]];
   if (P.hasT) cells.push([tr('Время'), fmtClock(P.mv(s.d) * 1000).replace(/^0(\d:)/, '$1'), '']);
   if (P.hasE) cells.push([tr('Набор'), String(Math.round(P.gain(s.d))), tr('м')], [tr('Высота'), String(Math.round(P.ele(s.d))), tr('м')]);
@@ -11275,7 +11290,7 @@ function recStop(cancel) {
   if (cancel) toast('Запись видео отменена');
 }
 function recDone(blob, cur) {
-  const ext = /mp4/.test(cur.mime) ? 'mp4' : 'webm', name = ((cur.r ? rideTitle(cur.r) : '') || 'flyover').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.' + ext;
+  const ext = /mp4/.test(cur.mime) ? 'mp4' : 'webm', name = ((cur.r ? recTitle(cur.r) : '') || 'flyover').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.' + ext;
   VREC.last = { blob, name, secs: Math.round((performance.now() - cur.t0) / 1000), r: cur.r };
   const v = $('#vr-video'); try { if (v.src) URL.revokeObjectURL(v.src); } catch {} v.src = URL.createObjectURL(blob);
   $('#vr-info').textContent = `${Math.floor(VREC.last.secs / 60)}:${String(VREC.last.secs % 60).padStart(2, '0')} · ${(blob.size / 1048576).toFixed(1)} ${tr('МБ')}`;
@@ -11284,7 +11299,7 @@ function recDone(blob, cur) {
 $('#vr-send').onclick = async () => {
   const L = VREC.last; if (!L) return;
   const file = new File([L.blob], L.name, { type: L.blob.type || 'video/mp4' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: L.r ? rideTitle(L.r) : '' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: L.r ? recTitle(L.r) : '' }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   toast('Видео сохранено', 3000);
 };
@@ -11540,7 +11555,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 const APP_BUILD = '190';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-04', APP_NEWS = "Поделиться маршрутом: друг по ссылке сразу видит маршрут на карте с кнопками «Поехали», «Google Maps» и «GPX»; в окне «Поделиться» — отдельные кнопки Google Maps и GPX; «📤 Поделиться» в карточке маршрута на карте";
+const APP_DATE = '2026-12-04', APP_NEWS = "Поделиться маршрутом: друг по ссылке сразу видит маршрут на карте с кнопками «Поехали», «Google Maps» и «GPX»; в окне «Поделиться» — отдельные кнопки Google Maps, GPX и «🎬 Видео пролёта»; «📤 Поделиться» в карточке маршрута на карте";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
