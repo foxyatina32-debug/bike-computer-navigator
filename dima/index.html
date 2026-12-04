@@ -2273,7 +2273,7 @@ function setBase(k) {
 // Mapy.com asks for its logo over the map while their tiles are shown.
 function mapyLogo() {
   let el = $('#mapy-logo'); const on = !!(BASES[baseKey] && BASES[baseKey].mapy);
-  if (!on) { if (el) el.hidden = true; return; }
+  if (!on) { if (el && !el.hidden) { el.hidden = true; setTimeout(placeGpxBtn, 0); } return; }   // v194: SOS back to its place when the logo goes
   const was = !el || el.hidden;
   if (!el) { el = document.createElement('a'); el.id = 'mapy-logo'; el.className = 'mapy-logo'; el.href = 'https://mapy.com/'; el.target = '_blank'; el.rel = 'noopener'; el.innerHTML = '<img src="https://api.mapy.com/img/api/logo.svg" alt="Mapy.com">'; document.body.appendChild(el); }
   el.hidden = false;
@@ -2417,6 +2417,21 @@ function placeGpxBtn() {
   try { legendPos(); } catch {}   // v153 audit: the legend tab last, against where SOS ended up
   ['#z-in', '#z-out', '#z-me'].forEach(k => { const el = $(k); el.hidden = !zOn; el.style.top = zy + 'px'; zy += el.offsetHeight + (k === '#z-out' ? 14 : 6); });
   { const tb = $('#t-traffic'); if (!tb.hidden) { tb.style.top = zy + 'px'; zy += tb.offsetHeight + 6; } }
+  // v194: no free spot for SOS in the left column (iPhone SE navigating on the Mapy.com map: the compass with its label and
+  // the Mapy logo fill the gap between the banner and the panel — SOS lay on the compass) — beside the compass or the logo,
+  // on the map, where nothing else is
+  { const sos = $('#t-sos'), a = sos.getBoundingClientRect();
+    const bx = (k, pad = 0) => { const e = $(k); if (!e || e.hidden || e.classList.contains('ovh')) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width ? { top: r.top, bottom: r.bottom + pad, left: r.left, right: r.right } : null; };
+    const cmp = bx('#t-compass', 18), logo = bx('#mapy-logo'), name = bx('#locw'), tab = bx('#legend-tab');
+    const others = ['#navb', '#t-ret', '#t-mic', '#t-gpx', '#z-in', '#z-out', '#t-traffic', '#c-loc', '#gsearch', '.top'].map(k => bx(k)).filter(Boolean);
+    const hit = (r, q, m) => q && r.top < q.bottom + m && r.bottom > q.top - m && r.left < q.right + m && r.right > q.left - m;
+    const blocked = (r, m) => [cmp, logo, name, tab, ...others].some(q => hit(r, q, m));
+    // only when it really lies on something (where it is now stays if it only comes close); a new spot keeps 6 px clear
+    if (a.height && blocked(a, -1)) {
+      const at = (x, y) => ({ top: y, bottom: y + a.height, left: x, right: x + a.width });
+      const cand = [cmp && at(cmp.right + 10, cmp.top), logo && at(logo.right + 10, logo.top + (logo.bottom - logo.top - a.height) / 2)].filter(Boolean);
+      const ok = cand.find(r => r.top >= 0 && r.bottom <= lim - 4 && r.right <= innerWidth - 8 && !blocked(r, 6));
+      if (ok) { sos.style.top = Math.round(ok.top) + 'px'; sos.style.left = Math.round(ok.left) + 'px'; } } }
   const nbEl = $('#navb'), nbR = nbEl && !nbEl.hidden && getComputedStyle(nbEl).display !== 'none' ? nbEl.getBoundingClientRect() : null;
   const lf = $('#c-loc'), lr = lf && getComputedStyle(lf).display !== 'none' && !$('#hud').hidden ? lf.getBoundingClientRect() : null;
   // v193 (emulator): a phone on its side — the panel open on the left nearly fills the map, the right column of the map
@@ -11607,10 +11622,10 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '193';
+const APP_BUILD = '194';
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-04', APP_NEWS = "Мелочи экрана: SOS не прячется под карточкой маршрута на карте; телефон боком — кнопки карты не торчат из-за открытой панели; на маленьком iPhone подпись карт не обрезана; «Повторить маршрут» и «Развернуть панель» легче нажать";
+const APP_DATE = '2026-12-04', APP_NEWS = "Кнопка SOS на iPhone SE больше не заходит на компас (в навигации, особенно с картой Mapy.com) — встаёт рядом с ним";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
