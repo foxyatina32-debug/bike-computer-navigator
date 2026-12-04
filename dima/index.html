@@ -778,6 +778,7 @@ body.pv-on #hud{display:none!important}
 .grp{border:1px solid var(--line);border-radius:16px;margin:0 0 10px;background:rgba(30,41,59,.4)}
 .grp > summary{list-style:none;cursor:pointer;padding:13px 40px 13px 14px;position:relative;display:flex;flex-direction:column;gap:2px;-webkit-tap-highlight-color:transparent}
 .grp > summary::-webkit-details-marker{display:none}
+.life-list{font-size:13px;line-height:1.4;color:var(--muted)}.life-list p{margin:0 0 6px}.life-list b{color:var(--ink);font-weight:600}   /* v195 */
 details.diag{margin:0 0 6px}details.diag > summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
 .grp > summary span{font-size:16px;font-weight:700}
 .grp > summary small{font-size:12px;color:var(--muted)}
@@ -1683,6 +1684,10 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <div class="row" style="margin-bottom:8px"><a class="btn" id="open-chrome" href="googlechromes://foxyatina32-debug.github.io/bike-computer-navigator/dima/">Открыть в Chrome</a><a class="btn" id="open-safari" href="https://foxyatina32-debug.github.io/bike-computer-navigator/dima/" target="_blank" rel="noopener">Открыть в Safari</a></div>
   <p class="note">Кнопка Chrome сработает, если Chrome установлен; если нет — приложение скажет об этом и скопирует адрес. Сохранённые поездки и маршруты у каждого браузера свои.</p>
   <p class="note">Safari передаёт GPS только при включённом экране. Установите приложение: «Поделиться» → «На экран Домой».</p>
+  <h3>Перезапуски</h3>
+  <p class="note" style="margin-top:0">Почему приложение запускалось заново — по последним 30 случаям.</p>
+  <div id="life-list" class="life-list"></div>
+  <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="life-copy">Скопировать журнал</button></div>
   <p class="note">Карты: Israel Hiking Map (CC BY-NC-SA 3.0), CyclOSM, OpenTopoMap, Esri, © участники OpenStreetMap. Маршруты: BRouter, OSRM. Поиск: Nominatim. Трассы: Overpass API.</p>
   </details>
 </section>
@@ -1982,6 +1987,48 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.hidden = false; try { toastPos(t); } catch {} clearTimeout(toast.t); toast.t = setTimeout(() => { if (!t.dataset.wait) t.hidden = true; }, ms); }
 function lsGet(k, d) { try { const v = localStorage.getItem('velo:'+k); return v == null ? d : JSON.parse(v); } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem('velo:'+k, JSON.stringify(v)); return true; } catch { return false; } }
+// v195: the restart log — why the app started again («it restarts by itself»): an update, iPhone closing it in the
+// background, the page falling over on screen. A heartbeat every 5 s keeps what was going on (screen on or not, a ride,
+// navigation, 3D, the open tab, the last error); the next start reads it before the first heartbeat overwrites it.
+const Life = {
+  K: 'velo:life', L: 'velo:restarts', prev: null, build: '',
+  get() { try { return JSON.parse(localStorage.getItem(this.K) || 'null'); } catch { return null; } },
+  save(o) { try { localStorage.setItem(this.K, JSON.stringify(Object.assign(this.get() || {}, o))); } catch {} },
+  ctx() { const p = [];
+    try { if (Ride.status !== 'idle') p.push(Ride.status === 'rec' ? 'запись поездки' : 'поездка на паузе'); } catch {}
+    try { if (Nav.route) p.push('навигация'); } catch {}
+    try { if (!document.getElementById('v3d').hidden) p.push('3D'); } catch {}
+    try { const t = document.querySelector('.tabs button.on'); if (t && t.dataset.tab !== 'rec') p.push({ routes: 'Маршруты', history: 'История', profile: 'Настройки' }[t.dataset.tab] || t.dataset.tab); } catch {}
+    return p.join(' · ') || 'карта'; },
+  beat() { if (this.gone) return; this.save({ t: Date.now(), vis: document.visibilityState, ctx: this.ctx(), closed: false, build: this.build }); },
+  plan(why) { this.save({ plan: why, planAt: Date.now() }); },   // a reload (or switching off) the app does itself
+  list() { try { return JSON.parse(localStorage.getItem(this.L) || '[]'); } catch { return []; } },
+  // called once APP_BUILD is known: what ended the previous run
+  record(build) {
+    this.build = build; const pv = this.prev, now = Date.now(); let why = null;
+    if (pv && pv.t) {
+      if (pv.plan && now - (pv.planAt || 0) < 120000) why = pv.plan;
+      else if (pv.build && pv.build !== build) why = 'update';
+      else if (pv.vis === 'hidden') why = 'bg';
+      else why = pv.closed ? 'reload' : 'crash';
+    }
+    if (why) { const L = this.list(); L.unshift({ t: now, why, ctx: pv.ctx || '', gap: Math.max(0, now - pv.t), err: pv.err && pv.t - (pv.errAt || 0) < 120000 ? pv.err : '', from: pv.build || '', build });
+      try { localStorage.setItem(this.L, JSON.stringify(L.slice(0, 30))); } catch {} }
+    this.save({ plan: null, planAt: 0 }); this.beat(); this.last = why;
+    return why; },
+  WHY: { update: 'Обновление до новой сборки', sync: 'Перезапуск после настроек из аккаунта', restore: 'Перезапуск после восстановления из копии', off: 'Выключено кнопкой «Выключить»',
+    bg: 'iPhone закрыл приложение в фоне', reload: 'Страница открыта заново (обновили или закрыли и открыли)', crash: 'Закрылось, когда было на экране (сбой страницы или телефон выключился)' },
+  line(e) { const d = new Date(e.t), dt = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const m = Math.round(e.gap / 60000), gap = e.why === 'bg' ? (m < 1 ? ' · вернулись меньше чем через минуту' : ` · в фоне ~${m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}`) : '';
+    return `${dt} — ${this.WHY[e.why] || e.why}${e.why === 'update' && e.from && e.from !== e.build ? ` (${e.from} → ${e.build})` : ''} · было: ${e.ctx || 'карта'}${gap}${e.err ? ` · последняя ошибка: ${e.err}` : ''}`; }
+};
+Life.prev = Life.get();
+setInterval(() => Life.beat(), 5000);
+document.addEventListener('visibilitychange', () => Life.beat());
+addEventListener('pagehide', () => (Life.gone = true, Life.save({ closed: true, t: Date.now(), vis: document.visibilityState })));   // unloading: the «hidden» that follows is not iPhone's background
+addEventListener('pageshow', e => { if (e.persisted) Life.gone = false, Life.beat(); });
+addEventListener('error', e => Life.save({ err: String((e && (e.message || (e.error && e.error.message))) || 'ошибка').slice(0, 120), errAt: Date.now() }));
+addEventListener('unhandledrejection', e => Life.save({ err: String((e && e.reason && (e.reason.message || e.reason)) || 'ошибка').slice(0, 120), errAt: Date.now() }));
 function cumDist(coords) { const c = [0]; for (let i = 1; i < coords.length; i++) c.push(c[i-1] + hav(coords[i-1], coords[i])); return c; }
 // v166 (audit 2): the one climb count — the route summary, the analysis, a saved route and navigation all use it (the summary
 // showed BRouter's own figure, the analysis this one with another step for the descent: 23 m vs 55 m for one route)
@@ -2596,7 +2643,7 @@ $('#off-close').onclick = async () => {
   // Where the system allows it (Android), the window closes. iPhone does not let a web app close itself —
   // then a switched-off screen stays: nothing runs, no battery is used.
   try { window.close(); } catch {}
-  setTimeout(() => location.replace('off.html?lang=' + LANG), 250);
+  Life.plan('off'); setTimeout(() => location.replace('off.html?lang=' + LANG), 250);
 };
 // Thunderforest / Mapy.com keys: checked by loading one tile as an image (no CORS needed).
 function keyProbe(url) { return new Promise(res => { const im = new Image(); const t = setTimeout(() => res(false), 15000); im.onload = () => { clearTimeout(t); res(true); }; im.onerror = () => { clearTimeout(t); res(false); }; im.src = url; }); }
@@ -8645,7 +8692,7 @@ $('#bk-file').onchange = async e => {
   if (bad) setTimeout(() => toast(PR3(`Пропущено повреждённых записей: ${bad}`, `Damaged records skipped: ${bad}`, `רשומות פגומות שדולגו: ${bad}`), 5000), 3200);
   toast(`Восстановлено: ${nr} ${plural(nr, 'поездка', 'поездки', 'поездок')}, ${nt} ${plural(nt, 'маршрут', 'маршрута', 'маршрутов')}${nw ? `, ${nw} ${plural(nw, 'участок', 'участка', 'участков')}` : ''}${ns > 0 ? ' и настройки — перезапускаю' : ns < 0 ? ' · настройки не записаны (нет места) — остались прежние' : ''}`, ns < 0 ? 7000 : 4000);
   renderRoutes(); try { if (!$('#sheet-history').hidden) renderRides(); } catch {}
-  if (ns > 0) setTimeout(() => location.reload(), 1800);
+  if (ns > 0) { Life.plan('restore'); setTimeout(() => location.reload(), 1800); }
 };
 $$('#s-act button').forEach(b => b.onclick = () => { S.act = b.dataset.a; saveS(); $$('#s-act button').forEach(x => x.classList.toggle('on', x === b)); if (modeOfAct(S.act) !== curMode()) setRO({ mode: modeOfAct(S.act) }); });
 $$('#s-act button').forEach(x => x.classList.toggle('on', x.dataset.a === (S.act || 'bike')));
@@ -8897,7 +8944,7 @@ const Sync = {
     if (nr || nt) toast(`☁️ Из аккаунта: ${nr} ${plural(nr, 'поездка', 'поездки', 'поездок')}, ${nt} ${plural(nt, 'маршрут', 'маршрута', 'маршрутов')}`, 3500);
     if (got.ls) {
       let recent = false; try { recent = Date.now() - (+sessionStorage.getItem('velo:syncReload') || 0) < 120000; } catch {}
-      if (Ride.status === 'idle' && !Nav.route && !recent) { try { sessionStorage.setItem('velo:syncReload', Date.now()); } catch {} toast('☁️ Настройки из аккаунта — перезапуск…', 2000); setTimeout(() => location.reload(), 1800); }
+      if (Ride.status === 'idle' && !Nav.route && !recent) { try { sessionStorage.setItem('velo:syncReload', Date.now()); } catch {} toast('☁️ Настройки из аккаунта — перезапуск…', 2000); Life.plan('sync'); setTimeout(() => location.reload(), 1800); }
       else if (!recent) toast('☁️ Настройки из аккаунта применятся после поездки', 3500);
     }
     if (this.again) { this.again = false; this.soon(1000); }
@@ -11622,10 +11669,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '194';
+const APP_BUILD = '195';
+Life.record(APP_BUILD);
+if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-04', APP_NEWS = "Кнопка SOS на iPhone SE больше не заходит на компас (в навигации, особенно с картой Mapy.com) — встаёт рядом с ним";
+const APP_DATE = '2026-12-04', APP_NEWS = "Журнал перезапусков: если приложение закрылось и открылось само, в Настройки → О приложении → Перезапуски видно почему — обновление, iPhone закрыл его в фоне или сбой страницы";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -11650,7 +11699,7 @@ async function manualUpdate() {
     if (!j || !j.build) throw new Error();
     if (String(j.build) === APP_BUILD) toast(`${tr('У вас последняя версия')} (${tr('сборка')} ${APP_BUILD})`, 3500);
     else if (Ride.status !== 'idle' || Nav.route) { Upd.pending = true; Upd.build = String(j.build); toast(`${tr('Есть сборка')} ${j.build} — ${tr('обновлю, когда закончите поездку')}`, 4500); }   // v192 (audit)
-    else { toast(`${tr('Обновляю до сборки')} ${j.build}…`, 2500); try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {} try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', null); } catch {} Promise.resolve(Ride.persist()).catch(() => {}).finally(() => setTimeout(() => location.reload(), 600)); }   /* v153: the ride being recorded is saved first */
+    else { toast(`${tr('Обновляю до сборки')} ${j.build}…`, 2500); try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {} try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', null); } catch {} Life.plan('update'); Promise.resolve(Ride.persist()).catch(() => {}).finally(() => setTimeout(() => location.reload(), 600)); }   /* v153: the ride being recorded is saved first */
   } catch { toast(tr('Не удалось проверить — нет интернета?'), 3500); }
   finally { b.disabled = false; b.textContent = tr('Проверить обновление'); }
 }
@@ -11783,6 +11832,12 @@ browserLink($('#open-chrome'), () => chromeTarget(), { already: 'Вы уже в 
 browserLink($('#open-safari'), () => safariTarget(), { already: 'Вы уже в Safari', none: t => t.none ? 'Safari есть только на iPhone, iPad и Mac. Адрес приложения скопирован' : 'Адрес приложения скопирован — откройте Safari и вставьте его',
   fail: 'Safari не открылся (нужна iOS 17 или новее). Адрес приложения скопирован: откройте Safari и вставьте его' });
 $('#upd-build').textContent = APP_BUILD;
+// v195: the restart log in «О приложении» (filled when the group opens) and copied as text to send
+function renderLife() { const L = Life.list(), el = $('#life-list'); if (!el) return;
+  el.innerHTML = L.length ? L.slice(0, 30).map(e => { const t = Life.line(e), i = t.indexOf(' — '); return `<p><b>${esc(t.slice(0, i))}</b>${esc(t.slice(i))}</p>`; }).join('') : '<p>Перезапусков пока не было.</p>'; }
+{ const g = document.querySelector('details.grp[data-g="about"]'); if (g) g.addEventListener('toggle', () => { if (g.open) renderLife(); }); renderLife(); }
+$('#life-copy').onclick = async () => { const t = `Веллобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (Life.list().map(e => Life.line(e)).join('\n') || 'Перезапусков не было');
+  try { await navigator.clipboard.writeText(t); toast('Журнал перезапусков скопирован'); } catch { toast('Не удалось скопировать — выделите текст в списке', 3500); } };
 function applyUpdate() {
   if (!Upd.pending) return;
   // A route ridden to the finish (but not closed with «Завершить») does not hold the update back.
@@ -11795,7 +11850,7 @@ function applyUpdate() {
   Upd.pending = false;
   try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', Upd.build); } catch {}
   // A paused / auto-paused ride: its copy is written first, so nothing since the last 20-second save is lost.
-  Promise.resolve(Ride.persist()).catch(() => {}).finally(() => location.reload());
+  Life.plan('update'); Promise.resolve(Ride.persist()).catch(() => {}).finally(() => location.reload());
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setInterval(() => { checkUpdate(); applyUpdate(); }, 30 * 60000);
