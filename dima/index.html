@@ -6787,7 +6787,7 @@ const AB_PROF = {
   off:   { easy: ['trekking', 'mtb-zossebart'], medium: ['mtb-zossebart', 'trekking'], hard: ['mtb-zossebart-hard', 'mtb-zossebart'] }
 };
 const AB_BIKE = { easy: 'gravel', medium: 'xc', hard: 'trail' }; // built-in engine fallback
-const AB_COL = ['#ff5fae', '#4aa3ff', '#3fd0c9'];
+const AB_COL = ['#ff5fae', '#4aa3ff', '#3fd0c9', '#ffb547', '#a77bff', '#7ed957', '#ff7a59', '#5ad1ff', '#e6d84a', '#c56cf0'];   // v196: «Ещё варианты» — the colours go round
 const DIFF_TXT = { easy: 'лёгкий', medium: 'средний', hard: 'сложный' };
 const abIcon = (t, c) => L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], html: `<div class="abpin" style="background:${c}"><span>${t}</span></div>` });
 function abMarkers() {
@@ -6799,7 +6799,7 @@ function abMarkers() {
     else AB[mk].setLatLng(ll);
   }
 }
-function abClear() { AB.req++; AB.lines.forEach(l => map.removeLayer(l)); AB.lines = []; AB.vars = []; $('#ab-res').innerHTML = ''; }
+function abClear() { AB.more = 0; AB.moreBusy = false; AB.req++; AB.lines.forEach(l => map.removeLayer(l)); AB.lines = []; AB.vars = []; $('#ab-res').innerHTML = ''; }
 function abRender() {
   abMarkers();
   const nm = (ll, n) => ll ? (n ? esc(n) : `${ll[0].toFixed(5)}, ${ll[1].toFixed(5)}`) : '—';
@@ -6958,6 +6958,47 @@ $('#ab-go').onclick = async () => {
   } catch (e) { if (!stale()) $('#ab-res').innerHTML = `<p class="note">Не получилось: ${esc(e.message)}</p>`; }
   finally { AB.busy = false; $('#ab-go').textContent = 'Подобрать маршруты'; abRender(); }
 };
+// v196: «Ещё варианты» — as many more as asked: each press routes through new points on both sides of the straight A–B
+// line (the t-th point: alternately left and right, along the line and how far out from a golden-ratio sequence, so they
+// never repeat), keeps the ones unlike every variant already shown, without a dead-end spur to the point and back.
+function abVia(t) {
+  const a = AB.a, b = AB.b, d = hav(a, b), g = x => (x * 0.6180339887) % 1;
+  const fr = 0.25 + g(t + 1) * 0.5, off = d * (0.12 + g(t * 7 + 3) * 0.45) * (t % 2 ? -1 : 1);
+  const kx = Math.cos(a[0] * Math.PI / 180), dx = (b[1] - a[1]) * kx, dy = b[0] - a[0], n = Math.hypot(dx, dy) || 1;
+  const m = [a[0] + dy * fr, (a[1] * kx + dx * fr) / kx], o = off / 111320;   // perpendicular in metres → degrees
+  return [m[0] + dx / n * o, (m[1] * kx - dy / n * o) / kx];
+}
+function abSpur(c, via) {   // routed to the point and straight back the same way
+  let k = 0, best = Infinity; c.forEach((p, i) => { const h = hav(p, via); if (h < best) { best = h; k = i; } });
+  const cd = cumDist(c), at = (dir) => { let i = k; while (i > 0 && i < c.length - 1 && Math.abs(cd[i] - cd[k]) < 250) i += dir; return c[i]; };
+  return hav(at(-1), at(1)) < 60;
+}
+async function abViaRoute(via) {
+  const pts = AB.kind === 'one' ? [AB.a, via, AB.b] : [AB.a, AB.b, via, AB.a];
+  if (curMode() !== 'bike') { const o = curOpts(), r = await routeVia(pts, { ...o, engine: o.engine === 'google' ? 'auto' : o.engine }, { quiet: true }), c = r.coords;
+    return { ...r, distance: r.distance || cumDist(c).pop(), ascent: r.ascent ?? (c.some(p => p[2] != null) ? ascentOf(c) : null), prof: r.engine, scale: null }; }
+  try { return abJoin(await Promise.all(pts.slice(1).map((p, i) => abLeg(pts[i], p, AB_PROF[AB.terr][AB.diff], 0)))); }
+  catch (e) { const r = await routeVia(pts, { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: 'builtin' }, { quiet: true });
+    return abJoin([{ ...r, distance: r.distance || cumDist(r.coords).pop(), prof: 'встроенный движок' }]); }
+}
+async function abMore() {
+  if (!AB.vars.length || AB.moreBusy || AB.busy) return;
+  const my = AB.req, stale = () => my !== AB.req, had = AB.vars.length, short = Math.min(...AB.vars.map(v => v.distance)), got = [];
+  AB.moreBusy = true; abMoreBtn();
+  try {
+    for (let round = 0; round < 3 && got.length < 2; round++) {   // up to 12 points a press, 4 at a time
+      const vias = [0, 1, 2, 3].map(() => abVia(AB.more++));
+      const res = await Promise.allSettled(vias.map(abViaRoute)); if (stale()) return;
+      res.forEach((r, i) => { const v = r.status === 'fulfilled' && r.value; if (!v || got.length >= 3 || !v.coords || v.coords.length < 2) return;
+        if (v.distance > short * 2.5 || abSpur(v.coords, vias[i]) || [...AB.vars, ...got].some(x => abSame(x, v))) return; got.push(v); });
+    }
+    if (!got.length) { toast('Новых вариантов не нашлось — нажмите ещё раз, поищу дальше', 3500); return; }
+    AB.vars.push(...got); AB.sel = had; abShow();
+    setTimeout(() => { const e = document.querySelector(`#ab-res .abv[data-v="${had}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, 80);   // the new one, not the top of the list
+    toast(got.length === 1 ? 'Добавлен ещё 1 вариант' : `Добавлено ещё ${got.length} варианта`, 2500);
+  } finally { AB.moreBusy = false; abMoreBtn(); }
+}
+function abMoreBtn() { const b = $('#ab-more'); if (!b) return; b.disabled = !!AB.moreBusy; b.textContent = AB.moreBusy ? 'Ищу ещё…' : '➕ Ещё варианты'; }
 // Variants in words, like Google's alternatives with their trade-offs: each one against the chosen one — time, length,
 // climb, asphalt, trails («на 6 мин дольше, зато на 150 м меньше подъёма и больше асфальта: 90% против 40%») — and a
 // badge for being clearly the best in something (the fastest, the least climb, the most asphalt / trails).
@@ -6995,15 +7036,17 @@ function abWords(vars, i, sel, bk) {
 }
 function abShow() {
   AB.lines.forEach(l => map.removeLayer(l)); AB.lines = [];
-  AB.vars.forEach((v, i) => { const l = L.polyline(v.coords.map(c => [c[0], c[1]]), { color: AB_COL[i], weight: i === AB.sel ? 7 : 4, opacity: i === AB.sel ? .95 : .45 }).addTo(map); l.on('click', ev => { L.DomEvent.stop(ev); AB.sel = i; abShow.keepView = true; abShow(); }); AB.lines.push(l); });
+  AB.vars.forEach((v, i) => { const l = L.polyline(v.coords.map(c => [c[0], c[1]]), { color: AB_COL[i % AB_COL.length], weight: i === AB.sel ? 7 : 4, opacity: i === AB.sel ? .95 : .45 }).addTo(map); l.on('click', ev => { L.DomEvent.stop(ev); AB.sel = i; abShow.keepView = true; abShow(); }); AB.lines.push(l); });
   AB.lines[AB.sel] && AB.lines[AB.sel].bringToFront();
   const bk = RO.bike;
   $('#ab-res').innerHTML = '<h3>Варианты</h3>' + AB.vars.map((v, i) => { const r = abRate(v);
     const cmp = abWords(AB.vars, i, AB.sel, bk);
-    return `<div class="abv${i === AB.sel ? ' on' : ''}" data-v="${i}"><i class="sw" style="background:${AB_COL[i]}"></i><span class="t">Вариант ${i + 1} · ${fmtKm(v.distance)} км</span><span class="dg ${r}">${DIFF_TXT[r]}</span><span class="s">${v.google ? 'Google · ' : ''}${curMode() !== 'bike' ? MODES[curMode()].ic + ' ' : ''}↑${Math.round(v.ascent || 0)} м · ~${fmtHM(v.gdur || rideTime(v, bk, curMode()))}${AB.kind === 'loop' ? ' · кольцо' : ''}${r !== AB.diff ? ' · вы просили: ' + DIFF_TXT[AB.diff] : ''}</span>${mixHtml(v.mix).replace(/<div class="mixleg">.*$/s, '')}${cmp.badges.length ? `<span class="bdg">${cmp.badges.map(x => `<b>${esc(x)}</b>`).join('')}</span>` : ''}${cmp.txt ? `<span class="cmp">${esc(cmp.txt)}</span>` : ''}</div>`; }).join('')
+    return `<div class="abv${i === AB.sel ? ' on' : ''}" data-v="${i}"><i class="sw" style="background:${AB_COL[i % AB_COL.length]}"></i><span class="t">Вариант ${i + 1} · ${fmtKm(v.distance)} км</span><span class="dg ${r}">${DIFF_TXT[r]}</span><span class="s">${v.google ? 'Google · ' : ''}${curMode() !== 'bike' ? MODES[curMode()].ic + ' ' : ''}↑${Math.round(v.ascent || 0)} м · ~${fmtHM(v.gdur || rideTime(v, bk, curMode()))}${AB.kind === 'loop' ? ' · кольцо' : ''}${r !== AB.diff ? ' · вы просили: ' + DIFF_TXT[AB.diff] : ''}</span>${mixHtml(v.mix).replace(/<div class="mixleg">.*$/s, '')}${cmp.badges.length ? `<span class="bdg">${cmp.badges.map(x => `<b>${esc(x)}</b>`).join('')}</span>` : ''}${cmp.txt ? `<span class="cmp">${esc(cmp.txt)}</span>` : ''}</div>`; }).join('')
+    + '<button class="btn" id="ab-more" style="width:100%;margin-top:8px">➕ Ещё варианты</button>'
     + `<div class="mixleg" style="margin-top:6px">${CLS.map((n, i) => `<span><b class="c${i}"></b>${n}</span>`).join('')}</div>`
     + '<div class="row" style="margin-top:10px"><button class="btn" id="ab-see">Смотреть</button><button class="btn pri" id="ab-ride">Ехать</button><button class="btn" id="ab-save">Сохранить</button><button class="btn" id="ab-gpx">GPX</button><button class="btn" id="ab-share">📤 Поделиться</button></div>';
   $$('#ab-res .abv').forEach(el => el.onclick = () => { AB.sel = +el.dataset.v; abShow.keepView = true; abShow(); });
+  $('#ab-more').onclick = abMore; abMoreBtn();
   const name = () => (AB.kind === 'loop' ? 'Кольцо A→B→A' : 'A → B') + (curMode() !== 'bike' ? ` · ${MODES[curMode()].n.toLowerCase()}` : ` · ${TERRAINS[AB.terr]} · ${DIFF_TXT[AB.diff]}`);
   $('#ab-see').onclick = () => { const v = AB.vars[AB.sel]; if (!v) return; abHide();   // v180: the variant on the map first; «Назад» — the variants again
     routeView({ kind: 'ab', kindTxt: tr('Из точки в точку') + ' · ' + tr('Вариант') + ' ' + (AB.sel + 1), name: name(), line: v.coords, opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() } }, () => { showTab('ab'); try { abRender(); } catch {} try { abShow(); } catch {} }, () => { showTab('ab'); $('#ab-ride').click(); }); };
@@ -11669,12 +11712,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '195';
+const APP_BUILD = '196';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-04', APP_NEWS = "Журнал перезапусков: если приложение закрылось и открылось само, в Настройки → О приложении → Перезапуски видно почему — обновление, iPhone закрыл его в фоне или сбой страницы";
+const APP_DATE = '2026-12-05', APP_NEWS = "«Из точки в точку»: под вариантами маршрута — кнопка «➕ Ещё варианты», каждое нажатие добавляет новые маршруты, сколько угодно";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
