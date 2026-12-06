@@ -3489,20 +3489,30 @@ function spdPos(lim) {
   const sos = box('#t-sos'), hud = box('#hud'), lw = box('#locw'), cp = box('#t-compass');
   const mapR = wide && hud ? hud.left : innerWidth;
   // what it must not cover: the map's own buttons and cards
-  const obst = ['#locw', '#legend-tab', '#t-sos', '#navb', '.top', '#gsearch', '#z-in', '#z-out', '#z-me', '#t-traffic', '#t-mic', '#t-ret', '#t-gpx', '#mapy-logo'].map(box).filter(Boolean);
+  const obst = ['#locw', '#t-sos', '#navb', '.top', '#gsearch', '#z-in', '#z-out', '#z-me', '#t-traffic', '#t-mic', '#t-ret', '#t-gpx', '#mapy-logo', '#c-loc'].map(box).filter(Boolean);
   if (cp) obst.push({ left: cp.left, right: cp.right + 12, top: cp.top, bottom: cp.bottom + 20 });   // with its label
   if (hud && !wide) obst.push(hud);
   const free = (x, y) => y >= 60 && y + S0 <= lim && x >= 0 && x + S0 <= mapR - 4 && !obst.some(o => x < o.right + M && x + S0 > o.left - M && y < o.bottom + M && y + S0 > o.top - M);
-  const L = sos ? sos.left : 12, cand = [];   // the left edge SOS keeps (the safe area included)
-  if (sos) cand.push([L, sos.top - S0 - 14], [sos.right + 12, sos.top + sos.height / 2 - S0 / 2]);
+  // v197: at the side, not out on the map — the left column under SOS's edge first: just above SOS, just below it, then
+  // anywhere in that column (nearest SOS first); then the right column under the zoom buttons; only then beside SOS.
+  const L = sos ? sos.left : 12, cand = [], col = (x, near) => { const ys = []; for (let y = 60; y + S0 <= lim; y++) ys.push(y);   /* by the pixel: a gap can be just big enough */ return ys.sort((a, b) => Math.abs(a - near) - Math.abs(b - near)).map(y => [x, y]); };
+  if (sos) cand.push([L, sos.top - S0 - 14], [L, sos.bottom + 12]);
   else if (hud && !wide) cand.push([L, hud.top - S0 - 14]); else cand.push([L, innerHeight - 160]);
-  if (lw) cand.push([L, lw.bottom + 12], [lw.right + 12, lw.top]);
-  if (sos) cand.push([L, sos.bottom + 12]);
+  if (lw) cand.push([L, lw.bottom + 12]);
+  cand.push(...col(L, sos ? sos.top : innerHeight / 2));
+  const zr = box('#z-out') || box('#z-in'), xr = zr ? zr.right - S0 : mapR - S0 - 12;
+  cand.push(...col(xr, zr ? zr.bottom + 12 : lim));
+  // a small screen with no room at either edge: just beside the left column (as close to the edge as it goes), not hidden
+  const x2 = Math.max(L + 44, ...[lw, sos, cp && { right: cp.right + 12 }].filter(Boolean).map(r => r.right)) + 12;
+  cand.push(...col(x2, sos ? sos.top : innerHeight / 2));
+  const side = sos ? [sos.right + 12, sos.top + sos.height / 2 - S0 / 2] : null;   // beside SOS: the last resort
+  if (side) cand.push(side);
   const c = cand.find(([x, y]) => free(x, y));
-  if (c) { el.style.left = c[0] + 'px'; el.style.top = c[1] + 'px'; el.classList.remove('ovh'); return; }
+  if (c) { el.style.left = c[0] + 'px'; el.style.top = c[1] + 'px'; el.classList.remove('ovh'); try { legendPos(); } catch {} return; }   // v197: the legend tab gives way
   // no free spot (a very small screen): beside SOS, or hidden when even that does not fit
-  const [x, y] = cand[1] || cand[0]; el.style.left = x + 'px'; el.style.top = Math.max(60, y) + 'px';
+  const [x, y] = side || cand[0]; el.style.left = x + 'px'; el.style.top = Math.max(60, y) + 'px';
   el.classList.toggle('ovh', y < 60 || y + S0 > lim || x + S0 > mapR);
+  try { legendPos(); } catch {}
 }
 // Traffic: Google's traffic layer, only over the Google map (Google's terms) and with the user's key (Map Tiles API).
 const Traffic = { on: false, layer: null, t: 0 };
@@ -9283,6 +9293,14 @@ function legendPos() {
     if (a.height && a.left < t.right + 4 && a.right > t.left - 4 && a.top < t.bottom + 6 && a.bottom > t.top - 6) {
       const ctl = document.body.classList.contains('wide') ? null : $('#hud').classList.contains('compact') ? $('#mini') : $('#hud-panel'), lim = ctl && !$('#hud').hidden ? ctl.getBoundingClientRect().top - 8 : innerHeight - 8;
       if (a.bottom + 8 + t.height <= lim) tab.style.top = (a.bottom + 8) + 'px'; else if (a.top - 8 - t.height >= top - 8) tab.style.top = (a.top - 8 - t.height) + 'px'; else tab.classList.add('ovh'); } } }
+  // v197: nor on the speedometer (it goes by SOS first): below it, below SOS, above either — or out of the way
+  { const sp = $('#spdb'); if (!sp.hidden && !sp.classList.contains('ovh') && !tab.classList.contains('ovh')) {
+    const R = e => e.getBoundingClientRect(), b = R(sp), t = R(tab), sos = $('#t-sos'), A = sos && getComputedStyle(sos).display !== 'none' && !sos.classList.contains('ovh') ? R(sos) : null;
+    const on = (r, y) => !!r && r.height && r.left < t.right + 4 && r.right > t.left - 4 && r.top < y + t.height + 6 && r.bottom > y - 6;
+    if (on(b, t.top)) {
+      const ctl = document.body.classList.contains('wide') ? null : $('#hud').classList.contains('compact') ? $('#mini') : $('#hud-panel'), lim = ctl && !$('#hud').hidden ? ctl.getBoundingClientRect().top - 8 : innerHeight - 8;
+      const y = [b.bottom + 8, A && A.bottom + 8, b.top - 8 - t.height, A && A.top - 8 - t.height].filter(v => v != null).find(v => v >= top - 8 && v + t.height <= lim && !on(b, v) && !on(A, v));
+      if (y != null) tab.style.top = y + 'px'; else tab.classList.add('ovh'); } } }
   if (el.hidden) return;
   // Opened on purpose and closed by a tap, so on small screens it may lie over the dashboard, but never over the tab bar.
   const ptop = top + tab.offsetHeight + 6, bottom = $('.tabs').getBoundingClientRect().top - 8;
@@ -11712,12 +11730,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '196';
+const APP_BUILD = '197';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-05', APP_NEWS = "«Из точки в точку»: под вариантами маршрута — кнопка «➕ Ещё варианты», каждое нажатие добавляет новые маршруты, сколько угодно";
+const APP_DATE = '2026-12-06', APP_NEWS = "Спидометр в режиме «Авто» больше не вылезает на карту: на широком экране он стоит прямо под SOS, на остальных — в колонке у края";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
