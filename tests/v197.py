@@ -33,7 +33,9 @@ async def main():
                 over = [k for k in g if k not in ('#spdb', 'wide', '#hud' if g['wide'] else '') and isinstance(g[k], list) and hit(s, g[k])]
                 check(f'[{name}, {st}] on no button or card; the legend tab not on it', not over and not hit(g['#legend-tab'], s), over)
                 left = sos and abs(s[0] - sos[0]) < 2; right = s[2] >= mapw - 70
-                if (name, st) in SMALL: check(f'[{name}, {st}] no room at either edge: just beside the left column', s[0] < 150 and not left, s)
+                if (name, st) in SMALL:
+                    edge = max([r[2] for r in (g['#locw'], sos) if r] + [g['#t-compass'][2] + 12 if g['#t-compass'] else 0]) + 12   # the left column's right edge (fonts change the place card's width)
+                    check(f'[{name}, {st}] no room at either edge: just beside the left column', abs(s[0] - edge) <= 1 and not left, (s, edge))
                 else: check(f'[{name}, {st}] at the side (left column, else right)', left or right, (s, sos))
                 if g['wide'] and (name, st) not in SMALL:
                     check(f'[{name}, {st}] wide screen: in the column with SOS, right under it', left and 0 <= s[1] - sos[3] <= 16, (s, sos))
