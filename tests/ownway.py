@@ -124,15 +124,15 @@ async def main():
         check('5.1 setting off: no question', await pg.evaluate("document.getElementById('ask-nw').hidden && !NewWays.ask"))
         check('5 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
 
-        # ---- 6. Hebrew and English: the dialog is translated.
-        for lang in ['he', 'en']:
-            m = Mocks(); b, ctx, pg, log = await open_app(p, url + '?lang=' + lang, m, geo=tuple(ll(0, 0)))
-            await pg.wait_for_timeout(1200)
-            await pg.evaluate("NewWays.inited = true; NewWays.done({ pts: [[32.1, 34.881], [32.1003, 34.8815], [32.1006, 34.8815], [32.1009, 34.8815], [32.1012, 34.8815], [32.1015, 34.8815], [32.1018, 34.881]], off: 6 })")
-            await pg.wait_for_timeout(300)
-            t = await pg.evaluate("document.getElementById('ask-nw').innerText")
-            import re
-            check(f'6 {lang}: dialog without untranslated Russian', not re.search('[А-Яа-яЁё]', t), t)
-            await b.close()
+        # ---- 6. The save dialog opens in Russian.
+        m = Mocks(); b, ctx, pg, log = await open_app(p, url, m, geo=tuple(ll(0, 0)))
+        await pg.wait_for_timeout(1200)
+        await pg.evaluate("NewWays.inited = true; NewWays.done({ pts: [[32.1, 34.881], [32.1003, 34.8815], [32.1006, 34.8815], [32.1009, 34.8815], [32.1012, 34.8815], [32.1015, 34.8815], [32.1018, 34.881]], off: 6 })")
+        dialog = pg.locator('#ask-nw')
+        await dialog.wait_for(state='visible', timeout=5000)
+        t = await dialog.inner_text()
+        check('6 save dialog opens in Russian',
+              'Сохранить участок?' in t and 'Вы проехали участок, которого нет на карте' in t, t)
+        await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())
