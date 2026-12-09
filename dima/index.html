@@ -535,6 +535,7 @@ body.md .rtit .rchips b.g0{color:var(--gm-g0)}body.md .rtit .rchips b.g1{color:v
 .note.owwarn{color:#fbbf24;font-weight:600}
 /* v178: the route questions say «no GPS — where to start?» themselves; the location banner lay over their «start on the map» button */
 body:has(#ask-gen:not([hidden])) .geohelp{display:none!important}
+body:has(#gs-res:not([hidden])) .geohelp{display:none!important}   /* v198 (audit 197): not over the search results — it took the tap meant for a place */
 /* v175 (audit, BUG-07.1): ✕ and ⏻ drawn, not taken from the font (some phones have no ⏻ and showed an empty square) */
 .gi{width:1em;height:1em;vertical-align:-.14em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .nojs{position:fixed;inset:0;z-index:500;background:#0d131b;color:#f3f5f8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px max(24px,env(safe-area-inset-right,0px)) 24px max(24px,env(safe-area-inset-left,0px));text-align:center;font:17px/1.45 -apple-system,system-ui,sans-serif}
@@ -797,6 +798,10 @@ details.more[open] > summary::before{content:'▾ '}
 .zfab{font-size:24px;font-weight:600;line-height:1}
 .zfab svg{width:22px;height:22px}
 .zfab[hidden]{display:none!important}
+/* v198 (audit 197): the map's round buttons look 40 px (the search bar's 38) — they take a tap 44 px wide (Apple's minimum,
+   a glove), so the layout does not move; neighbours stay 2 px apart or more */
+.rb,.gs-ic{position:relative}
+:is(.rb,.gpxfab,.locfab,.gs-ic)::before{content:'';position:absolute;left:50%;top:50%;width:max(calc(100% + 6px),44px);height:max(calc(100% + 6px),44px);transform:translate(-50%,-50%);border-radius:inherit}   /* at least 44 × 44, and 2 px beyond the 1 px border */
 .prhead{display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;font-size:22px}
 .prhead b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 .prhead .dot{color:var(--muted)}
@@ -1715,7 +1720,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="btn opt dng" id="rtm-del"><b>Удалить маршрут</b><span>Из сохранённых и недавних</span></button>
   <button class="cancel" id="rtm-x">Закрыть</button>
 </div></div>
-<button class="sosfab" id="t-sos" aria-label="Экстренно">SOS</button>
+<button class="sosfab" id="t-sos" aria-label="SOS — экстренно">SOS</button>
 <div class="ask" id="ask-sos" hidden><div class="box">
   <h2>Экстренно</h2>
   <p class="note" id="sos-lbl" style="margin:0">Мои координаты</p>
@@ -3394,7 +3399,7 @@ function onFix(pos) {
   const hdg = markerState();
   if (!meMarker) {
     accCircle = L.circle(ll, { radius: fix.acc, weight: 0, color: css('--accent'), fillOpacity: .12, interactive: false }).addTo(map);
-    meMarker = L.marker(ll, { icon: meIcon(hdg), interactive: false, zIndexOffset: 1000 }).addTo(map); lastIconHdg = hdg ? 'arrow' : 'dot';
+    meMarker = L.marker(ll, { icon: meIcon(hdg), interactive: false, keyboard: false, zIndexOffset: 1000 })   /* v198: a picture, not a nameless button for VoiceOver */.addTo(map); lastIconHdg = hdg ? 'arrow' : 'dot';
     if (GPS.follow) centerOn(ll, Math.max(map.getZoom(), 16), false);
   } else {
     accCircle.setRadius(fix.acc);
@@ -11730,12 +11735,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '197';
+const APP_BUILD = '198';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-06', APP_NEWS = "Спидометр в режиме «Авто» больше не вылезает на карту: на широком экране он стоит прямо под SOS, на остальных — в колонке у края";
+const APP_DATE = '2026-12-07', APP_NEWS = "Исправления по аудиту: при запрещённом GPS предупреждение больше не закрывает результаты поиска; кнопки на карте легче нажимать в перчатках";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

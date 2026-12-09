@@ -2,6 +2,7 @@
 # GPS fixes are fed straight into the app's onFix(); speech and toasts are recorded.
 # Run: python3 tests/ride.py
 import asyncio, sys, os, json, math, random
+from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import serve, Mocks, CHROME, launch
 from playwright.async_api import async_playwright
@@ -37,8 +38,10 @@ async def open_app(p, url, m, viewport=(390, 844)):
     pg = await ctx.new_page()
     log = {'errors': []}
     pg.on('pageerror', lambda e: log['errors'].append(str(e)))
-    await pg.clock.install(time=T0)
+    # v198 (audit 197): a datetime — Python Playwright takes a number as seconds, so T0 in ms set the clock to the year 58766
+    await pg.clock.install(time=datetime.fromtimestamp(T0 / 1000, tz=timezone.utc))
     await pg.goto(url); await pg.clock.run_for(500)
+    y = await pg.evaluate('new Date().getUTCFullYear()'); assert y == 2026, f'the fake clock is in {y}, not 2026'
     await pg.wait_for_function('window.__appReady === true', timeout=20000); await pg.clock.run_for(1500)
     await pg.evaluate("{ const s = window.say; window.say = t => { window.__said.push(t); try { s(t); } catch (e) {} }; }")
     return b, ctx, pg, log
