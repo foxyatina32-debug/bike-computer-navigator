@@ -14,13 +14,13 @@ from playwright.async_api import async_playwright, TimeoutError as PlaywrightTim
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
 DIMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dima')
-HUD = """(() => { const s = document.getElementById('splash'); if (!s) return null; const t = document.getElementById('sp-tag'), v = s.querySelector('.sp-end');
+HUD = """(() => { const s = document.getElementById('splash'); if (!s) return null; const t = document.getElementById('sp-tag'), v = s.querySelector('.sp-pic');   // v201: the picture's frame (the picture zooms inside it)
   return { tag: t.textContent, chips: [...document.querySelectorAll('#sp-chips span')].map(x => x.textContent), go: document.getElementById('sp-go').textContent, op: Math.min(+getComputedStyle(t).opacity, ...[...document.querySelectorAll('#sp-chips span')].map(x => +getComputedStyle(x).opacity)),
     font: getComputedStyle(t).fontFamily, font_ok: document.fonts.check("20px 'Russo One'", 'ВЕЛО'), tagTop: t.getBoundingClientRect().top, vidBottom: v.getBoundingClientRect().bottom,
     name: document.getElementById('sp-name').textContent, nameOp: Math.min(...[...document.querySelectorAll('#sp-name i')].map(x => +getComputedStyle(x).opacity)), nameFont: getComputedStyle(document.getElementById('sp-name')).fontFamily,
     name_ok: document.fonts.check("900 20px 'Unbounded'", 'ВЕЛО'), nameBottom: document.getElementById('sp-name').getBoundingClientRect().bottom, hudTop: document.querySelector('.sp-hud').getBoundingClientRect().top, vw: innerWidth,
     nameL: document.getElementById('sp-name').getBoundingClientRect().left, nameR: document.getElementById('sp-name').getBoundingClientRect().right }; })()"""
-ST = """(() => { const s = document.getElementById('splash'); if (!s) return null; const e = s.querySelector('.sp-end'), r = e.getBoundingClientRect();
+ST = """(() => { const s = document.getElementById('splash'); if (!s) return null; const e = s.querySelector('.sp-end'), r = s.querySelector('.sp-pic').getBoundingClientRect();
   return { video: !!s.querySelector('video'), src: e.getAttribute('src'), box: [Math.round(r.width), Math.round(r.height)], fit: getComputedStyle(e).objectFit,
     still: s.classList.contains('still'), endW: e.naturalWidth, endH: e.naturalHeight, endOp: +getComputedStyle(e).opacity }; })()"""
 async def run(p, url, vp, lang='ru', reduced=False, block_video=False):
@@ -78,7 +78,7 @@ async def main():
         for vp in ((390, 844), (430, 932), (375, 667)):
             b, pg, errs = await run(p, url, vp)
             await pg.evaluate("document.getElementById('splash').style.setProperty('--sat', '59px')"); await pg.wait_for_timeout(1200)
-            g = await pg.evaluate("""(() => { const v = document.querySelector('.sp-end'), r = v.getBoundingClientRect(), k = v.naturalWidth / v.naturalHeight;
+            g = await pg.evaluate("""(() => { const v = document.querySelector('.sp-end'), r = document.querySelector('.sp-pic').getBoundingClientRect(), k = v.naturalWidth / v.naturalHeight;
               const w = Math.min(r.width, r.height * k), h = w / k, top = r.top + (r.height - h) / 2, hud = document.querySelector('.sp-hud').getBoundingClientRect().top;
               return { boxTop: r.top, top: Math.round(top), bottom: Math.round(top + h), hud: Math.round(hud), h: Math.round(h) }; })()""")
             check(f'[{vp[0]}×{vp[1]}] iPhone status bar 59 px: the whole picture is below it and above the readout', g['boxTop'] >= 59 and g['top'] >= 59 and g['bottom'] <= g['hud'] + 1 and g['h'] > 300, g)
