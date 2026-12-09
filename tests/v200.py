@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
 APP = os.environ.get('VELO_APP_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dima')
-GEO = """(() => { const s = document.getElementById('splash'); if (!s) return null; const e = s.querySelector('.sp-end'), r = e.getBoundingClientRect(), k = e.naturalWidth / e.naturalHeight;
+GEO = """(() => { const s = document.getElementById('splash'); if (!s) return null; const e = s.querySelector('.sp-end'), r = s.querySelector('.sp-pic').getBoundingClientRect(), k = e.naturalWidth / e.naturalHeight;
   const w = Math.min(r.width, r.height * k), h = w / k, left = r.left + (r.width - w) / 2, top = r.top + (r.height - h) / 2, n = document.getElementById('sp-name').getBoundingClientRect(),
     a = getComputedStyle(document.getElementById('sp-name'), '::after');
   return { pic: [Math.round(left), Math.round(top), Math.round(w), Math.round(h)], name: [Math.round(n.left), Math.round(n.top), Math.round(n.right), Math.round(n.bottom)],
