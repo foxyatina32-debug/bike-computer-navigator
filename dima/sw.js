@@ -3,7 +3,7 @@
 const SHELL = 'velo-me-shell-v3';   // v174   // v167: + the splash pictures   // v129: pages never wait for a slow network more than 4 s
 // v182: the page now checks the map libraries' integrity (SRI) — an old opaque copy would fail that check, so a fresh cache
 const LIBS = 'velo-libs-v2';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash-end.jpg', './russo-cyr.woff2', './russo-lat.woff2', './unbounded-cyr.woff2', './unbounded-lat.woff2'];
+const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash.jpg', './russo-cyr.woff2', './russo-lat.woff2', './unbounded-cyr.woff2', './unbounded-lat.woff2'];
 const LIB_HOSTS = ['cdn.jsdelivr.net'];
 // Libraries are cached at install, so the app opens with no network even on the second ever launch.
 const LIB_URLS = [
