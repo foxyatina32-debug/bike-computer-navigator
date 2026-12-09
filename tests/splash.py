@@ -1,5 +1,5 @@
 # v167: the new name «Веллобанда» and the splash; v168: «the bike computer boots» readout under the video (what it is, the systems
-# ticked one by one, «ПОЕХАЛИ»), Russo One kept in the app; the name «ВЕЛЛОБАНДА» in Unbounded over the foot of the video (the video carries no title); — the gang's video (splash.mp4, 720×1280, H.264, no sound, ~5 s): plays
+# ticked one by one, «ПОЕХАЛИ»), Russo One kept in the app; the name «ВЕЛОБАНДА» in Unbounded over the foot of the video (the video carries no title); — the gang's video (splash.mp4, 720×1280, H.264, no sound, ~5 s): plays
 # muted inline, whole on the phone (contain), its last frame blurred fills a wide screen; gone when the video ends (well
 # before 6.5 s) or on a tap; not shown again within 30 s; the video not playing (no autoplay — Low Power Mode, an error,
 # no network) or «reduce motion» → its last frame (splash-end.jpg) for a moment; the service worker keeps the last frame
@@ -66,12 +66,12 @@ async def main():
             h = await splash_sample(pg, HUD, """state.op > .9 && !document.querySelector('#splash.still')
               && +getComputedStyle(document.querySelector('.sp-hud')).opacity > .9""", timeout=4000, polling=50)
             check(f'[{vp[0]}px] «the bike computer boots»: what it is, 4 systems ticked, «ПОЕХАЛИ», in Russo One, below the video', h and h['tag'] == 'MTB-ВЕЛОКОМПЬЮТЕР + НАВИГАТОР' and h['chips'] == ['✓GPS', '✓ТРОПЫ', '✓КАРТЫ ОФЛАЙН', '✓SOS'] and h['go'] == 'ПОЕХАЛИ ▶' and h['op'] > .9 and 'Russo One' in h['font'] and h['font_ok'] and h['tagTop'] >= h['vidBottom'] - 2, h)
-            check(f'[{vp[0]}px] the name «ВЕЛЛОБАНДА» in Unbounded at the foot of the video, above the line, whole on the screen', h and h['name'] == 'ВЕЛЛОБАНДА' and h['nameOp'] > .9 and 'Unbounded' in h['nameFont'] and h['name_ok'] and h['nameBottom'] <= h['hudTop'] + 2 and h['nameL'] >= 0 and h['nameR'] <= h['vw'], h)
+            check(f'[{vp[0]}px] the name «ВЕЛОБАНДА» in Unbounded at the foot of the video, above the line, whole on the screen', h and h['name'] == 'ВЕЛОБАНДА' and h['nameOp'] > .9 and 'Unbounded' in h['nameFont'] and h['name_ok'] and h['nameBottom'] <= h['hudTop'] + 2 and h['nameL'] >= 0 and h['nameR'] <= h['vw'], h)
             g = await gone_within(pg, max(0, 6900 - (time.monotonic() - t0) * 1000))   # the same 6.9 s in all as before
             check(f'[{vp[0]}px] gone when the video ends (~5 s in all)', g is not None, g)
             await pg.reload(); await pg.wait_for_timeout(400)
             check(f'[{vp[0]}px] not shown again within 30 s', await pg.evaluate("!document.getElementById('splash')"))
-            check(f'[{vp[0]}px] the name: title, home-screen name', await pg.evaluate("document.title === 'Веллобанда' && document.querySelector('meta[name=apple-mobile-web-app-title]').content === 'Веллобанда'"))
+            check(f'[{vp[0]}px] the name: title, home-screen name', await pg.evaluate("document.title === 'Велобанда' && document.querySelector('meta[name=apple-mobile-web-app-title]').content === 'Велобанда'"))
             check(f'[{vp[0]}px] no JS errors', not errs, errs[:3])
             await b.close()
         # v170: an iPhone with the island — the status bar (59 px) is see-through over the app: the whole frame below it
@@ -96,7 +96,7 @@ async def main():
         check('reduce motion: no video, the last frame for a moment', r and r['still'] and g is not None, [r, g]); await b.close()
         # v187: the app is Russian only — the English / Hebrew translation checks are gone
         m = json.load(open(os.path.join(DIMA, 'manifest.webmanifest'), encoding='utf-8'))
-        check('the manifest: «Веллобанда»', m['name'] == 'Веллобанда' and m['short_name'] == 'Веллобанда', m['name'])
+        check('the manifest: «Велобанда»', m['name'] == 'Велобанда' and m['short_name'] == 'Велобанда', m['name'])
         b, ctx, pg, log = await open_app(p, url, Mocks(), sw=True); await pg.wait_for_timeout(2500)
         await pg.evaluate("fetch('splash.mp4', { headers: { Range: 'bytes=0-1000' } }).then(r => r.status)"); await pg.wait_for_timeout(500)
         c = await pg.evaluate("caches.open('velo-me-shell-v3').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.split('/').pop()))")

@@ -1,4 +1,4 @@
-# Инструкции для Claude — «Веллобанда» (bike-computer-navigator)
+# Инструкции для Claude — «Велобанда» (bike-computer-navigator)
 
 ## Обязательное правило: резервная копия на Google Диске
 

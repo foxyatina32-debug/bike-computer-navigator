@@ -1,6 +1,6 @@
 {
-  "name": "Веллобанда",
-  "short_name": "Веллобанда",
+  "name": "Велобанда",
+  "short_name": "Велобанда",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
