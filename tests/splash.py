@@ -57,7 +57,7 @@ async def main():
     async with async_playwright() as p:
         for vp in ((390, 844), (1280, 800)):
             b, pg, errs = await run(p, url, vp); t0 = time.monotonic()
-            r = await splash_sample(pg, ST, "state.endW > 0", timeout=3000, polling=50)
+            r = await splash_sample(pg, ST, "state.endW > 0 && state.fit == 'contain' && state.box[1] < innerHeight", timeout=3000, polling=50)   # WebKit on a cold start: once styled
             check(f'[{vp[0]}px] the picture is shown, 720×1280, no video', r and not r['video'] and r['src'] == 'splash.jpg' and [r['endW'], r['endH']] == [720, 1280] and r['endOp'] > .9 and not r['still'], r)
             check(f'[{vp[0]}px] the picture is whole (contain) above the readout (172 px kept below it)', r and r['fit'] == 'contain' and r['box'] == [vp[0], vp[1] - 172], r)
             # the readout fades in on its own CSS clock (the last chip 3.85–4.15 s from when its animation is applied); a slow
