@@ -23,12 +23,12 @@ window.addEventListener('error', e => { try {
 } catch {} });
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Веллобанда</title>
+<title>Велобанда</title>
 <meta name="theme-color" content="#0d131b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Веллобанда">
+<meta name="apple-mobile-web-app-title" content="Велобанда">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png?v=3">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
@@ -1209,7 +1209,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
       ru: ['MTB-ВЕЛОКОМПЬЮТЕР + НАВИГАТОР', ['GPS', 'ТРОПЫ', 'КАРТЫ ОФЛАЙН', 'SOS'], 'ПОЕХАЛИ ▶'],
       en: ['MTB BIKE COMPUTER + NAVIGATOR', ['GPS', 'TRAILS', 'OFFLINE MAPS', 'SOS'], "LET'S RIDE ▶"],
       he: ['מחשב רכיבה MTB + ניווט', ['GPS', 'שבילים', 'מפות אופליין', 'SOS'], 'יוצאים לדרך ◀'] }[L] || null;
-    { const w = L === 'ru' ? 'ВЕЛЛОБАНДА' : 'VELLOBANDA'; document.getElementById('sp-name').innerHTML = [...w].map((c, i) => `<i style="--i:${i}">${c}</i>`).join(''); }
+    { const w = L === 'ru' ? 'ВЕЛОБАНДА' : 'VELOBANDA'; document.getElementById('sp-name').innerHTML = [...w].map((c, i) => `<i style="--i:${i}">${c}</i>`).join(''); }
     if (T) { document.getElementById('sp-tag').textContent = T[0]; document.getElementById('sp-go').textContent = T[2];
       document.getElementById('sp-chips').innerHTML = T[1].map((c, i) => `<span style="--i:${i}"><b>✓</b>${c}</span>`).join(''); } }
   // the video plays to its end (≈5 s; never longer than 6.5 s); not playing within 1.2 s (Low Power Mode, no network,
@@ -1228,7 +1228,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 </script>
 
 <div class="nojs" id="nojs">
-  <h1>Веллобанда</h1>
+  <h1>Велобанда</h1>
   <p id="nojs-why">Файл открыт в режиме просмотра — здесь iPhone не запускает приложение: нет карты, GPS и кнопок.</p>
   <div class="btns"><a href="https://foxyatina32-debug.github.io/bike-computer-navigator/dima/" target="_blank" rel="noopener">Открыть в Safari</a><a class="chrome" href="googlechromes://foxyatina32-debug.github.io/bike-computer-navigator/dima/">Открыть в Chrome</a></div>
   <p>Или скопируйте адрес в Safari или Chrome:<br><code>https://foxyatina32-debug.github.io/bike-computer-navigator/dima/</code></p>
@@ -1747,7 +1747,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="cancel" id="aj-more">Ещё варианты</button>
   <div id="aj-x" hidden>
   <button class="btn opt" id="aj-here"><b>🏠 Старт и финиш — где я сейчас</b><span>От вас до начала, весь маршрут и обратно сюда</span></button>
-  <button class="btn opt" id="aj-gm" hidden><b id="aj-gm-t">До старта в Google Maps</b><span>Навигация Веллобанды останется включённой и подхватит маршрут на месте</span></button>
+  <button class="btn opt" id="aj-gm" hidden><b id="aj-gm-t">До старта в Google Maps</b><span>Навигация Велобанды останется включённой и подхватит маршрут на месте</span></button>
   </div>
 </div></div>
 <div class="ask" id="ask-gen" hidden><div class="box">
@@ -1800,7 +1800,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="cancel" id="md-x">Закрыть</button>
 </div></div>
 <div class="ask" id="ask-off" hidden><div class="box">
-  <h2>Выключить Веллобанду?</h2>
+  <h2>Выключить Велобанду?</h2>
   <p>Маршрут сохранится. GPS, компас, экран и голос остановятся — приложение перестанет расходовать батарею.</p>
   <p id="off-rec" hidden><b>Идёт запись поездки — она будет завершена и сохранена в Историю.</b></p>
   <button class="btn opt dng" id="off-close"><b><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7.05 6.05a7 7 0 1 0 9.9 0"/></svg> Закрыть приложение</b><span>Выключить и закрыть</span></button>
@@ -1820,7 +1820,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="cancel" id="sh-x">Закрыть</button>
 </div></div>
 <div class="ask" id="ask-install" hidden><div class="box">
-  <h2>Установить Веллобанду</h2>
+  <h2>Установить Велобанду</h2>
   <p>Иконка на экране «Домой»: приложение открывается на весь экран, без адресной строки, и работает как обычное.</p>
   <p id="in-ios"><b>iPhone (Safari):</b> внизу кнопка «Поделиться» (квадрат со стрелкой вверх) → «На экран «Домой»» → «Добавить».</p>
   <p id="in-and"><b>Android (Chrome):</b> меню ⋮ справа сверху → «Установить приложение» или «Добавить на главный экран».</p>
@@ -2902,7 +2902,7 @@ function say(text, prio = false) {
 let installEvt = null;
 const isInstalled = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#app-install').hidden = isInstalled(); });
-window.addEventListener('appinstalled', () => { installEvt = null; $('#app-install').hidden = true; toast('Веллобанда установлена'); });
+window.addEventListener('appinstalled', () => { installEvt = null; $('#app-install').hidden = true; toast('Велобанда установлена'); });
 $('#app-install').hidden = isInstalled();
 $('#app-install').onclick = async () => {
   if (installEvt) { try { installEvt.prompt(); await installEvt.userChoice; } catch {} installEvt = null; return; }
@@ -7186,7 +7186,7 @@ function toGpx(name, coords, withTime, type, brk, wpts) {
   const wx = (wpts || []).filter(w => w && w.ll && isFinite(w.ll[0]) && isFinite(w.ll[1])).map(w => `<wpt lat="${(+w.ll[0]).toFixed(7)}" lon="${(+w.ll[1]).toFixed(7)}">${w.name ? `<name>${esc(w.name)}</name>` : ''}</wpt>\n`).join('');
   const pt = c => `<trkpt lat="${(+c[0]).toFixed(7)}" lon="${(+c[1]).toFixed(7)}">${c[2] != null ? `<ele>${(+c[2]).toFixed(1)}</ele>` : ''}${withTime && c[3] ? `<time>${new Date(c[3]).toISOString()}</time>` : ''}</trkpt>`;
   const segs = trackSegs(coords, brk).map(sg => sg.map(pt).join('\n')).join('\n</trkseg><trkseg>\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Vellobanda" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(name)}</name></metadata>\n${wx}<trk><name>${esc(name)}</name><type>${(ACTS[type] || ACTS.bike).gpx}</type><trkseg>\n${segs}\n</trkseg></trk>\n</gpx>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Velobanda" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(name)}</name></metadata>\n${wx}<trk><name>${esc(name)}</name><type>${(ACTS[type] || ACTS.bike).gpx}</type><trkseg>\n${segs}\n</trkseg></trk>\n</gpx>`;
 }
 async function shareGpx(name, coords, withTime, type, brk, wpts) {
   const fname = (name || 'route').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.gpx';
@@ -7316,7 +7316,7 @@ window.addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || []
 window.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
 window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#drop').hidden = true; } });
 window.addEventListener('drop', e => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); dragDepth = 0; $('#drop').hidden = true; openRouteFiles([...e.dataTransfer.files]); });
-/* ---- Share a route: picture with the map, a ready description and a link that opens the route in Vellobanda ---- */
+/* ---- Share a route: picture with the map, a ready description and a link that opens the route in Velobanda ---- */
 const SH = { r: null, blob: null, edited: false, req: 0 };
 // Route → link: name + Google-encoded polyline (thinned to ≤400 points) in the address after «#».
 function routeLink(name, coords) {
@@ -7351,7 +7351,7 @@ async function shareText(r, places, data) {
   if (data && data.mix) { const tot = data.mix.reduce((a, b) => a + b, 0); if (tot > 0) L.push('🛣 Покрытие: ' + [0, 1, 2, 3].filter(i => data.mix[i] / tot >= 0.05).map(i => `${INS_CLS[i].toLowerCase()} ${Math.round(data.mix[i] / tot * 100)}%`).join(', ')); }
   if (places[0] || places[1]) L.push(loop ? `📍 Старт и финиш: ${places[0] || places[1]} (кольцо)` : `📍 Старт: ${places[0] || '—'} → финиш: ${places[1] || '—'}`);
   if (data && data.pois && data.pois.length) { const n = k => data.pois.filter(p => p.k === k).length, parts = POI_T.filter(t => n(t[0])).slice(0, 4).map(t => `${t[1]} ${t[2].toLowerCase()}: ${n(t[0])}`); if (parts.length) L.push('По пути: ' + parts.join(', ')); }
-  L.push('', '🗺 Открыть маршрут в Веллобанде (с навигацией):', routeLink(r.name, c), '', '🧭 В Google Maps:', shareGmaps(c));
+  L.push('', '🗺 Открыть маршрут в Велобанде (с навигацией):', routeLink(r.name, c), '', '🧭 В Google Maps:', shareGmaps(c));
   return L.map(x => /^https?:/.test(x) ? x : tr(x)).join('\n');
 }
 // Map tiles behind the route on the picture (sources that allow it; falls back to a plain background).
@@ -7378,7 +7378,7 @@ async function makeRouteCard(r, info) {
   const g = cv.getContext('2d'), c = r.coords.filter(p => isFinite(p[0]) && isFinite(p[1])), col = '#ff2d8a', acc = '#fde047';
   const FONT = '-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif';
   g.fillStyle = '#0b1120'; g.fillRect(0, 0, W, HH);
-  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `700 28px ${FONT}`; g.fillText(tr('ВЕЛЛОБАНДА · МАРШРУТ'), 56, 78);
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `700 28px ${FONT}`; g.fillText(tr('ВЕЛОБАНДА · МАРШРУТ'), 56, 78);
   g.fillStyle = '#fff'; g.font = `800 56px ${FONT}`; let title = r.name; while (g.measureText(title).width > W - 112 && title.length > 4) title = title.slice(0, -2) + '…'; g.fillText(title, 56, 150);
   const box = { x: 40, y: 190, w: W - 80, h: 800 };
   const la = c.map(p => p[0]), lo = c.map(p => p[1]); let z = 17, P;
@@ -7416,7 +7416,7 @@ async function openShare(r) {
   const c = SH.r.coords;
   // v192 (audit): the text box kept the previous route's description until this one was ready (it needs the network) —
   // «WhatsApp» / «Скопировать» tapped meanwhile sent the other route; now its name and links are there at once
-  $('#sh-txt').value = [`${MODES[SH.r.mode || curMode()].ic} ${SH.r.name}`, '', tr('🗺 Открыть маршрут в Веллобанде (с навигацией):'), routeLink(SH.r.name, c), '', tr('🧭 В Google Maps:'), shareGmaps(c)].join('\n');
+  $('#sh-txt').value = [`${MODES[SH.r.mode || curMode()].ic} ${SH.r.name}`, '', tr('🗺 Открыть маршрут в Велобанде (с навигацией):'), routeLink(SH.r.name, c), '', tr('🧭 В Google Maps:'), shareGmaps(c)].join('\n');
   if (!c.some(p => p[2] != null)) await addElevation(c);
   let data = await insCached(c), places = ['', ''];
   const fill = async () => { const t = await shareText(SH.r, places, data); if (my === SH.req && !SH.edited) $('#sh-txt').value = t; };
@@ -8104,7 +8104,7 @@ function rideTitle(r) {
   const n = !r.name || /^Поездка \d\d\.\d\d/.test(r.name) ? autoRideName(r.start, actOf(r)) : r.name;
   return AUTO_NAMES.has(n) ? tr(n) : n;
 }
-const rideSrc = r => r.imported ? tr('Импорт') : tr('Веллобанда');
+const rideSrc = r => r.imported ? tr('Импорт') : tr('Велобанда');
 const fmtLongDate = ts => new Date(ts).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
 const fmtShortDay = ts => new Date(ts).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
 HS.per = 'all';
@@ -8481,7 +8481,7 @@ async function makeCard(r, img) {
   g.fillStyle = '#0b1120'; g.fillRect(0, 0, W, HH);
   if (img) { const k = Math.max(W / img.width, HH / img.height), iw = img.width * k, ih = img.height * k; g.drawImage(img, (W - iw) / 2, (HH - ih) / 2, iw, ih);
     const sh = g.createLinearGradient(0, 0, 0, HH); sh.addColorStop(0, 'rgba(0,0,0,.6)'); sh.addColorStop(.3, 'rgba(0,0,0,.15)'); sh.addColorStop(.6, 'rgba(0,0,0,.5)'); sh.addColorStop(1, 'rgba(0,0,0,.88)'); g.fillStyle = sh; g.fillRect(0, 0, W, HH); }
-  g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.6)'; g.font = `700 28px ${FONT}`; g.fillText('VELLOBANDA', 56, 78);
+  g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.6)'; g.font = `700 28px ${FONT}`; g.fillText('VELOBANDA', 56, 78);
   g.textAlign = 'right'; g.fillText(fmtDay(r.start), W - 56, 78); g.textAlign = 'left';
   g.fillStyle = '#fff'; g.font = `800 56px ${FONT}`;
   let title = `${a.ic} ${rideTitle(r)}`; while (g.measureText(title).width > W - 112 && title.length > 4) title = title.slice(0, -2) + '…';
@@ -8524,7 +8524,7 @@ function rideShareText(r, places) {
     a.pace ? `⚡ ${tr('Средний темп')}: ${fmtPace(v)} /${tr('км')}` : `⚡ ${tr('Средняя скорость')}: ${kmh(v)} ${tr('км/ч')} · ${tr('Макс. скорость').toLowerCase()}: ${kmh(r.max || 0)} ${tr('км/ч')}`];
   if (r.asc) L.push(`⛰ ${tr('Набор')}: ${Math.round(r.asc)} ${tr('м')}`);
   if (places && (places[0] || places[1])) L.push(places[1] && places[1] !== places[0] ? `📍 ${places[0] || '—'} → ${places[1]}` : `📍 ${places[0] || places[1]}`);
-  L.push('', tr('Записано в Веллобанде'));
+  L.push('', tr('Записано в Велобанде'));
   return L.join('\n');
 }
 const RS2 = { r: null, img: null, blob: null, edited: false, req: 0, rq: 0 };
@@ -8674,11 +8674,11 @@ async function makeBackupFile() {
   const ls = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('velo:')) continue; const n = k.slice(5); if (BK_SKIP.includes(n) || BK_KEYS.includes(n)) continue; ls[n] = localStorage.getItem(k); }
   const data = { app: 'velokomp', ver: 2, exported: new Date().toISOString(), settings: S, ls, rides: await DB.allStrict('rides'), routes: await DB.allStrict('routes'), myWays: foreignItem('kv', 'myWays') ? [] : ((await DB.get('kv', 'myWays')) || {}).ways || [] };
-  return new File([JSON.stringify(data)], `vellobanda-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+  return new File([JSON.stringify(data)], `velobanda-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
 }
 async function saveBackup() {
   let file; try { file = await makeBackupFile(); } catch { toast('Копия не сделана: не удалось прочитать поездки или маршруты. Перезапустите приложение и попробуйте снова', 6000); return false; }
-  const res = await shareFile(file, 'Веллобанда — резервная копия');
+  const res = await shareFile(file, 'Велобанда — резервная копия');
   if (res === 'cancel') return false;
   lsSet('lastBackup', Date.now()); renderBackupInfo();
   if (res === 'download') toast('Копия скачана — она в «Загрузках»', 3500); else toast('📦 Копия сохранена', 2500);
@@ -8693,7 +8693,7 @@ $('#bk-exp').onclick = () => saveBackup();
 // ONE storage transaction (it either completes whole or leaves nothing), and the settings only after it, with the old
 // settings put back if writing them fails — a failed restore no longer leaves the phone half-overwritten.
 async function restoreBackup(d) {
-  if (!d || d.app !== 'velokomp') throw new Error(tr('это не резервная копия Веллобанды'));
+  if (!d || d.app !== 'velokomp') throw new Error(tr('это не резервная копия Велобанды'));
   if (d.ver != null && !(d.ver >= 1 && d.ver <= 2)) throw new Error(tr('копия сделана более новой версией приложения — обновите его'));
   // v151 (R10): every ride and route checked whole (points, numbers, times, pieces) — a damaged one is skipped and counted, not inserted
   const okId = okRecId;
@@ -10728,10 +10728,10 @@ $('#url-proxy').onchange = e => { S.urlProxy = e.target.checked; saveS(); };
 $('#wk-url').value = lsGet('worker', '') || '';
 async function workerHealth(w) {
   // Cloudflare's «Hello World!» template answers without CORS, so the browser sees only a failed request (TypeError)
-  const tpl = 'по этому адресу не прокси Веллобанды — если это новый воркер Cloudflare с шаблоном «Hello World!», замените его код на cloudflare-worker.js (README → «Свой прокси») и нажмите Deploy';
+  const tpl = 'по этому адресу не прокси Велобанды — если это новый воркер Cloudflare с шаблоном «Hello World!», замените его код на cloudflare-worker.js (README → «Свой прокси») и нажмите Deploy';
   let j; try { j = await fetchJSON(w + '/health', {}, 10000); }
   catch (e) { throw new Error(e.name === 'AbortError' ? 'адрес не отвечает' : (e.name === 'TypeError' || /^\{|HTTP \d|<html|JSON|Hello/i.test(e.message || '')) ? tpl : e.message); }
-  if (!j || !j.ok || j.app !== 'velocomp-worker') throw new Error('по этому адресу не прокси Веллобанды');
+  if (!j || !j.ok || j.app !== 'velocomp-worker') throw new Error('по этому адресу не прокси Велобанды');
   return j;
 }
 $('#wk-save').onclick = async () => {
@@ -11446,7 +11446,7 @@ function recDraw(cur) {
   let gr = g.createLinearGradient(0, 0, 0, 330); gr.addColorStop(0, 'rgba(5,10,18,.82)'); gr.addColorStop(1, 'rgba(5,10,18,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, 330);
   gr = g.createLinearGradient(0, H - 300, 0, H); gr.addColorStop(0, 'rgba(5,10,18,0)'); gr.addColorStop(1, 'rgba(5,10,18,.85)'); g.fillStyle = gr; g.fillRect(0, H - 300, W, 300);
   const r = cur.r; g.textBaseline = 'alphabetic';
-  g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `700 22px ${FONT}`; g.fillText('VELLOBANDA', 40, 56);
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `700 22px ${FONT}`; g.fillText('VELOBANDA', 40, 56);
   if (r) { if (!r.route) { g.textAlign = 'right'; g.fillText(fmtDay(r.start), W - 40, 56); g.textAlign = 'left'; }
     g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; let t = r.route ? `🗺 ${r.name}` : `${ACTS[actOf(r)].ic} ${rideTitle(r)}`; while (g.measureText(t).width > W - 80 && t.length > 4) t = t.slice(0, -2) + '…'; g.fillText(t, 40, 108); }
   const cells = [[tr('Дистанция'), fmtKm(s.d), tr('км')]];
@@ -11735,12 +11735,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '198';
+const APP_BUILD = '199';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-07', APP_NEWS = "Исправления по аудиту: при запрещённом GPS предупреждение больше не закрывает результаты поиска; кнопки на карте легче нажимать в перчатках";
+const APP_DATE = '2026-12-09', APP_NEWS = "Приложение называется правильно — «Велобанда», с одной «л», как на майках команды";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -11902,7 +11902,7 @@ $('#upd-build').textContent = APP_BUILD;
 function renderLife() { const L = Life.list(), el = $('#life-list'); if (!el) return;
   el.innerHTML = L.length ? L.slice(0, 30).map(e => { const t = Life.line(e), i = t.indexOf(' — '); return `<p><b>${esc(t.slice(0, i))}</b>${esc(t.slice(i))}</p>`; }).join('') : '<p>Перезапусков пока не было.</p>'; }
 { const g = document.querySelector('details.grp[data-g="about"]'); if (g) g.addEventListener('toggle', () => { if (g.open) renderLife(); }); renderLife(); }
-$('#life-copy').onclick = async () => { const t = `Веллобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (Life.list().map(e => Life.line(e)).join('\n') || 'Перезапусков не было');
+$('#life-copy').onclick = async () => { const t = `Велобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (Life.list().map(e => Life.line(e)).join('\n') || 'Перезапусков не было');
   try { await navigator.clipboard.writeText(t); toast('Журнал перезапусков скопирован'); } catch { toast('Не удалось скопировать — выделите текст в списке', 3500); } };
 function applyUpdate() {
   if (!Upd.pending) return;
