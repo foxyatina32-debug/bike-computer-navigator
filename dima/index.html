@@ -3093,6 +3093,13 @@ setInterval(() => { if (meMarker && GPS.fix) refreshMe(); }, 200);
 const Smooth = { ll: null, t: 0, fixT: 0, last: 0, rot: null, cKey: '' };
 function smoothTarget(now) {
   const f = GPS.fix.jump && GPS.good ? GPS.good : GPS.fix; let lat = f.lat, lon = f.lon;
+  // v202: navigating and close to the line — the marker sits on the route (like Google Maps) and glides along it, so on a
+  // turn it follows the line instead of cutting the corner. Only the picture: the ride log and navigation keep the real fix.
+  const sn = Nav.snap;
+  if (sn && Nav.route && sn.route === Nav.route && sn.t >= Smooth.fixT && !GPS.fix.jump) {
+    const d = f.spd > 1.2 ? f.spd * Math.min(0.8, Math.max(0, (now - Smooth.fixT) / 1000)) : 0;
+    return Nav.ptAt(Math.min(Nav.route.total, sn.along + d));
+  }
   if (!f.jump && f.spd > 1.2 && f.hdg != null && !Number.isNaN(f.hdg)) {
     const d = f.spd * Math.min(0.8, Math.max(0, (now - Smooth.fixT) / 1000)), a = f.hdg * D2R;
     lat += Math.cos(a) * d / 110540; lon += Math.sin(a) * d / (111320 * Math.cos(f.lat * D2R));
@@ -5678,7 +5685,7 @@ const Nav = {
   route: null, line: null, wptLayer: null, setAt: 0, wrongWay: 0, lastFlip: 0, progress: 0, offCount: 0, lost: false, lastReroute: 0, ignoreOffUntil: 0, said: {},
   set(r) {
     try { if (RotMan.on) setOrientation(S.orient || 'north', true); } catch {}
-    this.gen = (this.gen || 0) + 1; this.rejoining = false;   // v151 (R02): a new route — answers asked for the old one are void
+    this.gen = (this.gen || 0) + 1; this.rejoining = false; this.snap = null;   // v151 (R02): a new route — answers asked for the old one are void
     const coords = r.coords.filter(c => c && isFinite(c[0]) && isFinite(c[1]));
     if (coords.length < 2) { toast('В маршруте нет точек'); return; }
     const cum = cumDist(coords);
@@ -5746,7 +5753,7 @@ const Nav = {
     this.finMk = L.marker(fin, { icon: L.divIcon({ className: '', iconSize: [36, 43], iconAnchor: [5, 42], html: '<svg class="rte-fin" viewBox="0 0 30 36" aria-label="Финиш"><path d="M4 2v33" stroke="#1b1f24" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3h22v14H4Z" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/><path d="M4 3h5.5v4.67H4ZM15 3h5.5v4.67H15ZM9.5 7.67H15v4.66H9.5ZM20.5 7.67H26v4.66h-5.5ZM4 12.33h5.5V17H4ZM15 12.33h5.5V17H15Z" fill="#1b1f24"/></svg>' }), interactive: false, zIndexOffset: 500 }).addTo(map);
   },
   stop() {
-    this.gen = (this.gen || 0) + 1; this.rejoining = false;   // v151 (R02): late answers must not bring the route back
+    this.gen = (this.gen || 0) + 1; this.rejoining = false; this.snap = null;   // v151 (R02): late answers must not bring the route back
     try { retHide(); aheadCard(null); preHide(true); } catch {}
     if (this.picking) this.pick(false);
     this.askPending = false; this.toStart = false; this.choosing = false; $('#ask-start').hidden = true; $('#ask-join').hidden = true;
@@ -6154,6 +6161,11 @@ const Nav = {
       if (loc.along > this.progress - 50 && !loopBack) this.progress = loc.along; this.etaFeed(f); if (this.progress > this.route.total * 0.4) this.midSeen = true; }
     else if (f.acc <= 50) this.offCount++;   // weak GPS (canyon, trees, buildings): its point wanders off the route — not a real departure
     const off = this.offCount >= 3 && Date.now() > this.ignoreOffUntil;
+    // v202: the marker is drawn on the line when the rider is clearly on it: ≤ 12–25 m (by GPS accuracy), riding the right
+    // way, not off the route. Farther — the real position, so a real departure is seen at once.
+    const snapLim = Math.min(25, Math.max(12, (f.acc || 10) * 1.5));
+    this.snap = !off && !this.lost && !this.wrongWay && !loopBack && f.acc <= 40 && loc.dist <= snapLim && loc.sameDir !== false
+      ? { route: this.route, along: loc.along, t: Date.now() } : null;
     if (off) { this.offFrom = p; this.offPt = this.ptAt(Math.min(this.route.total, Math.max(loc.along, this.progress) + 30)); }
     // One «off the route» episode lasts through the reroutes it causes; it ends once the route is followed again for 150 m.
     // It tells a missed turn (one way back is enough) from riding another way on purpose (the way back is ignored again and again).
@@ -11726,12 +11738,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '201';
+const APP_BUILD = '202';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-09', APP_NEWS = "Заставка оживает — картинка медленно приближается, название «ВЕЛОБАНДА» в цветах майки команды";
+const APP_DATE = '2026-12-12', APP_NEWS = "Во время навигации точка стоит на линии маршрута, если вы в пределах 12–25 м от неё (как в Google Maps)";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
