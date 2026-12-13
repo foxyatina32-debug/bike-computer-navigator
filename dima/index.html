@@ -988,6 +988,8 @@ body.n3 #map .leaflet-pane{visibility:hidden}
 .n3-me{width:46px;height:46px;pointer-events:none}
 .n3-me svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 #t-3d.on{background:var(--accent);color:#111}
+/* v203: 3D navigation flat (seen from above, turning with the road; the street names always upright) or tilted */
+#t-tilt svg{width:22px;height:22px}#t-tilt .tl-3d{display:none}#t-tilt.flat .tl-flat{display:none}#t-tilt.flat .tl-3d{display:block}
 /* v162: drawing an area for routes */
 #area-draw{position:fixed;inset:0;z-index:60;touch-action:none;cursor:crosshair}
 #area-draw[hidden]{display:none}
@@ -1233,6 +1235,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <button class="rb" id="t-layers" aria-label="Слои карты"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
   <button class="pill" id="t-mode" aria-label="Режим езды"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><circle cx="15" cy="5" r="1.5"/><path d="M12 17v-4l-3-3 4-3 2 3h3"/></svg><span id="mode-ic" hidden></span><span id="mode-name">Велосипед</span><i class="dot" id="gps-dot"></i></button>
   <button class="rb t3d" id="t-3d" aria-label="3D-вид: спутник, рельеф и дома"><b>3D</b></button>
+  <button class="rb t3d" id="t-tilt" hidden aria-label="Плоская карта — названия улиц всегда ровные"><svg class="tl-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"/><path d="M9 12h6"/></svg><svg class="tl-3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 7h8l4 11H4Z"/><path d="M9.5 13h5"/></svg></button>
 </header>
 <div class="gsearch" id="gsearch" hidden>
   <svg class="gs-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
@@ -11511,6 +11514,7 @@ window.addEventListener('resize', () => { if (V3.fx) { V3.fx.prof = null; fxProf
 $('#v3-flat').onclick = () => { v3StopFly(); if (V3.map) V3.map.easeTo({ pitch: V3.map.getPitch() > 20 ? 0 : 60, bearing: V3.map.getPitch() > 20 ? 0 : V3.map.getBearing(), duration: 600 }); };
 const curRouteCoords = () => { try { if (Nav.route) return Nav.route.coords; if (Plan.cand && !$('#sheet-routes').hidden) return Plan.cand.coords; if (previewLayer) return previewLayer.getLatLngs().flat().map(p => [p.lat, p.lng]); } catch {} return null; };
 $('#t-3d').onclick = () => Nav.route ? n3Toggle() : open3D(curRouteCoords());
+$('#t-tilt').onclick = n3Tilt;
 /* ================= v159: 3D navigation, like Google Maps and Waze ================= */
 // During navigation «3D» tilts the map: the camera rides behind the arrow and looks ahead along the road, the horizon at the
 // top, buildings in 3D (MapLibre, the free OpenFreeMap map; no relief — lighter on the phone). Everything else is the same
@@ -11584,6 +11588,16 @@ function n3Btn() {
   const b = $('#t-3d'), on = !!N3.map && !!Nav.route;
   b.classList.toggle('on', on); b.querySelector('b').textContent = on ? '2D' : '3D';
   b.setAttribute('aria-label', Nav.route ? tr(on ? 'Вернуть обычную карту (2D)' : 'Навигация в 3D, как в Google Maps и Waze') : tr('3D-вид: спутник, рельеф и дома'));
+  const tb = $('#t-tilt'); if (tb) { tb.hidden = !on; tb.classList.toggle('flat', !!S.nav3dFlat);
+    tb.setAttribute('aria-label', tr(S.nav3dFlat ? 'Наклонить карту (3D)' : 'Плоская карта — названия улиц всегда ровные')); }
+}
+// v203: flat (0°) or tilted (60°) — the vector map keeps every street name upright whichever way the road turns
+const n3Pitch = () => S.nav3dFlat ? 0 : 60;
+function n3Tilt() {
+  S.nav3dFlat = !S.nav3dFlat; saveS(); n3Btn();
+  const m = N3.map;   // the camera glides there now (following it only moves while the rider moves)
+  if (m && N3.ready) { N3.p = n3Pitch(); N3.z = n3AutoZ(N3.p) + N3.zOff; N3.easeT = performance.now() + 750; try { m.easeTo({ pitch: N3.p, zoom: N3.z, duration: 650 }); } catch {} }
+  toast(tr(S.nav3dFlat ? 'Плоская карта: поворачивается по ходу, названия улиц всегда ровные' : 'Карта в 3D с наклоном'), 2500);
 }
 function n3Toggle() {
   if (N3.map || N3.busy) { S.nav3d = false; saveS(); n3Stop(); toast(tr('Обычная карта (2D)'), 1800); return; }
@@ -11593,7 +11607,7 @@ function n3Toggle() {
 function n3Zoom(d) { N3.zOff = Math.max(-4, Math.min(2, N3.zOff + d)); }
 // the camera height: the 2D auto-zoom for this speed and the next turn (MapLibre's tiles are 512 px: one level lower), a level
 // closer — tilted, the road ahead is foreshortened (at the 2D height a turn 120 m ahead sat right on the arrow)
-function n3AutoZ() { let z = 16; try { z = AZ.target().z; } catch {} return z + 0.3; }
+function n3AutoZ(p = 60) { let z = 16; try { z = AZ.target().z; } catch {} return z + 0.3 - (1 - p / 60); }   // v203: flat — a level higher (nothing foreshortened)
 function n3Arrow() {
   const el = document.createElement('div'); el.className = 'n3-me';
   el.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 42 24 33 8 42Z" fill="${ME_BLUE}" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
@@ -11620,10 +11634,10 @@ async function n3Start(byTap) {
   if (!S.nav3d || !n3Can()) { n3Btn(); return; }
   const ll = Smooth.ll || (GPS.fix ? [GPS.fix.lat, GPS.fix.lon] : Nav.route.coords[0]);
   $('#n3').hidden = false; document.body.classList.add('n3');
-  N3.brg = mapHdg; N3.z = n3AutoZ() + N3.zOff; N3.route = null; N3.ready = false; N3.gradF = -1; N3.free = false; N3.easeT = 0; N3.down = 0; N3.onSince = 0; N3.hereT = null;
+  N3.p = n3Pitch(); N3.brg = mapHdg; N3.z = n3AutoZ(N3.p) + N3.zOff; N3.route = null; N3.ready = false; N3.gradF = -1; N3.free = false; N3.easeT = 0; N3.down = 0; N3.onSince = 0; N3.hereT = null;
   let m;
   try {
-    m = N3.map = new maplibregl.Map({ container: 'n3', style: st, center: [ll[1], ll[0]], zoom: N3.z, pitch: 60, bearing: N3.brg, maxPitch: 70,
+    m = N3.map = new maplibregl.Map({ container: 'n3', style: st, center: [ll[1], ll[0]], zoom: N3.z, pitch: N3.p, bearing: N3.brg, maxPitch: 70,
       attributionControl: false, doubleClickZoom: false, keyboard: false, boxZoom: false, fadeDuration: 0 });
   } catch { n3Stop(); N3.failAt = Date.now(); toast(tr('3D-карта не загрузилась — навигация в 2D'), 3500); return; }
   m.on('load', () => { if (N3.map !== m) return; try { n3Layers(m); N3.ready = true; } catch { n3Stop(); } });
@@ -11633,7 +11647,7 @@ async function n3Start(byTap) {
   const hand = e => { if (N3.map !== m || !e.originalEvent) return; lastMapTouch = Date.now(); if (GPS.follow) setFollow(false); };
   m.on('dragstart', hand); m.on('rotatestart', hand); m.on('pitchstart', hand);
   m.on('move', e => { if (N3.map === m && e.originalEvent) lastMapTouch = Date.now(); });
-  m.on('zoomend', e => { if (N3.map === m && e.originalEvent && GPS.follow) N3.zOff = Math.max(-4, Math.min(2, m.getZoom() - n3AutoZ())); });
+  m.on('zoomend', e => { if (N3.map === m && e.originalEvent && GPS.follow) N3.zOff = Math.max(-4, Math.min(2, m.getZoom() - n3AutoZ(N3.p))); });
   m.on('webglcontextlost', () => { if (N3.map !== m) return; n3Stop(); N3.failAt = Date.now(); toast(tr('3D-карта остановилась — навигация в 2D'), 3500); });
   m.getContainer().addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syncRideMode(); }, { capture: true });
   // a finger on the map: the camera is left alone — every camera move stops MapLibre's gesture handlers, so following the arrow
@@ -11701,10 +11715,11 @@ function n3Loop(t) {
   // the camera turns with the direction of travel (eased, a little slower than the arrow, so it never swings)
   const rh = MeRot.abs != null ? MeRot.abs : (riderHeading() || {}).h;
   if (rh != null) N3.brg = N3.brg == null ? rh : (N3.brg + norm180(rh - N3.brg) * (1 - Math.exp(-dt / .7)) + 360) % 360;
-  const zT = n3AutoZ() + N3.zOff; N3.z = N3.z == null ? zT : N3.z + (zT - N3.z) * (1 - Math.exp(-dt / 1.2));
+  { const pT = n3Pitch(); N3.p = N3.p == null ? pT : Math.abs(pT - N3.p) < .3 ? pT : N3.p + (pT - N3.p) * (1 - Math.exp(-dt / .3)); }   // v203: flat ⇄ tilted, glided
+  const zT = n3AutoZ(N3.p) + N3.zOff; N3.z = N3.z == null ? zT : N3.z + (zT - N3.z) * (1 - Math.exp(-dt / 1.2));
   if (ll) {
     N3.mk.setLngLat([ll[1], ll[0]]); N3.mk.setRotation(rh != null ? rh : N3.brg || 0);
-    const cam = { center: [ll[1], ll[0]], bearing: N3.brg || 0, pitch: 60, zoom: N3.z, padding: { top: Math.round(m.getContainer().clientHeight * .42), bottom: 0, left: 0, right: 0 } };
+    const cam = { center: [ll[1], ll[0]], bearing: N3.brg || 0, pitch: N3.p, zoom: N3.z, padding: { top: Math.round(m.getContainer().clientHeight * (.38 + .04 * N3.p / 60)), bottom: 0, left: 0, right: 0 } };   // v203: flat — the rider a little lower than the middle, as in 2D «по ходу»
     // moved by hand: the camera stays where the fingers left it; following again: it glides back behind the arrow
     if (!GPS.follow) N3.free = true;
     else if (N3.free) { N3.free = false; N3.easeT = t + 800; try { m.easeTo({ ...cam, duration: 750 }); } catch {} }
@@ -11738,12 +11753,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '202';
+const APP_BUILD = '203';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-12', APP_NEWS = "Во время навигации точка стоит на линии маршрута, если вы в пределах 12–25 м от неё (как в Google Maps)";
+const APP_DATE = '2026-12-13', APP_NEWS = "3D-навигация может быть плоской (кнопка рядом с «2D»): карта поворачивается по ходу, а названия улиц всегда ровные";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
