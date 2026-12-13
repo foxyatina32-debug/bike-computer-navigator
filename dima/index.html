@@ -1195,6 +1195,7 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
    a double tap on a button is a tap, not a zoom; the labels under the ride numbers cut with «…» instead of pushing the row */
 button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipulation}
 .mini .c span{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* the label takes the cell's width and does not widen it */
+.mini .ma{width:0;min-width:100%}   /* the line under the numbers neither: at 12 px it made the number columns equal, and «10:12» shrank */
 .wk span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media (max-width:340px){.attr{white-space:normal;line-height:1.2}}   /* the smallest iPhone: the map credit at 12 px goes on two lines instead of being cut */
 </style>
