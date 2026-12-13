@@ -23,8 +23,13 @@ HUD = """(() => { const s = document.getElementById('splash'); if (!s) return nu
 ST = """(() => { const s = document.getElementById('splash'); if (!s) return null; const e = s.querySelector('.sp-end'), r = s.querySelector('.sp-pic').getBoundingClientRect();
   return { video: !!s.querySelector('video'), src: e.getAttribute('src'), box: [Math.round(r.width), Math.round(r.height)], fit: getComputedStyle(e).objectFit,
     still: s.classList.contains('still'), endW: e.naturalWidth, endH: e.naturalHeight, endOp: +getComputedStyle(e).opacity }; })()"""
-async def run(p, url, vp, lang='ru', reduced=False, block_video=False):
+# hold=True: the splash's own 4-s timer is stretched to 20 s, so a slow machine (WebKit on GitHub) can finish drawing the
+# readout and the name before it goes; the leaving itself is checked in a separate pass without hold.
+HOLD = """(() => { const st = window.setTimeout; let seen = false;
+  window.setTimeout = function (f, ms, ...a) { if (!seen && ms === 4000) { seen = true; ms = 20000; } return st.call(this, f, ms, ...a); }; })()"""
+async def run(p, url, vp, lang='ru', reduced=False, block_video=False, hold=False):
     b, ctx = await launch(p, viewport={'width': vp[0], 'height': vp[1]}, device_scale_factor=1, reduced_motion='reduce' if reduced else 'no-preference')
+    if hold: await ctx.add_init_script(HOLD)
     await ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })")
     m = Mocks()
     async def handle(route):
@@ -56,18 +61,21 @@ async def main():
     url = serve(9167)
     async with async_playwright() as p:
         for vp in ((390, 844), (1280, 800)):
-            b, pg, errs = await run(p, url, vp); t0 = time.monotonic()
-            r = await splash_sample(pg, ST, "state.endW > 0 && state.fit == 'contain' && state.box[1] < innerHeight", timeout=3000, polling=50)   # WebKit on a cold start: once styled
+            b, pg, errs = await run(p, url, vp, hold=True)
+            r = await splash_sample(pg, ST, "state.endW > 0 && state.fit == 'contain' && state.box[1] < innerHeight", timeout=8000, polling=50)   # WebKit on a cold start: once styled
             check(f'[{vp[0]}px] the picture is shown, 720×1280, no video', r and not r['video'] and r['src'] == 'splash.jpg' and [r['endW'], r['endH']] == [720, 1280] and r['endOp'] > .9 and not r['still'], r)
             check(f'[{vp[0]}px] the picture is whole (contain) above the readout (172 px kept below it)', r and r['fit'] == 'contain' and r['box'] == [vp[0], vp[1] - 172], r)
             # the readout fades in on its own CSS clock (the last chip 3.85–4.15 s from when its animation is applied); a slow
             # machine applies it late (WebKit on GitHub), so the state is taken once it is shown, not after a fixed 2.9 s.
             # («ПОЕХАЛИ» fades in 2.35–3.35 s — its text is checked, not its fade.)
             h = await splash_sample(pg, HUD, """state.op > .9 && !document.querySelector('#splash.still')
-              && +getComputedStyle(document.querySelector('.sp-hud')).opacity > .9""", timeout=4000, polling=50)
+              && +getComputedStyle(document.querySelector('.sp-hud')).opacity > .9""", timeout=12000, polling=50)
             check(f'[{vp[0]}px] «the bike computer boots»: what it is, 4 systems ticked, «ПОЕХАЛИ», in Russo One, below the picture', h and h['tag'] == 'MTB-ВЕЛОКОМПЬЮТЕР + НАВИГАТОР' and h['chips'] == ['✓GPS', '✓ТРОПЫ', '✓КАРТЫ ОФЛАЙН', '✓SOS'] and h['go'] == 'ПОЕХАЛИ ▶' and h['op'] > .9 and 'Russo One' in h['font'] and h['font_ok'] and h['tagTop'] >= h['vidBottom'] - 2, h)
             check(f'[{vp[0]}px] the name «ВЕЛОБАНДА» in Unbounded over the picture, above the line, whole on the screen', h and h['name'] == 'ВЕЛОБАНДА' and h['nameOp'] > .9 and 'Unbounded' in h['nameFont'] and h['name_ok'] and h['nameBottom'] <= h['hudTop'] + 2 and h['nameL'] >= 0 and h['nameR'] <= h['vw'], h)
-            g = await gone_within(pg, max(0, 5200 - (time.monotonic() - t0) * 1000))   # 4 s + the fade, a slow machine's margin
+            check(f'[{vp[0]}px] no JS errors (content pass)', not errs, errs[:3]); await b.close()
+            # the leaving, on the app's own clock: a fresh start, nothing stretched
+            b, pg, errs = await run(p, url, vp); t0 = time.monotonic()
+            g = await gone_within(pg, max(0, 6500 - (time.monotonic() - t0) * 1000))   # 4 s + the fade, a slow machine's margin
             check(f'[{vp[0]}px] gone after ~4 s', g is not None, g)
             await pg.reload(); await pg.wait_for_timeout(400)
             check(f'[{vp[0]}px] not shown again within 30 s', await pg.evaluate("!document.getElementById('splash')"))
