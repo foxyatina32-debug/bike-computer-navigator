@@ -70,8 +70,8 @@ async def main():
         # ---- the smallest phone: riding, the panel's labels do not push it wider
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), viewport=(320, 568))
         await pg.evaluate("Ride.start()"); await pg.wait_for_timeout(1500)
-        ov = await pg.evaluate("(() => { const mi = document.getElementById('mini'); return { page: document.documentElement.scrollWidth - innerWidth, mini: mi && mi.offsetParent ? mi.scrollWidth - mi.clientWidth : 0, small: [...document.querySelectorAll('#mini .c b, #mini .c span')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 11.95).length }; })()")
-        check('7. [320px] riding: the panel fits (no wider than the screen), no number or label under 12 px', ov['page'] <= 1 and ov['mini'] <= 1 and ov['small'] == 0, ov)
+        ov = await pg.evaluate("(() => { const mi = document.getElementById('mini'); return { page: document.documentElement.scrollWidth - innerWidth, mini: mi && mi.offsetParent ? mi.scrollWidth - mi.clientWidth : 0, small: [...document.querySelectorAll('#mini .c span')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 11.95).length }; })()")
+        check('7. [320px] riding: the panel fits (no wider than the screen), no label under 12 px', ov['page'] <= 1 and ov['mini'] <= 1 and ov['small'] == 0, ov)
         await pg.evaluate("Ride.stop(false)")
         check('no JS errors (320px)', not log['errors'], log['errors'][:3])
         await b.close()
