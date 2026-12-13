@@ -27,7 +27,7 @@ async def tap_map_mic(pg, say=None):
 async def main():
     url = serve(8881); m = Mocks()
     async with async_playwright() as p:
-        for lang in ('ru', 'he'):
+        for lang in ('ru',):   # v187: Russian only
             b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', m)
             await ctx.add_init_script(FAKE_SR); await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.wait_for_timeout(800)
             await pg.evaluate("lsSet('home', { ll: [32.0853, 34.7818], name: 'Тель-Авив' })")

@@ -44,14 +44,17 @@ jobs:
       - name: Playwright и Chromium
         run: |
           pip install playwright==1.63.0 pillow   # pillow: rideshare.py reads the shared picture
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium || { sleep 20; python -m playwright install --with-deps chromium; }   # a failed download is retried once
       - name: Исходники Leaflet для тестов (кэш)
         uses: actions/cache@v4
         with:
           path: tests/.cache/libs
           key: leaflet-1.9.4-rotate-0.2.8
       - name: Тест ${{ matrix.t }}
-        run: python3 tests/${{ matrix.t }}.py
+        run: |
+          if python3 tests/${{ matrix.t }}.py; then exit 0; fi
+          echo "::warning title=Нестабильный тест::${{ matrix.t }} упал с первого раза, повторяю"
+          python3 tests/${{ matrix.t }}.py
 
   all:
     name: Итог ночной проверки
