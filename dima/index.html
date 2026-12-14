@@ -22,7 +22,7 @@ window.addEventListener('error', e => { try {
   w.textContent = 'Приложение не запустилось из-за ошибки в программе. Закройте его и откройте снова.' + (e && e.message ? ' (' + e.message + ')' : '');
 } catch {} });
 </script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Велобанда</title>
 <meta name="theme-color" content="#0d131b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -85,7 +85,7 @@ svg{display:block}
 .navb .d{font-weight:800;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .navb .t{font-size:15px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .navb .r{text-align:end;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.15}
-.navb .r small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.navb .r small{display:block;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
 .navb.off{background:rgba(120,30,26,.88)}
 .navb.off svg{color:#fff}
 .navb .act{grid-column:1/-1;display:flex;gap:8px}
@@ -114,7 +114,7 @@ svg{display:block}
 .card.wide{grid-column:1/-1}
 .rtb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-self:center;text-align:center}
 .rtb b{display:block;font-weight:800;font-size:clamp(22px,6.6vw,30px);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rtb b small{font-size:.55em;font-weight:700;margin-inline-start:3px}
+.rtb b small{font-size:max(12px,.55em);font-weight:700;margin-inline-start:3px}
 .rtb span{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
 .rtb .on b{color:var(--accent)}
 .rbar{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
@@ -125,7 +125,7 @@ svg{display:block}
 .card .h .x.blink{animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
 .card .v{align-self:center;justify-self:center;font-weight:800;font-size:clamp(34px,11vw,50px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
-.card .v small{font-size:.5em;font-weight:700;margin-inline-start:6px}
+.card .v small{font-size:max(12px,.5em);font-weight:700;margin-inline-start:6px}
 .card .v.m{font-size:clamp(28px,8.6vw,38px)}
 .ticks{display:flex;align-items:flex-end;justify-content:space-between;height:30px;gap:3px;margin-top:6px}
 .ticks i{flex:1;max-width:6px;border-radius:3px;background:rgba(255,255,255,.75);min-height:6px;transition:height .3s}
@@ -374,7 +374,7 @@ body.md #ly-base .layer > input{position:absolute;opacity:0;pointer-events:none}
 body.md #ly-base .layer:has(input:checked){border-color:var(--gm-blue2);background:var(--gm-tint)}
 body.md #ly-base .layer:has(input:checked) > span > span:first-child{color:var(--gm-blue2);font-weight:700}
 body.md #ly-base .lyth{display:block;height:74px;border-radius:12px;background:var(--gm-s3) center/cover no-repeat;font-size:24px;line-height:74px;text-align:center}
-body.md #ly-base .layer .src{font-size:11px}
+body.md #ly-base .layer .src{font-size:12px}
 body.md #ly-over .layer{justify-content:space-between}
 /* Google's blue dot (no direction known yet): a blue core with a white ring, a soft pulse */
 .gdot{position:absolute;left:-15px;top:-15px;width:60px;height:60px;pointer-events:none}
@@ -436,11 +436,11 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .mini .mp.rec{background:var(--accent);color:var(--accent-ink)}
 .mini .c{min-width:0;text-align:center;line-height:1.05}
 .mini .c b{display:block;font-size:clamp(16px,5.2vw,22px);letter-spacing:-.02em;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mini .c span{font-size:11px;color:var(--muted);font-weight:600}
+.mini .c span{font-size:12px;color:var(--muted);font-weight:600}
 .mini .c.sp b{font-size:clamp(22px,7vw,28px);color:var(--accent)}
 .mini .ex{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08)}
 .mini .ex svg{width:18px;height:18px}
-.mini .ma{grid-column:1/-1;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.mini .ma{grid-column:1/-1;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .hud.compact .ctrls,.hud.compact .pager,.hud.compact .foot,.hud.compact .grab{display:none}
 .hud.compact .mini{display:grid}
 .locfab{position:absolute;right:0;top:-62px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--glass-btn);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.4)}
@@ -448,8 +448,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 /* «Где я» is on screen with the panel open and folded alike (v109) */
 .locfab.off{background:var(--accent)}
 .locfab.off svg{color:var(--accent-ink)}
-.legend{position:fixed;z-index:19;left:max(12px,env(safe-area-inset-left,0px));max-width:min(220px,62vw);padding:7px 9px 6px;border-radius:12px;background:rgba(13,19,27,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);font-size:10.5px;line-height:1.25;color:#e8edf2;cursor:pointer;-webkit-user-select:none;user-select:none}
-.legend b{display:flex;justify-content:space-between;gap:6px;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#9aa6b4;margin:0 0 3px}
+.legend{position:fixed;z-index:19;left:max(12px,env(safe-area-inset-left,0px));max-width:min(220px,62vw);padding:7px 9px 6px;border-radius:12px;background:rgba(13,19,27,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);font-size:12px;line-height:1.25;color:#e8edf2;cursor:pointer;-webkit-user-select:none;user-select:none}
+.legend b{display:flex;justify-content:space-between;gap:6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9aa6b4;margin:0 0 3px}
 .legend b + b,.legend .row2 + b{margin-top:6px}
 .legend .ln{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .legend i{flex:none;width:18px;height:0;border-top:3px solid;border-radius:2px}
@@ -457,8 +457,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .legend i.hl{height:7px;border:0;border-radius:3px;opacity:.75}
 .legend .row2{display:flex;gap:7px;flex-wrap:wrap}
 .legend{overflow:auto;z-index:24}
-.lg-tab{position:fixed;z-index:19;left:max(6px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:center;width:28px;height:34px;padding:0;border-radius:10px;background:rgba(13,19,27,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);box-shadow:0 3px 10px rgba(0,0,0,.3)}
-.lg-tab::before{content:'';position:absolute;inset:-5px -10px -5px -6px}   /* tap area 44 × 44 (gloves) */ /* bigger touch area than the visible tab */
+.lg-tab{position:fixed;z-index:19;left:max(6px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:center;width:34px;height:44px;padding:0;border-radius:10px;background:rgba(13,19,27,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.lg-tab::before{content:'';position:absolute;inset:0 -5px}   /* v204: the tab itself is 34 × 44, the tap area 44 × 44 (gloves) */ /* bigger touch area than the visible tab */
 .lg-tab.on{background:var(--accent);color:var(--accent-ink)}
 .legend .lg-x{position:absolute;top:2px;right:4px;width:32px;height:32px;border:0;background:none;color:inherit;font-size:20px;line-height:1;opacity:.75}
 .legend{padding-right:34px!important}
@@ -469,17 +469,17 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .lg-tab.on .lg-dots i{outline:1px solid rgba(0,0,0,.25)}
 .compass{position:fixed;z-index:20;top:calc(var(--top) + 64px);left:max(16px,env(safe-area-inset-left,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--glass-btn);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .compass svg{width:34px;height:34px;transition:transform .35s}
-.compass .lbl{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--ink);background:var(--glass-btn);border:1px solid var(--line);border-radius:8px;padding:1px 6px;white-space:nowrap}
+.compass .lbl{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--ink);background:var(--glass-btn);border:1px solid var(--line);border-radius:8px;padding:1px 6px;white-space:nowrap}
 .compass.hu{border-color:var(--accent)}
 .compass.live svg{transition:none}
 /* Localities (Hebrew): ahead / here / behind — small, on the left under the compass */
 .locw{position:fixed;z-index:19;top:calc(var(--top) + 150px);left:max(12px,env(safe-area-inset-left,0px));max-width:min(44vw,170px);padding:6px 10px;border-radius:14px;background:rgba(18,24,33,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);pointer-events:auto;display:flex;flex-direction:column;gap:2px;font-family:system-ui,-apple-system,"Arial Hebrew",sans-serif}
 .locw .r{display:flex;align-items:center;gap:6px;min-width:0}
 .locw .n{direction:rtl;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;text-align:right}
-.locw .i{flex:none;width:12px;text-align:center;font-size:11px;color:var(--dim)}
-.locw .d{flex:none;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.locw .i{flex:none;width:12px;text-align:center;font-size:12px;color:var(--dim)}
+.locw .d{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .locw .cur .n{font-size:16px;font-weight:800;color:var(--ink)}
-.locw .cur .i{color:var(--accent);font-size:10px}
+.locw .cur .i{color:var(--accent);font-size:12px}
 .locw .nx .n,.locw .pv .n{font-size:12.5px;font-weight:600;color:var(--muted)}
 .locw .pv{opacity:.75}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -516,13 +516,13 @@ body.md .rtit .rchips b.g0{color:var(--gm-g0)}body.md .rtit .rchips b.g1{color:v
 .pgrid em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
 .wk{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:150px;align-items:end}
 .wk div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
-.wk b{font-size:10px;color:var(--muted);font-weight:700;min-height:13px}
+.wk b{font-size:12px;color:var(--muted);font-weight:700;min-height:13px}
 .wk i{width:100%;background:rgba(226,224,138,.55);border-radius:6px 6px 2px 2px}
 .wk i.cur{background:var(--accent)}
-.wk span{font-size:9px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.wk span{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap}
 .rd-elev{width:100%;height:110px;display:block;background:rgba(255,255,255,.05);border-radius:14px}
 .spl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-.spl th{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;text-align:right;padding:0 4px 6px}
+.spl th{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;text-align:right;padding:0 4px 6px}
 .spl td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
 .spl td:first-child,.spl th:first-child{text-align:left}
 .spl td.bar{width:34%}
@@ -603,7 +603,7 @@ body.pv-on #hud{display:none!important}
 .sp-hud{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;min-height:calc(172px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:center;align-items:center;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));text-align:center;background:linear-gradient(rgba(9,13,19,.78),rgba(9,13,19,.94));pointer-events:none;opacity:0;animation:spf .4s .95s forwards}
 .sp-tag{font:400 clamp(14px,4.3vw,26px)/1.15 'Russo One',-apple-system,system-ui,sans-serif;letter-spacing:.06em;color:#eef3f7;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6));opacity:0;transform:translateY(14px);animation:spUp .45s cubic-bezier(.2,1.2,.4,1) 1.05s forwards}
 .sp-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 7px;margin-top:10px}
-.sp-chips span{font:700 clamp(10.5px,3vw,14px)/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;color:#dfe7ee;padding:6px 9px 6px 7px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);opacity:0;transform:scale(.7);animation:spPop .3s cubic-bezier(.2,1.5,.4,1) calc(1.45s + var(--i) * .2s) forwards}
+.sp-chips span{font:700 clamp(12px,3vw,14px)/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;color:#dfe7ee;padding:6px 9px 6px 7px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);opacity:0;transform:scale(.7);animation:spPop .3s cubic-bezier(.2,1.5,.4,1) calc(1.45s + var(--i) * .2s) forwards}
 .sp-chips span b{color:#5fd6a0;margin-right:5px}
 .sp-go{margin-top:11px;font:400 clamp(14px,4vw,20px)/1 'Russo One',-apple-system,system-ui,sans-serif;letter-spacing:.22em;padding-left:.22em;color:#fff;opacity:0;animation:spGo 1s ease-out 2.35s forwards}
 @keyframes spf{to{opacity:1}}
@@ -666,13 +666,13 @@ body.pv-on #hud{display:none!important}
 .pill .dot{width:9px;height:9px}
 .compass{top:calc(var(--top) + 52px);left:max(10px,env(safe-area-inset-left,0px));width:40px;height:40px;border-radius:12px}
 .compass svg{width:28px;height:28px}
-.compass .lbl{font-size:10px;bottom:-16px;border-radius:6px}
+.compass .lbl{font-size:12px;bottom:-16px;border-radius:6px}
 .gpxfab{top:calc(var(--top) + 52px);right:max(10px,env(safe-area-inset-right,0px));width:40px;height:40px;border-radius:12px}
 .addfab{width:auto;height:40px;border-radius:12px;padding:0 12px 0 10px;font-size:14px;font-weight:800}
 .addfab svg{width:18px;height:18px}
 .locw{border-radius:14px;background:var(--glass);padding:6px 10px}
 .locw .cur .n{font-size:13px;color:var(--accent)}
-.locw .nx .n,.locw .pv .n{font-size:11px}
+.locw .nx .n,.locw .pv .n{font-size:12px}
 /* navigation banner */
 .navb{top:calc(var(--top) + 50px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));border-radius:18px;padding:10px 12px;grid-template-columns:50px 1fr auto auto;gap:10px}
 #nv-icon{width:50px;height:50px;border-radius:12px;background:var(--accent-dim);border:1px solid rgba(253,224,71,.4);display:grid;place-items:center;color:var(--accent)}
@@ -687,7 +687,7 @@ body.pv-on #hud{display:none!important}
 #nv-txt:has(.nv-main){display:block;-webkit-line-clamp:none;overflow:visible}
 .nv-main{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .navb .r{font-size:15px}
-.navb .r small{font-size:11px}
+.navb .r small{font-size:12px}
 .navb.off{background:rgba(185,28,28,.88);border-color:rgba(254,202,202,.5)}
 .navb.off .d{color:#fff}
 .navb.off #nv-icon{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
@@ -695,21 +695,21 @@ body.pv-on #hud{display:none!important}
 /* bottom: card panel + buttons */
 .hud{left:var(--side);right:max(8px,env(safe-area-inset-right,0px));gap:6px}
 .panel{border-radius:20px;padding:8px 10px 6px;min-width:0}
-.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:11px;color:var(--muted)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px;color:var(--muted)}
 #hud-st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph .dots{background:none;padding:0;gap:6px;border-radius:0}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}
 .dots i.on{width:18px;border-radius:4px;background:var(--accent)}
 .dots i[hidden]{display:none}
-.ph .grab{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:4px;width:auto;height:auto;margin:0;padding:2px 0;background:none;border:0;border-radius:0;font-size:11px;color:var(--muted);white-space:nowrap}
+.ph .grab{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:4px;width:auto;height:auto;margin:0;padding:2px 0;background:none;border:0;border-radius:0;font-size:12px;color:var(--muted);white-space:nowrap}
 .pager{border-radius:14px}
 .page{gap:6px}
 .panel .card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-radius:14px;padding:6px 9px;min-height:56px;gap:2px;grid-template-rows:auto 1fr;align-content:space-between}
-.card .h{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);align-items:center;white-space:nowrap;min-width:0}
+.card .h{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);align-items:center;white-space:nowrap;min-width:0}
 .card .h > span:first-child{overflow:hidden;text-overflow:ellipsis}
-.card .h .x{font-size:10px}
+.card .h .x{font-size:12px}
 .card .v,.card .v.m{justify-self:start;align-self:end;font-size:21px;line-height:1.05;letter-spacing:0}
-.card .v small{font-size:10px;color:var(--muted);font-weight:600;margin-inline-start:4px}
+.card .v small{font-size:12px;color:var(--muted);font-weight:600;margin-inline-start:4px}
 .card .h .ticks{height:12px;margin:0;gap:2px;flex:none;justify-content:flex-end}
 .ticks i{width:3px;max-width:3px;flex:none;border-radius:2px;min-height:2px;background:rgba(255,255,255,.3)}
 .ticks i:last-child{background:var(--accent)}
@@ -719,11 +719,11 @@ body.pv-on #hud{display:none!important}
 .slider .kn{top:0;width:12px;height:12px;margin-left:-6px;box-shadow:0 0 0 3px rgba(253,224,71,.25)}
 #elev-c{height:44px}
 .rtb b{font-size:18px}
-.rtb span{font-size:10px}
+.rtb span{font-size:12px}
 .rbar{height:6px}
 .foot{padding:4px 2px 0}
-.attr{min-height:0;font-size:10px}
-.attr b{font-size:11px}
+.attr{min-height:0;font-size:12px}
+.attr b{font-size:12px}
 .ctrls{display:grid;grid-template-columns:repeat(4,minmax(0,auto));justify-content:stretch;gap:6px;margin:0}
 .ctrls .cb{width:100%}
 .cb,.cb.sm,.cb.lg{width:auto;height:44px;border-radius:14px;background:var(--glass-hi);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;font-size:clamp(12px,3.4vw,13px);font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;min-width:0;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -754,15 +754,15 @@ body.pv-on #hud{display:none!important}
 /* v179 (audit): ■ Стоп a little apart from ⏸ (they stood 6 px apart — 3 px on a small phone): a bump, a glove */
 .mini.has-stop .ms{margin-left:10px}
 @media (max-width:359px){.mini.has-stop .ms{margin-left:6px}}
-@media (max-width:359px){.mini.has-stop{grid-template-columns:34px repeat(4,auto) 40px 28px;gap:4px 3px;padding-left:6px;padding-right:6px}.mini.has-stop .mp,.mini.has-stop .ms{width:34px;height:34px;border-radius:10px}.mini.has-stop .ex{width:28px;height:28px}.mini.has-stop .c b{font-size:14px}.mini.has-stop .c.sp b{font-size:17px}.mini.has-stop .c span{font-size:9px}}
+@media (max-width:359px){.mini.has-stop{grid-template-columns:34px repeat(4,auto) 40px 28px;gap:4px 3px;padding-left:6px;padding-right:6px}.mini.has-stop .mp,.mini.has-stop .ms{width:34px;height:34px;border-radius:10px}.mini.has-stop .ex{width:28px;height:28px}.mini.has-stop .c b{font-size:14px}.mini.has-stop .c.sp b{font-size:17px}.mini.has-stop .c span{font-size:12px}}
 .mini .c b{font-size:clamp(15px,4.8vw,19px)}
 .mini .c.sp b{font-size:clamp(19px,6vw,24px)}
-.mini .c span{font-size:10px}
+.mini .c span{font-size:12px}
 .mini .ex{width:32px;height:32px;border-radius:10px}
 .locfab{width:40px;height:40px;border-radius:12px;top:-50px}
 /* tab bar */
 .tabs{left:var(--side);right:max(8px,env(safe-area-inset-right,0px));bottom:var(--tabs-b);height:54px;border-radius:16px;padding:4px;gap:4px;box-shadow:0 8px 32px rgba(0,0,0,.42)}
-.tabs button{border-radius:12px;padding:4px;gap:1px;font-size:11px;font-weight:700;color:var(--muted)}
+.tabs button{border-radius:12px;padding:4px;gap:1px;font-size:12px;font-weight:700;color:var(--muted)}
 .tabs button.on{background:rgba(253,224,71,.16);color:var(--accent)}
 .tabs .ti{font-size:17px;line-height:1.1;display:flex}
 .tabs .ti svg{width:21px;height:21px}
@@ -806,7 +806,7 @@ details.more[open] > summary::before{content:'▾ '}
 .prhead b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 .prhead .dot{color:var(--muted)}
 .pr4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
-.pr4 span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr4 span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pr4 b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pr4 i{font-style:normal}
 .rprof{width:100%;height:150px;display:block;background:rgba(15,23,42,.55);border-radius:14px}
@@ -853,7 +853,7 @@ body.md .recbar .rb-map{background:var(--gm-s);border-color:transparent;box-shad
 .v3bot{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:8px;align-items:center}
 .v3hint{flex:1;font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
 #v3-load{position:absolute;z-index:2;left:50%;top:45%;transform:translate(-50%,-50%);margin:0;padding:10px 16px;border-radius:14px;background:rgba(10,14,20,.85);color:#fff;font-size:14px;text-align:center;max-width:80%}
-#v3d .maplibregl-ctrl-attrib{font-size:10px}
+#v3d .maplibregl-ctrl-attrib{font-size:12px}
 #v3d.flying .v3bot,#v3d.flying #v3-seg{display:none}
 .vrec-b{display:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 18px);padding:6px 14px;border-radius:16px;background:rgba(220,38,38,.92);color:#fff;font-weight:800;font-size:14px;pointer-events:none}
 #v3d.recording .vrec-b{display:block;animation:vrecb 1.2s ease-in-out infinite}
@@ -864,9 +864,9 @@ body.md .recbar .rb-map{background:var(--gm-s);border-color:transparent;box-shad
 #v3-fx{position:absolute;inset:0;z-index:2;pointer-events:none}
 .fxstats{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 60px);display:flex;gap:6px;justify-content:center}
 .fxstats>div{flex:1;max-width:96px;padding:7px 4px 6px;border-radius:14px;background:rgba(10,14,20,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-align:center;color:#fff}
-.fxstats span{display:block;font-size:10.5px;color:rgba(255,255,255,.65);letter-spacing:.2px;white-space:nowrap}
+.fxstats span{display:block;font-size:12px;color:rgba(255,255,255,.65);letter-spacing:.2px;white-space:nowrap}
 .fxstats b{display:block;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.fxstats i{font-style:normal}.fxstats small{font-size:11px;font-weight:600;margin-inline-start:2px;color:rgba(255,255,255,.75)}
+.fxstats i{font-style:normal}.fxstats small{font-size:12px;font-weight:600;margin-inline-start:2px;color:rgba(255,255,255,.75)}
 .fxbot{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);padding:8px 10px 10px;border-radius:18px;background:rgba(10,14,20,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto}
 #fx-prof{display:block;width:100%;height:58px;touch-action:none;cursor:pointer}
 .fxctl{display:flex;gap:8px;justify-content:center;margin-top:8px}
@@ -910,7 +910,7 @@ body.md .rcchips span+span{color:#8ab4f8}[dir=rtl] .rcgo{right:auto;left:8px}
 .rdmapw{position:relative;margin:0 -16px;height:300px}
 .rdmap{position:absolute;inset:0;background:#1b2533}
 .rdmbar{position:absolute;z-index:500;left:12px;right:12px;bottom:10px;display:flex;gap:8px;align-items:center}
-.rdleg{flex:1;display:flex;align-items:center;gap:6px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
+.rdleg{flex:1;display:flex;align-items:center;gap:6px;font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
 .rdleg i{width:60px;height:5px;border-radius:3px;background:linear-gradient(90deg,#3fb950,#a6d24a,#e3d64a,#f0a03a,#e5534b)}
 .rdbtn{height:38px;min-width:38px;border-radius:19px;border:1px solid rgba(255,255,255,.15);background:rgba(10,14,20,.8);color:#fff;font-size:15px;font-weight:700;padding:0 12px}
 .rdhead{margin:14px 0 0}
@@ -1008,7 +1008,7 @@ body:not(.pro) .pro-only{display:none!important}
 .slot.press{transform:scale(.96)}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);text-align:start;font-weight:700;font-size:14px;min-width:0}
-.mgrid button span{font-size:11px;font-weight:500;color:var(--muted)}
+.mgrid button span{font-size:12px;font-weight:500;color:var(--muted)}
 .mgrid button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .mgrid button.on span{color:var(--accent-ink)}
 /* иврит: текст справа налево, а карта и её подписи — как обычно */
@@ -1032,7 +1032,7 @@ body.ridemode #t-ret.offer{opacity:1!important;pointer-events:auto!important}
 .mgrab{position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--dim);opacity:.6;pointer-events:none}
 .spdb{position:fixed;z-index:21;left:max(12px,env(safe-area-inset-left,0px));width:66px;height:66px;border-radius:50%;background:rgba(14,19,27,.92);border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;pointer-events:none}
 .spdb b{font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-.spdb small{font-size:10px;font-weight:700;opacity:.75;margin-top:1px}
+.spdb small{font-size:12px;font-weight:700;opacity:.75;margin-top:1px}
 .spdb i{position:absolute;right:-14px;top:-10px;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #d62828;color:#111;font-style:normal;font-weight:900;font-size:14px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .spdb.over{background:#c81e1e;border-color:#ffd1d1}
 .spdb.ovh{display:none}
@@ -1191,6 +1191,13 @@ body.sun #navb.off .act button { background: #fff; color: #991b1b; border-color:
 body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--ink); }
 .nv-lanes i path.off { opacity: .35; }
 .nv-lanes i.ok { background: rgba(255, 255, 255, .26); }
+/* v204 (audit): on iPhone the page can be zoomed with two fingers again (no user-scalable=no); no text smaller than 12 px;
+   a double tap on a button is a tap, not a zoom; the labels under the ride numbers cut with «…» instead of pushing the row */
+button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipulation}
+.mini .c span{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* the label takes the cell's width and does not widen it */
+.mini .ma{width:0;min-width:100%}   /* the line under the numbers neither: at 12 px it made the number columns equal, and «10:12» shrank */
+.wk span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:340px){.attr{white-space:normal;line-height:1.2}}   /* the smallest iPhone: the map credit at 12 px goes on two lines instead of being cut */
 </style>
 </head>
 <body>
@@ -1687,6 +1694,10 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
   <p class="note" style="margin-top:0">Почему приложение запускалось заново — по последним 30 случаям.</p>
   <div id="life-list" class="life-list"></div>
   <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="life-copy">Скопировать журнал</button></div>
+  <h3 id="err-h">Журнал ошибок</h3>
+  <p class="note" style="margin-top:0">Сбои, которые приложение пережило без остановки, — последние 50. Если что-то работает не так, скопируйте журнал и пришлите его.</p>
+  <div id="err-list" class="life-list"></div>
+  <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="err-copy">Скопировать журнал ошибок</button><button class="btn sm" id="err-clear">Очистить</button></div>
   <p class="note">Карты: Israel Hiking Map (CC BY-NC-SA 3.0), CyclOSM, OpenTopoMap, Esri, © участники OpenStreetMap. Маршруты: BRouter, OSRM. Поиск: Nominatim. Трассы: Overpass API.</p>
   </details>
 </section>
@@ -1986,6 +1997,38 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.hidden = false; try { toastPos(t); } catch {} clearTimeout(toast.t); toast.t = setTimeout(() => { if (!t.dataset.wait) t.hidden = true; }, ms); }
 function lsGet(k, d) { try { const v = localStorage.getItem('velo:'+k); return v == null ? d : JSON.parse(v); } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem('velo:'+k, JSON.stringify(v)); return true; } catch { return false; } }
+// v204: the error journal. Failures the app survives (a step that failed inside the GPS loop, a ride or route that did not
+// save, the storage that did not open, an error nobody caught) used to vanish in an empty catch; now the last 50 are kept on
+// this phone and listed in Settings → «О приложении» → «Журнал ошибок», to copy and send. The same failure repeating
+// (a loop that fails every second) is one line with a count, and the list is written at most every 2 s and when the app hides.
+const ErrLog = {
+  K: 'velo:errlog', N: 50, buf: null, tm: 0,
+  list() { if (!this.buf) { try { this.buf = JSON.parse(localStorage.getItem(this.K) || '[]'); } catch { this.buf = []; } if (!Array.isArray(this.buf)) this.buf = []; } return this.buf; },
+  add(where, e) {
+    try {
+      const m = String((e && (e.message || (e.reason && e.reason.message))) || e || 'ошибка').slice(0, 200), w = String(where || '?').slice(0, 60);
+      if (/ResizeObserver loop/.test(m)) return null;   // a browser notice, not a failure
+      let b = ''; try { b = APP_BUILD; } catch {}   // not declared yet while the page starts
+      const L = this.list(), now = Date.now(), i = L.slice(0, 10).findIndex(x => x.w === w && x.m === m);
+      if (i >= 0) { const x = L.splice(i, 1)[0]; x.n = (x.n || 1) + 1; x.t = now; L.unshift(x); }
+      else { L.unshift({ t: now, w, m, b }); if (L.length > this.N) L.length = this.N; }
+      if (!this.tm) this.tm = setTimeout(() => this.flush(), 2000);
+      try { console.warn('[' + w + ']', e); } catch {}
+      try { if (typeof renderErrLog === 'function') renderErrLog(true); } catch {}
+    } catch {}
+    return null;
+  },
+  flush() { clearTimeout(this.tm); this.tm = 0; if (!this.buf) return; try { localStorage.setItem(this.K, JSON.stringify(this.buf)); } catch {} },
+  clear() { this.buf = []; this.flush(); },
+  line(e) { const d = new Date(e.t), dt = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return `${dt} — ${e.w}: ${e.m}${e.n > 1 ? ` (×${e.n})` : ''}${e.b ? ` · сборка ${e.b}` : ''}`; }
+};
+const errLog = (where, e) => ErrLog.add(where, e);
+addEventListener('error', e => errLog('ошибка на странице', (e && (e.error || e.message)) || 'ошибка'));
+addEventListener('unhandledrejection', e => errLog('необработанный сбой', e && e.reason));
+addEventListener('pagehide', () => ErrLog.flush());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ErrLog.flush(); });
+
 // v195: the restart log — why the app started again («it restarts by itself»): an update, iPhone closing it in the
 // background, the page falling over on screen. A heartbeat every 5 s keeps what was going on (screen on or not, a ride,
 // navigation, 3D, the open tab, the last error); the next start reads it before the first heartbeat overwrites it.
@@ -2078,7 +2121,7 @@ const DB = {
   // v153 audit: a request made while the storage is still opening (the first moments after the start on a slow phone) waits
   // for it, instead of failing with «хранилище недоступно»
   tx(store, mode, fn) {
-    if (!this.db && !this.opening && window.indexedDB) this.open().catch(() => {});   // asked before the start opened it: open now
+    if (!this.db && !this.opening && window.indexedDB) this.open().catch(e => errLog('хранилище: открытие', e));   // asked before the start opened it: open now
     if (!this.db && this.opening) return this.opening.then(() => this.db ? this.tx(store, mode, fn) : Promise.reject(new Error('хранилище недоступно')), () => Promise.reject(new Error('хранилище недоступно')));
     return new Promise((res, rej) => {
       if (!this.db) return rej(new Error('хранилище недоступно'));
@@ -2096,7 +2139,7 @@ const DB = {
   // its small map). Reading them all whole kept every track in memory: 300 rides of 2 000 points held 234 MB — a year of
   // riding could take the iPhone's tab down. A read error is an error (not «no rides»), as with allStrict.
   async ridesLight() {
-    if (!this.db && !this.opening && window.indexedDB) this.open().catch(() => {});
+    if (!this.db && !this.opening && window.indexedDB) this.open().catch(e => errLog('хранилище: открытие', e));
     if (!this.db && this.opening) await this.opening.catch(() => {});
     if (!this.db) throw new Error('хранилище недоступно');
     const out = []; let after = null;
@@ -3408,7 +3451,7 @@ function onFix(pos) {
   }
   gpsDot(fix.acc <= 15 ? 'good' : fix.acc <= 40 ? 'weak' : 'bad');
   let nf = fix; try { const k = KF.step(fix); nf = { ...fix, lat: k.lat, lon: k.lon, raw: [fix.lat, fix.lon] }; GPS.kf = k; } catch {}
-  gradeFeed(fix); try { AutoRec.onFix(fix); } catch {} Ride.onFix(fix); Nav.onFix(nf); renderDash(); Places.onFix(fix); try { NewWays.onFix(fix); } catch {} try { Spd.onFix(fix); } catch {}
+  gradeFeed(fix); try { AutoRec.onFix(fix); } catch (e) { errLog('GPS → автозапись', e); } Ride.onFix(fix); Nav.onFix(nf); renderDash(); Places.onFix(fix); try { NewWays.onFix(fix); } catch (e) { errLog('GPS → новые дороги', e); } try { Spd.onFix(fix); } catch (e) { errLog('GPS → спидометр', e); }
 }
 
 /* ================= The search pill on top (v139 in «Как Google Maps», v143 in every look) ================= */
@@ -3748,7 +3791,7 @@ const AZ = {
     centerOn(Smooth.ll || [GPS.fix.lat, GPS.fix.lon], z, true, S.orient !== 'north' ? 0.2 : 0);
   }
 };
-setInterval(() => { try { AZ.tick(); } catch {} }, 1000);
+setInterval(() => { try { AZ.tick(); } catch (e) { errLog('автопауза', e); } }, 1000);
 map.on('zoomend', () => { MapBusy.zoom = false; });
 
 /* ================= ride computer ================= */
@@ -3847,7 +3890,7 @@ const Ride = {
   unstart() {
     if (this.status !== 'rec' || this.track.length || this.dist) return;
     Object.assign(this, { status: 'idle', movingMs: 0, brk: [], est: [], autoPaused: false, live: undefined });
-    DB.del('kv', 'currentRide').catch(() => {}); renderRecUI(); updateWake(); renderDash();
+    DB.del('kv', 'currentRide').catch(e => errLog('поездка: очистка черновика', e)); renderRecUI(); updateWake(); renderDash();
     toast(tr('Запись не начата — нет доступа к геолокации'), 4000);
   },
   // A point onto the end of the line on the map; newSeg starts a separate piece (nothing drawn across the gap).
@@ -3890,7 +3933,7 @@ const Ride = {
     }
     else toast('Поездка без трека — не сохранена');
     this.status = 'idle'; this.track = []; this.brk = []; this.est = []; if (this.estLine) this.estLine.setLatLngs([]); Object.assign(this, { movingMs: 0, dist: 0, max: 0, asc: 0, desc: 0, autoPaused: false, lastFixT: 0 }); if (this.line) this.line.setLatLngs([]);
-    await DB.del('kv', 'currentRide').catch(() => {}); renderRecUI(); updateWake(); renderDash();
+    await DB.del('kv', 'currentRide').catch(e => errLog('поездка: очистка черновика', e)); renderRecUI(); updateWake(); renderDash();
     try { AutoRec.quiet(); } catch {}
     return true;
   },
@@ -4019,7 +4062,7 @@ function renderRecBar() {
 }
 $('#rb-stop').onclick = () => $('#c-stop').click();
 $('#rb-map').onclick = () => { if ($('#v3d') && !$('#v3d').hidden) $('#v3-x').click(); showTab('rec'); };
-setInterval(() => { try { renderRecBar(); } catch {} }, 1000);
+setInterval(() => { try { renderRecBar(); } catch (e) { errLog('панель записи', e); } }, 1000);
 // v166 (audit): no location access — the ride does not start (it used to switch to recording and record nothing)
 $('#c-play').onclick = () => Ride.status === 'rec' ? Ride.pause() : GPS.denied && Ride.status === 'idle' ? geoHelp() : Ride.start();
 // «■ Стоп»: one dialog — finish and save / delete without saving (asks twice) / keep riding.
@@ -4225,7 +4268,7 @@ setInterval(() => {
   Ride.tick();
   spdHist.shift(); spdHist.push(curSpeed()); renderTicks();
   if (GPS.fix && Date.now() - GPS.lastT > 15000) gpsDot('weak');
-  if (Nav.route && GPS.fix && gpsStale() && !Nav.rejoining) { try { Nav.stale(); } catch {} }
+  if (Nav.route && GPS.fix && gpsStale() && !Nav.rejoining) { try { Nav.stale(); } catch (e) { errLog('навигация: старый GPS', e); } }
   // During navigation return to the rider 15 s after the map was last touched.
   if (Nav.route && !GPS.follow && GPS.fix && Date.now() - lastMapTouch > 15000 && Date.now() - Nav.setAt > 8000) { setFollow(true); centerOn([GPS.fix.lat, GPS.fix.lon], Math.max(map.getZoom(), 16)); }
   renderDash();
@@ -5694,7 +5737,7 @@ const Nav = {
     const cum = cumDist(coords);
     this.route = { ...r, coords, cum, total: cum[cum.length - 1], cues: buildCues(coords, cum, r.osrmSteps), asc: ascProfile(coords) };
     this.route.ahead = buildAhead(coords, cum, this.route.cues); this.aheadSaid = {};
-    try { RoadAlerts.attach(this.route, !r.keepView && !r.rr && !r.keepAlerts); } catch {}   // bridges, crossings, steps… along the route
+    try { RoadAlerts.attach(this.route, !r.keepView && !r.rr && !r.keepAlerts); } catch (e) { errLog('навигация: предупреждения', e); }   // bridges, crossings, steps… along the route
     cueStreetsTry(this.route);
     if (!this.eta) this.eta = { last: null, win: [], T: 0, D: 0, A: 0 }; this.eta.last = null; // learned pace survives reroutes / flips
     // Length of the route as planned: «Всего / Пройдено» stay relative to it after a reroute, «continue from here» or a reload.
@@ -8401,7 +8444,7 @@ async function rideToRoute(r, askName = true, preset, coords) {
       let first = null;
       try { for (let i = 0; i < keep.length; i++) { const rec = await saveRoute(`${base} · ${i + 1}/${keep.length}`, keep[i], 'Моя поездка'); first = first || rec; } }
       catch { toast('Не удалось сохранить маршрут', 3500); return first; }
-      r.savedRoute = first.id; await DB.put('rides', r).catch(() => {});
+      r.savedRoute = first.id; await DB.put('rides', r).catch(e => errLog('сохранение поездки', e));
       toast('⭐ Маршрут сохранён в «Маршруты → Мои»', 3500);
       return first;
     }
@@ -8411,7 +8454,7 @@ async function rideToRoute(r, askName = true, preset, coords) {
   if (askName) { const n = prompt(trx('Название маршрута'), name); if (n === null) return null; if (n.trim()) name = n.trim().slice(0, 80); }
   try {
     const rec = await saveRoute(name, c, 'Моя поездка');
-    r.savedRoute = rec.id; await DB.put('rides', r).catch(() => {});
+    r.savedRoute = rec.id; await DB.put('rides', r).catch(e => errLog('сохранение поездки', e));
     toast('⭐ Маршрут сохранён в «Маршруты → Мои»', 3500);
     return rec;
   } catch { toast('Не удалось сохранить маршрут', 3500); return null; }
@@ -8466,7 +8509,7 @@ function showSaveBar(r, rec, tried, pending, gaps) {
     const n = rec ? prompt(trx('Название маршрута'), rec.name) : null;
     if (n !== null && n.trim()) {
       rec.name = n.trim().slice(0, 80); r.name = rec.name;
-      await DB.put('routes', rec).catch(() => {}); await DB.put('rides', r).catch(() => {});
+      await DB.put('routes', rec).catch(e => errLog('сохранение маршрута', e)); await DB.put('rides', r).catch(e => errLog('сохранение поездки', e));
       try { renderRoutes(); } catch {} try { renderRides(); } catch {}
       $('#sb-sub').textContent = sub();
     }
@@ -8673,7 +8716,7 @@ $('#act-file').onchange = async e => {
 
 // ---- backup: all rides, routes and settings in one file ----
 /* ---- Backup: one file with rides, routes and settings through the share menu (the rider chooses where) ---- */
-const BK_SKIP = ['offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
+const BK_SKIP = ['offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts', 'errlog'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
 const BK_KEYS = ['gkey', 'tfkey', 'mapykey', 'worker', 'lastFix'];   // v172 (audit 3): your proxy's address holds its access key; the last position is not needed   // personal API keys: not written into the file (it may be sent to someone)
 try { localStorage.removeItem('velo:bkNag'); } catch {}
 async function makeBackupFile() {
@@ -8781,6 +8824,8 @@ const Acct = {
   },
   auth(path, body) { return this.post(`https://identitytoolkit.googleapis.com/v1/accounts:${path}?key=${encodeURIComponent(FB.apiKey)}`, body); },
   err(code) {
+    // v204: a key restricted to the app's site (README, step 5) answers «Requests from referer … are blocked» elsewhere
+    if (/referer|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_SERVICE_BLOCKED/i.test(String(code || ''))) return 'Ключ Firebase не разрешён для этого адреса (проверьте ограничения ключа)';
     const c = String(code || '').split(/[ :]/)[0];
     return ({ EMAIL_EXISTS: 'Эта почта уже зарегистрирована — нажмите «Войти»', EMAIL_NOT_FOUND: 'Неверная почта или пароль', INVALID_PASSWORD: 'Неверная почта или пароль',
       INVALID_LOGIN_CREDENTIALS: 'Неверная почта или пароль', INVALID_EMAIL: 'Неверный адрес почты', MISSING_EMAIL: 'Введите почту', MISSING_PASSWORD: 'Введите пароль',
@@ -8824,7 +8869,7 @@ const Acct = {
 // What goes to the account: rides, routes, own sections of way, and the settings (localStorage, as in the backup file — here
 // with the map keys too: the account is private). Each item is one document users/{uid}/items/{id}, the newest version wins.
 // Big rides are gzipped and split into parts of 700 KB (a Firestore document holds at most 1 MB).
-const SYNC_SKIP = ['offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList'];
+const SYNC_SKIP = ['offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList', 'errlog'];
 const Sync = {
   busy: false, again: false, t: null, err: '', CH: 700000,
   meta() { const m = lsGet('sync', null); return m && m.items ? m : { items: {}, at: 0 }; },
@@ -9001,7 +9046,7 @@ const Sync = {
     }
     renderAcct();
     if (got.rides || got.routes) { try { renderRoutes(); } catch {} try { if (!$('#sheet-history').hidden) renderRides(); } catch {} }
-    if (got.ways) { try { NewWays.inited = false; await NewWays.init(); NewWays.segs = null; NewWays.draw(); } catch {} }
+    if (got.ways) { try { NewWays.inited = false; await NewWays.init(); NewWays.segs = null; NewWays.draw(); } catch (e) { errLog('аккаунт: свои дороги', e); } }
     const nr = got.rides || 0, nt = got.routes || 0;
     if (got.cleared) setTimeout(() => toast(tr('Ключи карт, свой прокси и дом прежнего аккаунта убраны с телефона — они остались в его аккаунте'), 6000), 3600);
     if (got.lost) setTimeout(() => toast(`☁️ ${tr('Пропавшее с телефона восстановлено из аккаунта — в аккаунте ничего не удалено')} (${got.lost})`, 6000), nr || nt ? 3700 : 0);
@@ -9039,7 +9084,7 @@ async function acctGo(kind) {
     if (kind === 'reset') { await Acct.reset(email); toast('Письмо для смены пароля отправлено на ' + email, 5000); return; }
     if (kind === 'up') await Acct.signUp(email, pass); else await Acct.signIn(email, pass);
     $('#ac-pass').value = ''; renderAcct(); toast('✓ Вы вошли: ' + email, 3000);
-    try { await waysSwap(Acct.u.uid); } catch {}
+    try { await waysSwap(Acct.u.uid); } catch (e) { errLog('аккаунт: свои дороги', e); }
     Sync.run();
   } catch (e) { toast(e.message, 5000); }
   finally { bs.forEach(b => b.disabled = false); }
@@ -11066,7 +11111,7 @@ window.addEventListener('online', () => setTimeout(() => runMapUpdate(false), 30
   await openSharedLink();
   startGPS();
   if ('serviceWorker' in navigator && window.isSecureContext && document.querySelector('link[rel=manifest]')) {
-    try { const r = await fetch('sw.js', { method: 'HEAD' }); if (r.ok) await navigator.serviceWorker.register('sw.js'); } catch {}
+    try { const r = await fetch('sw.js', { method: 'HEAD' }); if (r.ok) await navigator.serviceWorker.register('sw.js'); } catch (e) { if (navigator.onLine) errLog('офлайн-копия: регистрация', e); }
   }
 })();
 /* ================= 3D view: satellite or map with relief and 3D buildings (MapLibre GL, loaded only when opened) ================= */
@@ -11753,12 +11798,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '203';
+const APP_BUILD = '204';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-13', APP_NEWS = "3D-навигация может быть плоской (кнопка рядом с «2D»): карта поворачивается по ходу, а названия улиц всегда ровные";
+const APP_DATE = '2026-12-13', APP_NEWS = "На iPhone экран снова можно увеличить двумя пальцами, мелкий текст стал крупнее, а сбои, которые раньше пропадали молча, видны в Настройках → «О приложении» → «Журнал ошибок»";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -11771,7 +11816,7 @@ async function checkUpdate(force) {
     if (String(j.build) === APP_BUILD) { if (lsGet('updTried', null)) lsSet('updTried', null); return; }
     if (lsGet('updTried', null) === String(j.build)) return; // already reloaded for this build and still old (cache) — no loop
     Upd.pending = true; Upd.build = String(j.build);
-    try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {}
+    try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) { errLog('обновление: офлайн-копия', e); }
     applyUpdate();
   } catch {}
 }
@@ -11783,7 +11828,7 @@ async function manualUpdate() {
     if (!j || !j.build) throw new Error();
     if (String(j.build) === APP_BUILD) toast(`${tr('У вас последняя версия')} (${tr('сборка')} ${APP_BUILD})`, 3500);
     else if (Ride.status !== 'idle' || Nav.route) { Upd.pending = true; Upd.build = String(j.build); toast(`${tr('Есть сборка')} ${j.build} — ${tr('обновлю, когда закончите поездку')}`, 4500); }   // v192 (audit)
-    else { toast(`${tr('Обновляю до сборки')} ${j.build}…`, 2500); try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch {} try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', null); } catch {} Life.plan('update'); Promise.resolve(Ride.persist()).catch(() => {}).finally(() => setTimeout(() => location.reload(), 600)); }   /* v153: the ride being recorded is saved first */
+    else { toast(`${tr('Обновляю до сборки')} ${j.build}…`, 2500); try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) { errLog('обновление: офлайн-копия', e); } try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', null); } catch {} Life.plan('update'); Promise.resolve(Ride.persist()).catch(() => {}).finally(() => setTimeout(() => location.reload(), 600)); }   /* v153: the ride being recorded is saved first */
   } catch { toast(tr('Не удалось проверить — нет интернета?'), 3500); }
   finally { b.disabled = false; b.textContent = tr('Проверить обновление'); }
 }
@@ -11922,6 +11967,15 @@ function renderLife() { const L = Life.list(), el = $('#life-list'); if (!el) re
 { const g = document.querySelector('details.grp[data-g="about"]'); if (g) g.addEventListener('toggle', () => { if (g.open) renderLife(); }); renderLife(); }
 $('#life-copy').onclick = async () => { const t = `Велобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (Life.list().map(e => Life.line(e)).join('\n') || 'Перезапусков не было');
   try { await navigator.clipboard.writeText(t); toast('Журнал перезапусков скопирован'); } catch { toast('Не удалось скопировать — выделите текст в списке', 3500); } };
+// v204: the error journal in «О приложении» (filled when the group opens; a new error refreshes it only while it is open)
+function renderErrLog(live) { const el = $('#err-list'), h = $('#err-h'); if (!el) return;
+  const g = document.querySelector('details.grp[data-g="about"]'); if (live && g && !g.open) return;
+  const L = ErrLog.list(); if (h) h.textContent = L.length ? `Журнал ошибок (${L.length})` : 'Журнал ошибок';
+  el.innerHTML = L.length ? L.slice(0, 50).map(e => { const t = ErrLog.line(e), i = t.indexOf(' — '); return `<p><b>${esc(t.slice(0, i))}</b>${esc(t.slice(i))}</p>`; }).join('') : '<p>Ошибок пока не было.</p>'; }
+{ const g = document.querySelector('details.grp[data-g="about"]'); if (g) g.addEventListener('toggle', () => { if (g.open) renderErrLog(); }); renderErrLog(); }
+$('#err-copy').onclick = async () => { const t = `Велобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (ErrLog.list().map(e => ErrLog.line(e)).join('\n') || 'Ошибок не было');
+  try { await navigator.clipboard.writeText(t); toast('Журнал ошибок скопирован'); } catch { toast('Не удалось скопировать — выделите текст в списке', 3500); } };
+$('#err-clear').onclick = () => { ErrLog.clear(); renderErrLog(); toast('Журнал ошибок очищен'); };
 function applyUpdate() {
   if (!Upd.pending) return;
   // A route ridden to the finish (but not closed with «Завершить») does not hold the update back.
