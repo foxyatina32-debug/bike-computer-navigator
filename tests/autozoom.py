@@ -47,12 +47,15 @@ async def main():
         while r.d < TURN - 140: await r.ride(1, 8.0)
         before = await pg.evaluate("map.getZoom()")
         zs = []
-        while r.d < TURN - 30: zs.append(await r.ride(1, 8.0))
+        while r.d < TURN - 70: zs.append(await r.ride(1, 8.0))
         nd = await pg.evaluate("Nav.nextD")
         check('approaching the turn (≤120 m): one step closer at once (15 → 16)', before == 15 and zs[-1] == 16 and zs.index(16) <= 2, (before, zs, round(nd or -1)))
         zs = []
+        while r.d < TURN - 12: zs.append(await r.ride(1, 8.0))
+        check('v205: the last 60 m — a second step closer (16 → 17), at once', zs[-1] == 17 and zs.index(17) <= 2, zs)
+        zs = []
         for _ in range(9): zs.append(await r.ride(1, 8.0))
-        check('after the turn: back to 15, not before ~5 s', zs[-1] == 15 and zs[:3] == [16, 16, 16], zs)
+        check('after the turn: back to 15, not before ~5 s', zs[-1] == 15 and zs[:3] == [17, 17, 17], zs)
         # manual zoom: paused for 15 s
         await pg.evaluate("map.setZoom(13, {animate: false})"); await pg.wait_for_timeout(300)
         zs = []
@@ -72,7 +75,7 @@ async def main():
         await pg.evaluate("S.autozoom = true")
         # cap by the map's own detail
         caps = await pg.evaluate("""(() => { const nd = Object.getOwnPropertyDescriptor(Nav, 'nextD'); const out = [];
-          const t = (sp, d) => { GPS.spdEma = sp; Nav.nextD = d; return AZ.target().z; };
+          const t = (sp, d) => { GPS.spdEma = sp; Nav.nextD = d; Nav.nextPt = null; return AZ.target().z; };   // v205: no junction point — no close-up step
           out.push(['ihm', AZ.maxNative(), t(2, 50), t(2, 1000)]);
           setBase('osm'); out.push(['osm', AZ.maxNative(), t(2, 50), t(2, 1000)]);
           RO.mode = 'car'; out.push(['car', t(15, 1000), t(25, 1000), t(15, 150)]); RO.mode = 'bike'; setBase('ihm_mtb_he');

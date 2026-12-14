@@ -85,7 +85,7 @@ async def main():
         await pg.evaluate("AZ.tick = window.__azTick; 0")
         L = await pg.evaluate("ErrLog.list()")
         az = [e for e in L if e['w'] == 'автопауза']
-        check('9. a failing step in a loop (autopause, every second): one line with a count, the app goes on', len(az) == 1 and az[0].get('n', 1) >= 2 and 'сбой автопаузы' in az[0]['m'] and az[0]['b'] == '204', az)
+        check('9. a failing step in a loop (autopause, every second): one line with a count, the app goes on', len(az) == 1 and az[0].get('n', 1) >= 2 and 'сбой автопаузы' in az[0]['m'] and az[0]['b'] == await pg.evaluate('APP_BUILD'), az)
         # an error nobody caught, a promise nobody waited for
         await pg.evaluate("setTimeout(() => { throw new Error('необработанная ошибка (проверка)'); }, 0); Promise.reject(new Error('отклонённый запрос (проверка)')); 0"); await pg.wait_for_timeout(600)
         L = await pg.evaluate("ErrLog.list()")
@@ -104,7 +104,7 @@ async def main():
         check('14. Настройки → О приложении: «Журнал ошибок (N)», each line says where and what', ui['h'].startswith('Журнал ошибок (') and 'GPS → автозапись: проверка после перезапуска' in ui['t'], ui)
         await pg.evaluate("window.__copied = null; navigator.clipboard.writeText = t => (window.__copied = t, Promise.resolve()); document.getElementById('err-copy').click()"); await pg.wait_for_timeout(300)
         cp = await pg.evaluate("window.__copied || ''")
-        check('15. «Скопировать журнал ошибок»: the build, the phone and every line as text', cp.startswith('Велобанда, сборка 204') and 'проверка после перезапуска' in cp, cp[:160])
+        check('15. «Скопировать журнал ошибок»: the build, the phone and every line as text', cp.startswith('Велобанда, сборка ' + await pg.evaluate('APP_BUILD')) and 'проверка после перезапуска' in cp, cp[:160])
         await pg.evaluate("document.getElementById('err-clear').click()"); await pg.wait_for_timeout(300)
         ui = await pg.evaluate("({ n: ErrLog.list().length, s: localStorage.getItem('velo:errlog'), t: document.getElementById('err-list').textContent, h: document.getElementById('err-h').textContent })")
         check('16. «Очистить» empties the journal on the phone too', ui['n'] == 0 and ui['s'] == '[]' and 'Ошибок пока не было' in ui['t'] and ui['h'] == 'Журнал ошибок', ui)

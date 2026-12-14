@@ -1562,7 +1562,7 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
   <h3>Навигация</h3>
   <label class="chk"><input type="checkbox" id="s-voice" checked> Звук (голосовые подсказки навигации)</label>
   <button class="btn sm" id="voice-test" style="margin:0 0 8px 34px">🔊 Проверить подсказки поворотов</button>
-  <label class="chk"><input type="checkbox" id="s-autozoom" checked> Автомасштаб в навигации: крупнее перед поворотом и на малой скорости, дальше — на большой</label>
+  <label class="chk"><input type="checkbox" id="s-autozoom" checked> Автомасштаб в навигации: крупнее перед поворотом (в последние метры — крупный план перекрёстка) и на малой скорости, дальше — на большой</label>
   <label class="chk"><input type="checkbox" id="s-reroute" checked> Сбился — автоматически перестраивать маршрут</label>
   <label class="chk"><input type="checkbox" id="s-tofinish"> Перестраивать сразу к финишу (выкл. — назад на трассу)</label>
   <label class="chk"><input type="checkbox" id="s-newways" checked> Спрашивать, сохранить ли участок, которого нет на карте</label>
@@ -3169,14 +3169,15 @@ function smoothLoop(t) {
     }
   } else Smooth.rot = null;
   if (t - Smooth.last < 33) return; Smooth.last = t;
+  MvF.upd(Date.now());
   meMarker.setLatLng(Smooth.ll); if (accCircle) accCircle.setLatLng(Smooth.ll);
   if (Smooth.rot != null && Math.abs(norm180(Smooth.rot - mapHdg)) > 0.3) setMapBearing(Smooth.rot);
   if (GPS.follow && !busy) {
     // Re-centre only when something moved (no needless move events while standing still).
     const key = Smooth.ll[0].toFixed(6) + ',' + Smooth.ll[1].toFixed(6) + ',' + mapHdg.toFixed(1) + ',' + map.getZoom();
     // Heading-up («по ходу», «компас»): the rider sits lower, like Google Maps / Waze — more of the way ahead is visible.
-    const low = S.orient !== 'north' && Nav.route ? 0.2 : 0;
-    if (key + low !== Smooth.cKey) { Smooth.cKey = key + low; centerOn(Smooth.ll, undefined, false, low); }
+    const [fl, low] = followAim(Smooth.ll, S.orient !== 'north' && Nav.route ? 0.2 : 0);
+    if (key + low + MvF.w !== Smooth.cKey) { Smooth.cKey = key + low + MvF.w; centerOn(fl, undefined, false, low); }
   }
 }
 requestAnimationFrame(smoothLoop);
@@ -3766,7 +3767,8 @@ map.on('zoomend', () => { if (AZ.ourZ === map.getZoom() && Date.now() - AZ.ourAt
 /* ---- Автомасштаб в навигации (как в обычных навигаторах) ----
    По скорости: вело/пешком — до 12 км/ч крупно (17), 12–25 км/ч средне (16), быстрее — дальше (15); «Авто» — 16 / 15 / 14.
    Перед манёвром (за 120 м или ~15 с езды, «Авто» — 200 м или ~12 с) — на ступень крупнее, сразу. Отдаляется не раньше,
-   чем через 5 с (а при смене скорости — через 3–5 с), чтобы карта не дёргалась. Только когда карта следует за вами;
+   чем через 5 с (а при смене скорости — через 3–5 с), чтобы карта не дёргалась. v205: в последние метры (вело 60 м / ~6 с,
+   «Авто» 120 м / ~8 с) — ещё ступень (до 19) и кадр на перекрёсток (MvF). Только когда карта следует за вами;
    после ручного масштаба — пауза 15 с. Не крупнее, чем карта рисует детали: +1 к её родному максимуму (Israel Hiking — 17). */
 const AZ = {
   ourZ: null, ourAt: 0, userAt: 0, want: null, since: 0,
@@ -3776,8 +3778,11 @@ const AZ = {
     let z = car ? (v < 40 ? 16 : v < 80 ? 15 : 14) : (v < 12 ? 17 : v < 25 ? 16 : 15);
     const d = Nav.nextD, near = car ? Math.max(200, ms * 12) : Math.max(120, ms * 15);
     const turn = d != null && d <= near;
+    // v205: the last metres (вело ≥ 60 м / ~6 с, «Авто» ≥ 120 м / ~8 с) — one more level: the junction itself, close up
+    const close = turn && !!Nav.nextPt && d <= (car ? Math.max(120, ms * 8) : Math.max(60, ms * 6));
     if (turn) z += 1;
-    return { z: Math.max(13, Math.min(18, this.maxNative() + 1, z)), turn };
+    if (close) z += 1;
+    return { z: Math.max(13, Math.min(close ? 19 : 18, this.maxNative() + 1, z)), turn, close };
   },
   tick() {
     const now = Date.now();
@@ -3788,9 +3793,29 @@ const AZ = {
     const hold = z > cur ? (turn ? 0 : 3000) : 5000;
     if (now - this.since < hold) return;
     this.want = null; this.ourZ = z; this.ourAt = now;
-    centerOn(Smooth.ll || [GPS.fix.lat, GPS.fix.lon], z, true, S.orient !== 'north' ? 0.2 : 0);
+    const [fl, low] = followAim(Smooth.ll || [GPS.fix.lat, GPS.fix.lon], S.orient !== 'north' ? 0.2 : 0);
+    centerOn(fl, z, true, low);
   }
 };
+/* v205: «Крупный план манёвра». In the last metres before a turn / U-turn / roundabout exit the camera glides from the rider
+   to the middle between the rider and the junction, so both — and the street to turn into — are on the screen. After the
+   manoeuvre it glides back behind the rider. MvF.w: 0 = behind the rider, 1 = framing the junction (eased, never a jump). */
+const MvF = {
+  w: 0, t: 0,
+  on() { try { return !!(S.autozoom && Nav.route && Nav.nextPt && GPS.follow && !Nav.wrongWay && AZ.target().close); } catch { return false; } },
+  upd(now) {
+    const dt = Math.min(500, Math.max(0, now - (this.t || now))); this.t = now;
+    const g = this.on() ? 1 : 0; this.w += (g - this.w) * (1 - Math.exp(-dt / 700));
+    if (Math.abs(g - this.w) < .003) this.w = g;
+    return this.w;
+  }
+};
+// where the following camera aims: the rider, or (near a manoeuvre) toward the junction; `low` fades out meanwhile
+function followAim(ll, low) {
+  const w = MvF.w, q = Nav.nextPt;
+  if (!w || !q || !ll) return [ll, low];
+  return [[ll[0] + (q[0] - ll[0]) * w / 2, ll[1] + (q[1] - ll[1]) * w / 2], low * (1 - w)];
+}
 setInterval(() => { try { AZ.tick(); } catch (e) { errLog('автопауза', e); } }, 1000);
 map.on('zoomend', () => { MapBusy.zoom = false; });
 
@@ -5527,6 +5552,14 @@ async function cueStreets(R) {
     $('#nv-txt').innerHTML = `<span class="nv-main">${esc(cue.txt)}</span>` + (cue.from ? `<small>${esc(cue.from)}</small>` : '');
   }
 }
+// v205: the point d metres along the route (binary search on the cumulative distances)
+function routePtAt(r, d) {
+  const c = r.coords, cum = r.cum; if (!c || !cum || !c.length) return null;
+  if (d <= 0) return [c[0][0], c[0][1]]; if (d >= cum[cum.length - 1]) { const e = c[c.length - 1]; return [e[0], e[1]]; }
+  let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
+  const k = cum[hi] > cum[lo] ? (d - cum[lo]) / (cum[hi] - cum[lo]) : 0;
+  return [c[lo][0] + (c[hi][0] - c[lo][0]) * k, c[lo][1] + (c[hi][1] - c[lo][1]) * k];
+}
 function buildCues(coords, cum, osrmSteps) {
   const total = cum[cum.length - 1]; const cues = [];
   const mkCue = (d, ang) => { const [txt, spoken] = turnWords(ang); return { d, ang: Math.abs(ang) >= 165 ? (ang > 0 ? 'uturn-r' : 'uturn-l') : ang, txt, spoken }; };
@@ -6305,7 +6338,7 @@ const Nav = {
     $('#nv-txt').textContent = tr('Нет свежего GPS — подсказка вернётся с сигналом');
   },
   render(off = false, offDist = 0) {
-    const r = this.route; this.nextD = null; if (!r) { $('#nv-lanes').hidden = true; return; }
+    const r = this.route; this.nextD = null; this.nextPt = null; if (!r) { $('#nv-lanes').hidden = true; return; }
     // v155: in a car, the lanes for the next turn (from 1.5 km before it) — decided before the buttons are placed, so the
     // banner's height is final then (hiding the row for a moment placed 🎤 / «Кольцом» over it)
     { let ln = null;
@@ -6328,6 +6361,7 @@ const Nav = {
     $('#navb').classList.remove('stale');
     const i = r.cues.findIndex(c => c.d > this.progress + 5); const cue = r.cues[i] || r.cues[r.cues.length - 1];
     const d = Math.max(0, cue.d - this.progress); this.nextD = d;
+    this.nextPt = !off && cue.ang !== 'finish' ? routePtAt(r, cue.d) : null;   // v205: the junction, for the close-up
     // «Затем…» (like Google Maps): the next manoeuvre when it comes right after this one, so the second turn is not missed.
     const nx = cue.ang !== 'finish' ? r.cues[i + 1] : null, then = nx && nx.ang !== 'finish' && nx.d - cue.d <= 150 ? nx : null;
     $('#nv-icon').innerHTML = ARROW(cue.ang); $('#nv-dist').textContent = d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м';
@@ -11764,7 +11798,8 @@ function n3Loop(t) {
   const zT = n3AutoZ(N3.p) + N3.zOff; N3.z = N3.z == null ? zT : N3.z + (zT - N3.z) * (1 - Math.exp(-dt / 1.2));
   if (ll) {
     N3.mk.setLngLat([ll[1], ll[0]]); N3.mk.setRotation(rh != null ? rh : N3.brg || 0);
-    const cam = { center: [ll[1], ll[0]], bearing: N3.brg || 0, pitch: N3.p, zoom: N3.z, padding: { top: Math.round(m.getContainer().clientHeight * (.38 + .04 * N3.p / 60)), bottom: 0, left: 0, right: 0 } };   // v203: flat — the rider a little lower than the middle, as in 2D «по ходу»
+    const w = MvF.upd(Date.now()), [ca] = followAim(ll, 0);   // v205: close-up of the manoeuvre — toward the junction, less tilted
+    const cam = { center: [ca[1], ca[0]], bearing: N3.brg || 0, pitch: N3.p * (1 - .4 * w), zoom: N3.z, padding: { top: Math.round(m.getContainer().clientHeight * (.38 + .04 * N3.p / 60)), bottom: 0, left: 0, right: 0 } };   // v203: flat — the rider a little lower than the middle, as in 2D «по ходу»
     // moved by hand: the camera stays where the fingers left it; following again: it glides back behind the arrow
     if (!GPS.follow) N3.free = true;
     else if (N3.free) { N3.free = false; N3.easeT = t + 800; try { m.easeTo({ ...cam, duration: 750 }); } catch {} }
@@ -11798,12 +11833,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '204';
+const APP_BUILD = '205';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-13', APP_NEWS = "На iPhone экран снова можно увеличить двумя пальцами, мелкий текст стал крупнее, а сбои, которые раньше пропадали молча, видны в Настройках → «О приложении» → «Журнал ошибок»";
+const APP_DATE = '2026-12-14', APP_NEWS = "Крупный план манёвра: в последние метры перед поворотом или разворотом карта приближается ещё сильнее и показывает сам перекрёсток и улицу, куда сворачивать, — в 2D и в 3D";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
