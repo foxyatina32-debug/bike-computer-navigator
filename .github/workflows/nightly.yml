@@ -44,7 +44,9 @@ jobs:
       - name: Playwright и Chromium
         run: |
           pip install playwright==1.63.0 pillow   # pillow: rideshare.py reads the shared picture
-          python -m playwright install --with-deps chromium || { sleep 20; python -m playwright install --with-deps chromium; }   # a failed download is retried once
+          # a failed install is retried once; the runner's own Microsoft apt source (not needed for the browser)
+          # sometimes answers 403 and breaks apt-get update, so it is dropped before the retry
+          python -m playwright install --with-deps chromium || { sleep 20; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps chromium; }
       - name: Исходники Leaflet для тестов (кэш)
         uses: actions/cache@v4
         with:
