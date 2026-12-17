@@ -24,7 +24,7 @@ async def main():
         s = await pg.evaluate("({reg: !!document.getElementById('ac-reg'), login: !!document.getElementById('ac-login'), forgot: !!document.getElementById('ac-forgot'), txt: document.getElementById('ac-in').innerText})")
         check('2. no «Зарегистрироваться»; «Войти» and «Забыли пароль?» stay', not s['reg'] and s['login'] and s['forgot'] and 'Зарегистр' not in s['txt'] and 'зарегистр' not in s['txt'], s)
         s = await pg.evaluate("[...document.querySelectorAll('#s-theme button')].map(x => x.dataset.t + ':' + x.textContent.trim())")
-        check('3. two looks: «Тёмный» and «Как Google Maps»; no Google variants row', [x.split(':')[0] for x in s] == ['dark', 'md'] and not await pg.evaluate("!!document.getElementById('s-mdv')"), s)
+        check('3. looks: «Тёмный» and «Как Google Maps» (v206: + «Зелёный»); no Google variants row', [x.split(':')[0] for x in s] == ['dark', 'md', 'green'] and not await pg.evaluate("!!document.getElementById('s-mdv')"), s)
         s = await pg.evaluate(LOOK)
         check('4. a saved «Яркое солнце» opens as «Тёмный» (dark Google-like layout)', s == {'b': 'md mdk mdn', 'on': ['dark']}, s)
         s = await pg.evaluate("[...document.querySelectorAll('#s-act button')].map(x => x.dataset.a)")
