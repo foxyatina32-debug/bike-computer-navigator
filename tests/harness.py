@@ -204,6 +204,8 @@ async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), stora
     # The search bar on top (v143, every look) moves the top buttons and takes «+ Маршрут» and 🎤: off unless a test turns it
     # on (tests/gmsearch.py, tests/audit142.py, tests/screens.py), so the older tests keep the layout they were written for.
     await ctx.add_init_script("try { const k = 'velo:settings', v = JSON.parse(localStorage.getItem(k) || '{}'); let ch = false; if (!('preRide' in v)) { v.preRide = false; ch = true; } if (!('gsearch' in v)) { v.gsearch = false; ch = true; } if (ch) localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}")
+    # v207: VELO_UI2=1 runs any test with the new screens («Новый вид») — to check they break nothing
+    if os.environ.get('VELO_UI2') == '1': await ctx.add_init_script("localStorage.setItem('velo:ui2force', 'true')")
     if WEBKIT: await ctx.add_init_script(GEO_WRAP)
     ctx._velo_geo = geo
     await ctx.route('**/*', mocks.handle)

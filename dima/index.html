@@ -1210,6 +1210,88 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
 .mini .ma{width:0;min-width:100%}   /* the line under the numbers neither: at 12 px it made the number columns equal, and «10:12» shrank */
 .wk span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media (max-width:340px){.attr{white-space:normal;line-height:1.2}}   /* the smallest iPhone: the map credit at 12 px goes on two lines instead of being cut */
+/* ================= v207: «Новый вид» (one switch: Настройки → Карта и вид → Экран). Off = the screens of build 206 ================= */
+body:not(.ui2) .u2only{display:none!important}
+/* the big panel (ride) and the «Поехали» card live inside #hud, so SOS, 🎤 and «где я» are placed above them as above the old panel */
+.u2p{display:none;position:relative;touch-action:none;border-radius:24px;padding:14px 14px 12px;background:var(--glass-hi,rgba(15,23,42,.95));border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+body.u2r #u2p,body.u2g #u2p{display:block}
+body.u2r #hud .mini,body.u2r #hud .panel,body.u2r #hud .ctrls,body.u2g #hud .mini,body.u2g #hud .panel,body.u2g #hud .ctrls{display:none!important}
+body.u2r{--hud-b:calc(var(--tabs-b) + 30px)}
+body.u2r .tabs{visibility:hidden;pointer-events:none}
+.u2p .up{position:absolute;inset-inline-end:12px;top:-18px;width:46px;height:34px;border-radius:12px;background:var(--glass-btn,#1e293b);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;font-size:18px;font-weight:800}
+.u2p .rw{display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
+.u2p .v{display:flex;flex-direction:column;align-items:center;min-width:0}
+.u2p .v b{font-size:clamp(28px,9vw,38px);font-weight:800;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.u2p .v.big b{font-size:clamp(46px,15vw,60px);color:#fbbf24}
+.u2p .v.d b{color:#34d399}.u2p .v.r b{color:#7dd3fc}
+body.sun .u2p .v.big b{color:#b45309}body.sun .u2p .v.d b{color:#047857}body.sun .u2p .v.r b{color:#0369a1}
+.u2p .v span{font-size:14px;color:var(--muted);font-weight:600;margin-top:3px}
+.u2p .bar{height:8px;border-radius:99px;background:rgba(148,163,184,.22);margin:10px 2px;overflow:hidden}
+.u2p .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#10b981,#fbbf24 60%,#ef4444);border-radius:99px;transition:width .4s}
+.u2p .bt{display:flex;gap:12px}
+.u2p .bt button{flex:1;min-height:60px;border-radius:18px;font-size:21px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0}
+.u2p #u2-pause{background:#38bdf8;color:#082f49}
+.u2p #u2-stop{background:#dc2626;color:#fff;position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}
+.u2p #u2-stop small{font-size:12px;font-weight:600;opacity:.9}
+.u2p #u2-stop::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28);transform:scaleX(0);transform-origin:left center}
+.u2p #u2-stop.hold::before{transform:scaleX(1);transition:transform 1s linear}
+.u2p .at{font-size:12px;color:var(--muted);text-align:center;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u2p .gt b{display:block;font-size:20px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline-end:52px}
+.u2p .gt span{display:block;font-size:14px;color:var(--muted);margin:2px 0 10px}
+.u2p #u2-go{width:100%;min-height:62px;border-radius:18px;font-size:22px;font-weight:900}
+.u2p .g2{display:flex;gap:10px;margin-top:10px}
+.u2p .g2 button{flex:1;min-height:48px;border-radius:14px;font-size:15px;font-weight:700}
+.u2p [data-on]{display:none}
+.u2p[data-m=ride] [data-on=ride],.u2p[data-m=go] [data-on=go]{display:block}
+.u2hint{display:none;position:fixed;z-index:31;left:50%;transform:translateX(-50%);bottom:calc(var(--tabs-b) + 2px);color:var(--muted);font-size:13px;font-weight:600;line-height:1;background:var(--glass-hi,rgba(2,6,23,.85));padding:6px 14px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;min-height:26px}
+body.u2r .u2hint{display:block}
+/* Маршруты: «Куда едем?» */
+body.ui2 #r-mine>.qa{display:none}
+body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){display:none}
+.u2home h3{margin:4px 0 8px}
+.u2srch{width:100%;min-height:50px;border-radius:16px;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:16px;font-weight:600;color:var(--muted);background:rgba(148,163,184,.14);border:1px solid var(--line);margin-bottom:10px;text-align:start}
+.u2tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.u2tiles button{min-height:84px;border-radius:18px;padding:12px;text-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:rgba(148,163,184,.1);border:1px solid var(--line);color:var(--ink)}
+.u2tiles button i{font-style:normal;font-size:22px;line-height:1}
+.u2tiles button b{font-size:16px;font-weight:800;line-height:1.15}
+.u2tiles button span{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.25}
+.u2rec{margin-bottom:10px}
+.u2rec .it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.u2rec .it:last-child{border-bottom:0}
+.u2rec .it .nm{flex:1;min-width:0;text-align:start;background:none;border:0;color:var(--ink);padding:4px 0}
+.u2rec .it .nm b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u2rec .it .nm span{font-size:13px;color:var(--muted)}
+.u2rec .it .go{flex:none;width:52px;height:44px;border-radius:12px;font-size:18px}
+.u2more{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.u2more button{min-height:44px}
+/* Настройки: поиск и «Основное» */
+.u2set{margin-top:10px}
+.u2set input[type=search]{width:100%;min-height:48px;font-size:16px;border-radius:14px;padding:0 14px;margin-bottom:8px}
+.u2set .u2main{border:1px solid var(--line);border-radius:18px;padding:4px 12px 10px;margin-bottom:8px}
+.u2set .u2main h3{margin:10px 0 6px}
+.u2set .u2main .btn{width:100%;margin-top:6px;justify-content:flex-start}
+#sheet-profile .u2sh{display:none!important}
+/* первый запуск и итог поездки */
+#u2-onb{position:fixed;inset:0;z-index:150;background:var(--bg,#020617);color:var(--ink);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 26px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
+#u2-onb .pg{display:flex;gap:6px;margin:8px 0 22px}#u2-onb .pg i{flex:1;height:6px;border-radius:99px;background:var(--line)}#u2-onb .pg i.on{background:var(--accent)}
+#u2-onb h2{font-size:28px;line-height:1.1;margin:0 0 8px}
+#u2-onb p{color:var(--muted);margin:0 0 16px}
+#u2-onb .ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#u2-onb .ch button{min-height:64px;border-radius:16px;font-size:16px;font-weight:700;text-align:start;padding:10px 14px;border:2px solid var(--line);background:rgba(148,163,184,.08);color:var(--ink)}
+#u2-onb .ch button.on{border-color:var(--accent);background:rgba(16,185,129,.16)}
+#u2-onb .ft{margin-top:auto;padding-top:20px;display:grid;gap:8px}
+#u2-onb .ft .btn{min-height:58px;font-size:19px;font-weight:800;width:100%}
+#u2-onb .ft .skip{background:none;border:0;color:var(--muted);min-height:44px;font-size:15px}
+#u2-sum .box{max-width:460px}
+#u2-sum svg{display:block;width:100%;height:170px;border-radius:14px;background:rgba(148,163,184,.12);margin:8px 0 10px}
+#u2-sum .st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#u2-sum .st div{border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+#u2-sum .st span{display:block;font-size:13px;color:var(--muted)}
+#u2-sum .st b{font-size:24px;font-weight:800}
+#u2-sum .rec{margin:10px 0 0;font-weight:700}
+#u2-sum .bt{display:flex;gap:8px;margin-top:12px}#u2-sum .bt .btn{flex:1;min-height:50px}
+@media (max-height:700px){.u2p .gt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}.u2p #u2-go{min-height:54px}.u2p .g2{margin-top:8px}.u2p .g2 button{min-height:44px}}
+@media (prefers-reduced-motion: reduce){.u2p #u2-stop.hold::before{transition:none}.u2p .bar i{transition:none}}
 </style>
 </head>
 <body>
@@ -1305,6 +1387,20 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
 
 <section class="hud" id="hud">
   <button class="locfab" id="c-loc" aria-label="Где я. Ещё раз — повернуть карту"><svg viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.6l7.2 2.7 2.7 7.2Z" fill="currentColor"/></svg></button>
+  <div class="u2p" id="u2p" data-m="" aria-live="off">
+    <button class="up" id="u2-up" aria-label="Прежняя панель: все показатели">⌃</button>
+    <div data-on="ride">
+      <div class="rw"><div class="v big"><b id="u2-spd">0</b><span id="u2-spu">км/ч</span></div><div class="v d"><b id="u2-dist">0.00</b><span>км</span></div><div class="v r"><b id="u2-3">00:00</b><span id="u2-3u">время</span></div></div>
+      <div class="bar" aria-hidden="true"><i id="u2-bar"></i></div>
+      <div class="bt"><button id="u2-pause" aria-label="Пауза">❚❚ Пауза</button><button id="u2-stop" aria-label="Стоп — держать 1 секунду">■ Стоп<small>держать 1 секунду</small></button></div>
+      <div class="at" id="u2-at"></div>
+    </div>
+    <div data-on="go">
+      <div class="gt"><b id="u2-gn">Маршрут</b><span id="u2-gs"></span></div>
+      <button class="btn pri" id="u2-go">▶ Поехали</button>
+      <div class="g2"><button class="btn" id="u2-rec">● Только запись</button><button class="btn" id="u2-pre">☀ Перед выездом</button></div>
+    </div>
+  </div>
   <div class="mini glass" id="mini">
     <i class="mgrab" aria-hidden="true"></i>
     <button class="mp" id="m-play" aria-label="Старт"></button>
@@ -1466,6 +1562,23 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
   </div>
 
   <div id="r-mine">
+    <div class="u2home u2only" id="u2-home">
+      <h3>Куда едем?</h3>
+      <button class="u2srch" data-u2="q">🔍 Адрес или место на карте</button>
+      <div class="u2tiles">
+        <button data-u2="home"><i>🏠</i><b>Поехали домой</b><span id="u2-home-s">сразу, лучшей дорогой</span></button>
+        <button data-u2="home2"><i>🏠</i><b>Домой — выбрать</b><span>длину и дорогу</span></button>
+        <button data-u2="loop"><i>⟳</i><b>Кольцо от меня</b><span>длину выберете</span></button>
+        <button data-u2="plan"><i>🧭</i><b>Построить</b><span>подбор по вопросам, свои точки</span></button>
+        <button data-u2="ab"><i>🅰</i><b>Из точки в точку</b><span>старт и финиш на карте</span></button>
+        <button data-u2="area"><i>✏️</i><b>Обвести участок</b><span>маршруты внутри него</span></button>
+        <button data-u2="file"><i>📄</i><b>Файл GPX</b><span>GPX · KML · TCX · FIT</span></button>
+        <button data-u2="link"><i>🔗</i><b>По ссылке</b><span>Google, Komoot, Strava…</span></button>
+      </div>
+      <div class="u2rec" id="u2-recent" hidden><h3>Недавние</h3><div id="u2-rl"></div><button class="btn" data-u2="saved" style="width:100%;margin-top:6px">Все сохранённые маршруты ↓</button></div>
+      <h3>Ещё</h3>
+      <div class="u2more"><button class="btn" data-u2="trails">⛰ Трассы рядом</button><button class="btn" data-u2="poi">☕ Что рядом</button><button class="btn" data-u2="sites">🌐 Мои сайты с маршрутами</button></div>
+    </div>
     <div class="qa">
       <button id="qa-file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M12 11v6m-3-3 3 3 3-3"/></svg><b>Файл GPX</b><span>GPX, KML, KMZ, TCX, FIT из «Файлов»</span></button>
       <button id="qa-plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/></svg><b>Построить</b><span>До адреса или точки на карте</span></button>
@@ -1564,6 +1677,20 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
   <button class="btn pri" id="app-install" style="width:100%;margin-top:4px" hidden>📲 Установить приложение на телефон</button>
   <button class="btn dng" id="app-off" style="width:100%;margin-top:4px"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7.05 6.05a7 7 0 1 0 9.9 0"/></svg> Выключить приложение</button>
   <p class="note" style="margin:6px 0 0">Сохраняет поездку и маршрут и останавливает GPS, компас, экран и голос — в фоне ничего не работает.</p>
+  <div class="u2set u2only" id="u2-set">
+    <input type="search" id="u2-sq" placeholder="🔍 Найти настройку" autocomplete="off" aria-label="Найти настройку">
+    <p class="note" id="u2-sqn" hidden>Ничего не нашлось — попробуйте другое слово</p>
+    <div class="u2main" id="u2-main">
+      <h3>Основное</h3>
+      <div class="seg segw" id="u2-theme"><button data-t="dark">🌙 Тёмный</button><button data-t="md">🗺 Google</button><button data-t="green">🟢 Зелёный</button></div>
+      <label class="chk"><input type="checkbox" data-px="s-voice"> Голосовые подсказки</label>
+      <label class="chk"><input type="checkbox" data-px="s-autopause"> Автопауза на остановках</label>
+      <label class="chk"><input type="checkbox" data-px="s-autozoom"> Крупный план перекрёстка в навигации</label>
+      <label class="chk"><input type="checkbox" data-px="s-ui2"> Новый вид экранов (выкл. — как раньше)</label>
+      <button class="btn" id="u2-rcol">🎨 Цвет маршрута ›</button>
+      <button class="btn" id="u2-homeb">🏠 Дом ›</button>
+    </div>
+  </div>
   <details class="grp" data-g="ride"><summary><span>🚴 Поездка и навигация</span><small>Вид спорта, голос, автопауза, перестроение</small></summary>
   <h3>Запись</h3>   <!-- v183 (UX audit): the group in four parts by the task -->
   <div class="seg" id="s-act" style="margin-bottom:8px"><button data-a="bike">🚴 Вело</button><button data-a="walk">🚶 Ходьба</button><button data-a="car">🚗 Авто</button></div>
@@ -1599,6 +1726,7 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
   <div class="seg segw" id="s-theme"><button data-t="dark">🌙 Тёмный как Google Maps</button><button data-t="md">🗺 Как Google Maps</button><button data-t="green">🟢 Зелёный — светлая карта</button></div>
   <label class="chk" id="s-gs-wrap"><input type="checkbox" id="s-gsearch" checked> Строка поиска сверху</label>
   <label class="chk"><input type="checkbox" id="s-zoombtns" checked> Кнопки «+» и «−» на карте</label>
+  <label class="chk"><input type="checkbox" id="s-ui2" checked> Новый вид: крупная панель в поездке, «Поехали», «Куда едем?», «Основное» (выкл. — экраны как раньше)</label>
   <h3>Маршрут и значок на карте</h3>
   <div class="note" style="margin:0 0 6px">Цвет маршрута</div>
   <div class="chips sw" id="s-rcol"></div>
@@ -1725,6 +1853,17 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
 </section>
 
 <button id="ins-chip" hidden aria-label="Убрать покрытие и точки с карты">Покрытие и точки <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<div class="u2hint u2only" id="u2-hint" role="button" tabindex="0">▲ смахните вверх — меню и все показатели</div>
+<div class="ask" id="u2-sum" hidden><div class="box">
+  <h2>Поездка сохранена 🎉</h2>
+  <p id="u2-st"></p>
+  <svg id="u2-svg" viewBox="0 0 360 170" aria-hidden="true"></svg>
+  <div class="st"><div><span>Расстояние</span><b id="u2-sk"></b></div><div><span>В движении</span><b id="u2-sm"></b></div><div><span id="u2-sau">средняя, км/ч</span><b id="u2-sa"></b></div><div><span>Набор высоты</span><b id="u2-sh"></b></div></div>
+  <p class="rec" id="u2-srec" hidden></p>
+  <div class="bt"><button class="btn pri" id="u2-sshare">📤 Поделиться</button><button class="btn" id="u2-sopen">Подробнее</button></div>
+  <button class="cancel" id="u2-sok">Готово</button>
+</div></div>
+<div id="u2-onb" hidden></div>
 <div id="nr-pv" hidden><div class="pv-t" id="nr-pv-t"></div><div class="pv-s" id="nr-pv-s"></div><div class="pv-st"><div><b id="nr-pv-km"></b><span>км</span></div><div><b id="nr-pv-time"></b><span>в пути, примерно</span></div><div id="nr-pv-ascw"><b id="nr-pv-asc"></b><span>набор, м</span></div></div><p class="pv-n" id="nr-pv-n"></p><p class="pv-d" id="nr-pv-d" hidden></p><div class="row pv-join" id="nr-pv-join" hidden><button class="btn" id="nr-pv-start"><b>▶ К старту и весь маршрут</b></button><button class="btn" id="nr-pv-near"><b>↘ С ближайшей точки</b><span id="nr-pv-near-s"></span></button></div><div class="row"><button class="btn" id="nr-pv-back">← Назад</button><button class="btn" id="nr-pv-rev">⇆ Развернуть</button><button class="btn" id="nr-pv-site" hidden>Открыть на сайте</button><button class="btn pri" id="nr-pv-go">Поехали</button></div><div class="row pv-more" id="nr-pv-more"><button class="btn sm" id="nr-pv-share">📤 Поделиться</button><button class="btn sm" id="nr-pv-video">🎬 Видео</button><button class="btn sm" id="nr-pv-gm" hidden>🧭 Google Maps</button><button class="btn sm" id="nr-pv-gpx" hidden>📎 GPX</button></div></div>
 <div id="pick-bar" hidden><span>Нажмите на линию маршрута — там будут старт и финиш</span><div class="row"><button class="btn pri" id="pick-me">Моё место</button><button class="btn" id="pick-x">Отмена</button></div></div>
 <div class="ask" id="ask-rt" hidden><div class="box">
@@ -2208,6 +2347,7 @@ function foreignItem(st, id) {
   DB.all = st => all(st).then(mine(st)); DB.allStrict = st => strict(st).then(mine(st)); }
 
 /* ================= settings ================= */
+const U2_FRESH = lsGet('settings', null) == null;   // v207: the first launch (the questions are asked once, only on a fresh install)
 const S = Object.assign({ compass: true, headingUp: true, orient: 'compass', autopause: true, autorec: true, autozoom: true, voice: true, reroute: true, tofinish: false, newways: true, wake: true, darkmap: true, extnav: 'auto', urlProxy: false, compact: false, compactNav: true, places: true }, lsGet('settings', {}));
 if (!('orient' in (lsGet('settings', {}) || {}))) S.orient = S.headingUp === false ? 'north' : 'compass'; // older builds had only on/off
 S.headingUp = S.orient !== 'north';
@@ -2465,7 +2605,7 @@ function placeGpxBtn() {
   $('#t-compass').style.top = $('#t-gpx').style.top;
   $('#locw').style.top = ($('#t-compass').getBoundingClientRect().bottom + 30) + 'px';
   // Small screens (iPhone SE) with the route bar and the full panel: the floating buttons would cover ▶ / ■ — hide them until there is room.
-  const ctl = $('#hud').classList.contains('compact') ? $('#mini') : $('#hud-panel');
+  const ctl = document.body.classList.contains('u2r') || document.body.classList.contains('u2g') ? $('#u2p') : $('#hud').classList.contains('compact') ? $('#mini') : $('#hud-panel');   // v207: the new panel
   // v193: the panel hidden (another tab, the route card on the map) — the limit is the card or the tab bar, not the top of
   // the screen (every button was hidden once they were placed again with the route card open)
   const pvEl = $('#nr-pv'), pvR = pvEl && !pvEl.hidden && getComputedStyle(pvEl).visibility !== 'hidden' ? pvEl.getBoundingClientRect() : null, ctlR = ctl && ctl.getClientRects().length ? ctl.getBoundingClientRect() : null;
@@ -3576,7 +3716,9 @@ function spdPos(lim) {
   if (c) { el.style.left = c[0] + 'px'; el.style.top = c[1] + 'px'; el.classList.remove('ovh'); try { legendPos(); } catch {} return; }   // v197: the legend tab gives way
   // no free spot (a very small screen): beside SOS, or hidden when even that does not fit
   const [x, y] = side || cand[0]; el.style.left = x + 'px'; el.style.top = Math.max(60, y) + 'px';
-  el.classList.toggle('ovh', y < 60 || y + S0 > lim || x + S0 > mapR);
+  // v207: with the new view the big panel shows the speed — rather out of the way than on a button or the route banner
+  const ui2Busy = document.body.classList.contains('ui2') && obst.some(o => x < o.right && x + S0 > o.left && y < o.bottom && y + S0 > o.top);
+  el.classList.toggle('ovh', y < 60 || y + S0 > lim || x + S0 > mapR || ui2Busy);
   try { legendPos(); } catch {}
 }
 // Traffic: Google's traffic layer, only over the Google map (Google's terms) and with the user's key (Map Tiles API).
@@ -9407,6 +9549,9 @@ function legendPos() {
       const ctl = document.body.classList.contains('wide') ? null : $('#hud').classList.contains('compact') ? $('#mini') : $('#hud-panel'), lim = ctl && !$('#hud').hidden ? ctl.getBoundingClientRect().top - 8 : innerHeight - 8;
       const y = [b.bottom + 8, A && A.bottom + 8, b.top - 8 - t.height, A && A.top - 8 - t.height].filter(v => v != null).find(v => v >= top - 8 && v + t.height <= lim && !on(b, v) && !on(A, v));
       if (y != null) tab.style.top = y + 'px'; else tab.classList.add('ovh'); } } }
+  // v207: nor on the new panel / «Поехали» card: above it, or out of the way
+  { const u = $('#u2p'); if (u && u.getClientRects().length && !tab.classList.contains('ovh')) { const a = u.getBoundingClientRect(), t = tab.getBoundingClientRect();
+    if (t.bottom > a.top - 6) { if (a.top - 8 - t.height >= top - 8) tab.style.top = (a.top - 8 - t.height) + 'px'; else tab.classList.add('ovh'); } } }
   if (el.hidden) return;
   // Opened on purpose and closed by a tap, so on small screens it may lie over the dashboard, but never over the tab bar.
   const ptop = top + tab.offsetHeight + 6, bottom = $('.tabs').getBoundingClientRect().top - 8;
@@ -11849,12 +11994,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '206';
+const APP_BUILD = '207';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-17', APP_NEWS = "Новый вид «Зелёный» (Настройки → Экран): тёмные панели с зелёным акцентом, светлая карта, цветные цифры скорости, расстояния и остатка и полоса скорости под ними";
+const APP_DATE = '2026-12-17', APP_NEWS = "Новый вид экранов: в поездке — крупная панель и большие кнопки, «Стоп» держать 1 секунду (вкладки — смахнуть вверх); «▶ Поехали» для маршрута; «Куда едем?» в Маршрутах; поиск и «Основное» в Настройках; итог после поездки. Вернуть прежний вид: Настройки → Основное → «Новый вид экранов».";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -12621,6 +12766,213 @@ const Voice = (() => {
   return { open, close, parse, run, goHome, coords, wakeRx: WAKE, dead: false, get supported() { return !!SR; }, get waking() { return !!wrec; }, get listening() { return listening; }, get lang() { return recLang; }, setLang,
     off() { this.dead = true; wakeStop(); stop(); } };
 })();
+/* ================= v207: «Новый вид» ================= */
+// One switch (Настройки → Карта и вид → Экран → «Новый вид»; a copy in «Основное») turns on: the big ride panel (the tab bar hides
+// while recording — swipe up or ⌃ brings back the old panel with all 12 cells and the tabs), «■ Стоп» held for 1 s, the «▶ Поехали»
+// card for a loaded route, «Куда едем?» tiles on the Routes tab, search and «Основное» in Settings, the first-launch questions and
+// the ride summary. Every old button stays reachable: the tiles and copies call the very same buttons. Off = build 206 as it was.
+// Automated browsers (the tests) get the old screens unless a test asks for the new ones (velo:ui2force).
+const UI2 = { peek: 0, goOff: null, mode: '', pend: 0 };
+function ui2On() { return S.ui2 === false ? false : S.ui2 === true || !navigator.webdriver || lsGet('ui2force', false) === true; }   // «выкл.» always wins
+function ui2Apply() {
+  const on = ui2On(); document.body.classList.toggle('ui2', on);
+  $$('#s-ui2, [data-px="s-ui2"]').forEach(x => x.checked = on);
+  if (!on) { UI2.mode = '__'; }
+  u2Sync(); try { u2Set(); } catch {} try { if (!$('#r-mine').hidden) u2Home(); } catch {}
+}
+function u2Sync() {
+  const b = document.body, now = Date.now();
+  const base = b.classList.contains('ui2') && !b.classList.contains('wide') && !$('#hud').hidden && !b.classList.contains('pv-on')
+    && (!$('#v3d') || $('#v3d').hidden) && $('#area-draw').hidden && !Nav.picking;
+  let m = '';
+  if (base && now >= UI2.peek) {
+    if (Ride.status === 'rec') m = 'ride';
+    else if (Ride.status === 'idle' && Nav.route && UI2.goOff !== Nav.route) m = 'go';
+  }
+  if (Ride.status !== 'rec' && UI2.peek && now >= UI2.peek) UI2.peek = 0;
+  const p = $('#u2p');
+  if (m !== UI2.mode) {
+    UI2.mode = m; b.classList.toggle('u2r', m === 'ride'); b.classList.toggle('u2g', m === 'go'); p.dataset.m = m;
+    u2Fill();
+    try { placeGpxBtn(); } catch {} setTimeout(() => { try { placeGpxBtn(); legendPos(); } catch {} }, 80);
+  } else if (m) u2Fill();
+}
+function u2Fill() {
+  const m = UI2.mode; if (!m) return;
+  if (m === 'ride') {
+    const sp = $('#m-speed'), un = sp.nextElementSibling;
+    $('#u2-spd').textContent = sp.textContent; $('#u2-spu').textContent = un ? un.textContent : 'км/ч';
+    $('#u2-dist').textContent = $('#m-dist').textContent;
+    const nav = !!Nav.route && !$('#m-rem-c').hidden;
+    $('#u2-3').textContent = nav ? $('#m-rem').textContent : $('#m-time').textContent; $('#u2-3u').textContent = nav ? 'осталось' : 'время';
+    const kmh = curSpeed() * 3.6, top = curMode() === 'car' || S.act === 'car' ? 130 : 45;
+    $('#u2-bar').style.width = Math.max(0, Math.min(100, kmh / top * 100)) + '%';
+    $('#u2-stop').disabled = !!Ride.stopping;
+    $('#u2-at').textContent = $('#attr-name') ? 'Карты: ' + $('#attr-name').textContent : '';
+  } else {
+    const R = Nav.route, md = curMode(), b = BIKES[RO.bike] || BIKES.xc;
+    const v = md === 'car' ? 13 : md === 'foot' ? 1.3 : b.spd[1];
+    $('#u2-gn').textContent = R.name || 'Маршрут';
+    $('#u2-gs').textContent = `${fmtKm(R.total)} км · ~${Math.max(1, Math.round(R.total / v / 60))} мин · запись и навигация — одной кнопкой`;
+    $('#u2-pre').hidden = !(S.preRide !== false && R.total >= 2000 && md !== 'car');
+  }
+}
+setInterval(() => { try { u2Sync(); } catch (e) { errLog('новый вид', e); } }, 500);
+function u2Peek() {
+  if (UI2.mode === 'go') { UI2.goOff = Nav.route; u2Sync(); return; }
+  UI2.peek = Date.now() + 20000; u2Sync(); try { setCompact(false); } catch {}
+}
+$('#u2-up').onclick = u2Peek; $('#u2-hint').onclick = u2Peek;
+{ let y0 = null; const p = $('#u2p');
+  p.addEventListener('pointerdown', e => { y0 = e.clientY; });
+  // the finger may be lifted above the panel: the end of the swipe is caught on the whole page
+  document.addEventListener('pointerup', e => { if (y0 != null && y0 - e.clientY > 40 && UI2.mode) u2Peek(); y0 = null; }, true);
+  document.addEventListener('pointercancel', () => { y0 = null; }, true); }
+// while the old panel is out (swipe up), any touch on it or on the tabs keeps it out for 20 s more
+document.addEventListener('pointerdown', e => { if (UI2.peek > Date.now() && e.target.closest && e.target.closest('#hud, .tabs')) UI2.peek = Date.now() + 20000; }, true);
+$('#u2-pause').onclick = () => $('#c-play').click();
+// «■ Стоп»: held for 1 s (a bump can't end the ride), then the usual «Завершить поездку?»; a keyboard / switch-control click works at once
+{ const st = $('#u2-stop'); let t = 0;
+  const cancel = () => { clearTimeout(t); t = 0; st.classList.remove('hold'); };
+  st.addEventListener('pointerdown', e => { if (st.disabled || t) return; st.classList.add('hold');
+    t = setTimeout(() => { t = 0; st.classList.remove('hold'); try { navigator.vibrate && navigator.vibrate(30); } catch {} $('#c-stop').click(); }, 1000); });
+  const up = () => { if (t) { cancel(); toast('Держите «Стоп» 1 секунду — чтобы не остановить поездку случайно', 2600); } };
+  st.addEventListener('pointerup', up); st.addEventListener('pointerleave', up); st.addEventListener('pointercancel', cancel);
+  st.addEventListener('click', e => { if (e.detail === 0) $('#c-stop').click(); });
+  st.addEventListener('contextmenu', e => e.preventDefault()); }
+$('#u2-go').onclick = () => $('#c-play').click();
+$('#u2-rec').onclick = () => { if (Nav.route) { Nav.stop(); toast('Навигация выключена — только запись'); } $('#c-play').click(); };
+$('#u2-pre').onclick = () => { if (!Nav.route) return; Pre.armed = Pre.armed || { at: Date.now() - 1000 }; if (!Pre.timer) Pre.timer = setInterval(preTick, 700); $('#ask-pre').hidden = false; try { preRender(); } catch (e) { errLog('перед выездом', e); } };
+
+/* --- Маршруты: «Куда едем?» — every tile presses the old button --- */
+const U2T = { home: () => $('#rt-home').click(), home2: () => $('#rt-home2').click(), loop: () => { areaShow(null); genOpen({ type: 'loop' }); },
+  plan: () => $('#qa-plan').click(), ab: () => $('#qa-ab').click(), area: () => $('#gen-area').click(), file: () => $('#qa-file').click(),
+  link: () => $('#qa-link').click(), trails: () => $('#qa-trails').click(), poi: () => $('#qa-poi').click(),
+  sites: () => { const q = $('#st-q'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
+  saved: () => { const l = $('#rt-list'); if (l) l.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+  q: () => { showTab('rec'); setTimeout(() => { const g = $('#gs-q'); if (g && !$('#gsearch').hidden) g.focus(); else $('#t-mic').click(); }, 150); } };
+$$('#u2-home [data-u2]').forEach(b => b.onclick = () => { try { U2T[b.dataset.u2](); } catch (e) { errLog('Куда едем', e); } });
+async function u2Home() {
+  if (!document.body.classList.contains('ui2')) return;
+  const h = genHome(); $('#u2-home-s').textContent = h ? 'сразу, лучшей дорогой' : 'сначала задать дом';
+  let list = []; try { list = (await DB.all('routes')) || []; } catch {}
+  list = list.filter(r => r && r.coords && r.coords.length > 1).sort((a, b) => (b.used || b.created || 0) - (a.used || a.created || 0)).slice(0, 3);
+  const box = $('#u2-recent'); box.hidden = !list.length;
+  $('#u2-rl').innerHTML = list.map(r => `<div class="it"><button class="nm" data-see="${esc(r.id)}"><b>${esc(r.name || 'Маршрут')}</b><span>${fmtKm(r.dist || cumDist(r.coords).pop())} км</span></button><button class="btn pri go" data-nav="${esc(r.id)}" aria-label="Поехали: ${esc(r.name || '')}">▶</button></div>`).join('');
+  const get = id => list.find(r => r.id === id);
+  $$('#u2-rl [data-nav]').forEach(b => b.onclick = () => { const r = get(b.dataset.nav); if (!r) return; showTab('rec'); Nav.set({ name: r.name, coords: r.coords, wpts: r.wpts, rid: r.id }); });
+  $$('#u2-rl [data-see]').forEach(b => b.onclick = () => { const r = get(b.dataset.see); if (r) routeView({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '' }, () => { showTab('routes'); routeSeg('mine'); }); });
+}
+{ const rs = routeSeg; routeSeg = function (r) { rs(r); if (r === 'mine') u2Home().catch(() => {}); }; }
+
+/* --- Настройки: поиск и «Основное» (copies of the same switches) --- */
+function u2Set() {
+  $$('#u2-main [data-px]').forEach(x => { const o = $('#' + x.dataset.px); if (o) x.checked = o.checked; });
+  const t = $('#s-theme button.on'); $$('#u2-theme button').forEach(b => b.classList.toggle('on', !!t && b.dataset.t === t.dataset.t));
+  const h = genHome(); $('#u2-homeb').textContent = '🏠 Дом: ' + (h ? (h.name || 'задан') : 'не задан') + ' ›';
+}
+$$('#u2-main [data-px]').forEach(x => x.addEventListener('change', () => { const o = $('#' + x.dataset.px); if (!o) return; o.checked = x.checked; o.dispatchEvent(new Event('change')); }));
+$$('#u2-main [data-px]').forEach(x => { const o = $('#' + x.dataset.px); if (o) o.addEventListener('change', () => { x.checked = o.checked; }); });
+$$('#u2-theme button').forEach(b => b.onclick = () => { const o = $(`#s-theme [data-t="${b.dataset.t}"]`); if (o) o.click(); u2Set(); });
+$('#u2-rcol').onclick = () => { const g = $('#sheet-profile details[data-g="map"]'); if (g) g.open = true; const c = $('#s-rcol'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+$('#u2-homeb').onclick = () => { showTab('routes'); routeSeg('mine'); };
+$('.tabs [data-tab="profile"]').addEventListener('click', () => { try { u2Set(); } catch {} });
+{ const q = $('#u2-sq'); let opened = null;
+  q.addEventListener('input', () => {
+    const s = q.value.trim().toLowerCase(), grps = $$('#sheet-profile details.grp');
+    if (opened === null) opened = grps.map(g => g.open);
+    let n = 0;
+    grps.forEach((g, i) => {
+      let hit = 0;
+      // each setting on its own (the groups are cut into boxes, .sbox, each opened by its heading)
+      [...g.children].forEach(bx => { if (bx.tagName === 'SUMMARY') return;
+        const units = bx.classList.contains('sbox') ? [...bx.children] : [bx], h3 = units[0] && units[0].tagName === 'H3' ? units[0] : null;
+        const head = !!s && !!h3 && h3.textContent.toLowerCase().includes(s); let bh = 0;
+        units.forEach(u => { const ok = !s || head || (u !== h3 && u.textContent.toLowerCase().includes(s)); u.classList.toggle('u2sh', !ok); if (ok && s) bh++; });
+        if (h3 && bh) h3.classList.remove('u2sh');
+        if (units[0] !== bx) bx.classList.toggle('u2sh', !!s && !bh); hit += bh; });
+      g.classList.toggle('u2sh', !!s && !hit && !g.querySelector('summary').textContent.toLowerCase().includes(s));
+      if (s && g.querySelector('summary').textContent.toLowerCase().includes(s) && !hit) g.querySelectorAll('.u2sh').forEach(c => c.classList.remove('u2sh'));
+      g.open = s ? !g.classList.contains('u2sh') : opened[i]; n += hit;
+    });
+    $('#u2-main').classList.toggle('u2sh', !!s);
+    $('#u2-sqn').hidden = !s || n > 0 || grps.some(g => !g.classList.contains('u2sh'));
+    if (!s) opened = null;
+  }); }
+
+/* --- первый запуск: три вопроса, один раз --- */
+function u2Onb() {
+  const box = $('#u2-onb'); let step = 0; const ans = {};
+  const steps = [
+    { t: 'На чём ездишь?', p: 'От этого зависят маршруты, скорость и подсказки. Поменять можно в любой момент — кнопкой режима на карте.', k: 'ride',
+      o: [...Object.entries(BIKES).map(([k, b]) => ['b:' + k, '🚴 ' + (b.short || b.name)]), ['foot', '🚶 Пешком'], ['car', '🚗 Автомобиль']],
+      cur: () => curMode() === 'bike' ? 'b:' + RO.bike : curMode() },
+    { t: 'Какой вид экрана?', p: 'Можно поменять в Настройках → Карта и вид.', k: 'theme',
+      o: [['dark', '🌙 Тёмный'], ['md', '🗺 Как Google Maps'], ['green', '🟢 Зелёный']], cur: () => { const t = $('#s-theme button.on'); return t ? t.dataset.t : 'dark'; } },
+    { t: 'Голосовые подсказки?', p: '«Через 200 метров поверните направо» — во время навигации.', k: 'voice',
+      o: [['on', '🔊 Включить'], ['off', '🔇 Без звука']], cur: () => $('#s-voice').checked ? 'on' : 'off' } ];
+  const apply = (k, v) => {
+    if (k === 'ride') { if (v.startsWith('b:')) { setRO({ bike: v.slice(2) }); setMode('bike', true); } else setMode(v, true); }
+    if (k === 'theme') { const o = $(`#s-theme [data-t="${v}"]`); if (o) o.click(); }
+    if (k === 'voice') { const o = $('#s-voice'); o.checked = v === 'on'; o.dispatchEvent(new Event('change')); }
+  };
+  const done = () => { lsSet('onb', 1); box.hidden = true; };
+  const draw = () => {
+    const s = steps[step], cur = ans[s.k] || s.cur();
+    box.innerHTML = `<div class="pg">${steps.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
+      <p style="margin:0 0 6px;font-weight:600">Шаг ${step + 1} из ${steps.length}</p><h2>${esc(s.t)}</h2><p>${esc(s.p)}</p>
+      <div class="ch">${s.o.map(([v, n]) => `<button data-v="${esc(v)}" class="${v === cur ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
+      <div class="ft"><button class="btn pri" id="onb-next">${step < steps.length - 1 ? 'Дальше →' : 'Готово — поехали'}</button><button class="skip" id="onb-skip">Пропустить — настрою сам</button></div>`;
+    $$('#u2-onb .ch button').forEach(b => b.onclick = () => { ans[s.k] = b.dataset.v; apply(s.k, b.dataset.v); draw(); });
+    $('#onb-next').onclick = () => { if (!ans[s.k]) apply(s.k, cur); if (step < steps.length - 1) { step++; draw(); } else done(); };
+    $('#onb-skip').onclick = done;
+  };
+  draw(); box.hidden = false;
+}
+if (U2_FRESH && !lsGet('onb', false) && ui2On() && (!navigator.webdriver || lsGet('onbforce', false))) {
+  const t0 = Date.now(), wait = setInterval(() => { const sp = document.getElementById('splash');
+    if (!sp || sp.hidden || getComputedStyle(sp).display === 'none' || Date.now() - t0 > 8000) { clearInterval(wait); try { u2Onb(); } catch (e) { errLog('первый запуск', e); } } }, 300);
+} else if (!U2_FRESH && !lsGet('onb', false)) lsSet('onb', 1);   // riders from before build 207 are never asked
+
+/* --- итог поездки: one card after «Стоп → Сохранить» --- */
+async function u2Summary(r) {
+  if (!r || !r.id || !document.body.classList.contains('ui2') || (navigator.webdriver && !lsGet('sumforce', false))) return;
+  const pace = ACTS[actOf(r)] && ACTS[actOf(r)].pace, v = rideAvg(r);
+  const avg = pace ? fmtPace(v) : (v * 3.6).toFixed(1);
+  $('#u2-st').textContent = rideTitle(r) + ' · ' + new Date(r.start).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+  $('#u2-sk').textContent = fmtKm(r.dist) + ' км'; $('#u2-sm').textContent = fmtClock(r.movingMs || 0);
+  $('#u2-sa').textContent = avg; $('#u2-sau').textContent = pace ? 'средний темп, мин/км' : 'средняя, км/ч'; $('#u2-sh').textContent = '↑ ' + Math.round(r.asc || 0) + ' м';
+  // the track, drawn flat (no map tiles needed — works offline)
+  const tr0 = (r.track || []).filter(p => p && isFinite(p[0]) && isFinite(p[1]));
+  let path = '';
+  if (tr0.length > 1) {
+    const la = tr0.map(p => p[0]), lo = tr0.map(p => p[1]), k = Math.cos(la[0] * Math.PI / 180);
+    const x0 = Math.min(...lo), x1 = Math.max(...lo), y0 = Math.min(...la), y1 = Math.max(...la);
+    const w = Math.max((x1 - x0) * k, 1e-6), h = Math.max(y1 - y0, 1e-6), s = Math.min(320 / w, 130 / h);
+    const ox = (360 - w * s) / 2, oy = (170 - h * s) / 2, step = Math.max(1, Math.floor(tr0.length / 600));
+    const pts = tr0.filter((_, i) => i % step === 0 || i === tr0.length - 1).map(p => [ox + (p[1] - x0) * k * s, oy + (y1 - p[0]) * s]);
+    path = `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--track,#38bdf8)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`
+      + `<circle cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}" r="7" fill="#10b981" stroke="#fff" stroke-width="3"/><circle cx="${pts[pts.length - 1][0].toFixed(1)}" cy="${pts[pts.length - 1][1].toFixed(1)}" r="7" fill="#ef4444" stroke="#fff" stroke-width="3"/>`;
+  }
+  $('#u2-svg').innerHTML = path; $('#u2-svg').style.display = path ? '' : 'none';
+  // a record against the earlier rides of the same kind
+  let rec = '';
+  try { const all = ((await DB.all('rides')) || []).filter(x => x && x.id !== r.id && actOf(x) === actOf(r));
+    if (all.length >= 2 && r.dist >= 1000) {
+      if (all.every(x => (x.dist || 0) < r.dist)) rec = '🏆 Самая длинная поездка';
+      else if (!pace && r.dist >= 3000 && all.filter(x => x.dist >= 3000).length >= 2 && all.filter(x => x.dist >= 3000).every(x => rideAvg(x) < rideAvg(r))) rec = '🏆 Лучшая средняя скорость';
+    } } catch {}
+  $('#u2-srec').textContent = rec; $('#u2-srec').hidden = !rec;
+  $('#u2-sshare').onclick = () => { $('#u2-sum').hidden = true; openRideShare(r); };
+  $('#u2-sopen').onclick = () => { $('#u2-sum').hidden = true; showTab('history'); HS.fromRoute = null; openRide(r.id); };
+  $('#u2-sok').onclick = () => { $('#u2-sum').hidden = true; };
+  $('#u2-sum').hidden = false;
+}
+$('#u2-sum').addEventListener('click', e => { if (e.target.id === 'u2-sum') $('#u2-sum').hidden = true; });
+{ const qs0 = quickSave; quickSave = function (r, asRoute) { const p = qs0(r, asRoute); try { u2Summary(r); } catch (e) { errLog('итог поездки', e); } return p; }; }
+
+$('#s-ui2').onchange = e => { S.ui2 = e.target.checked; saveS(); ui2Apply(); toast(e.target.checked ? 'Новый вид включён' : 'Вернули прежний вид экранов', 2500); };
+ui2Apply();
 </script>
 </body>
 </html>
