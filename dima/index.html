@@ -60,7 +60,7 @@ svg{display:block}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--line)}
 
 /* Map */
-#map{position:fixed;inset:0;background:#1a222c;z-index:0}
+#map{position:fixed;inset:0;bottom:calc(0px - var(--mapgap,0px));background:#1a222c;z-index:0}   /* --mapgap: v209, see mapGap() */
 .leaflet-container{background:#1a222c;font-family:var(--f)}
 .darkmap .tl-base{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.86) saturate(.55)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--glass-hi);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.5)}
@@ -3015,6 +3015,22 @@ applyWide(); window.addEventListener('resize', applyWide);
 try { let rzT = 0; const fit = () => { clearTimeout(rzT); rzT = setTimeout(() => { try { map.invalidateSize({ pan: false }); } catch {} }, 80); };
   if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.getElementById('map'));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fit(); }); window.addEventListener('orientationchange', fit); window.addEventListener('pageshow', fit); } catch {}
+// v209: iOS 26, the app from the home screen with the see-through status bar: the page may end one status bar short of the
+// screen's bottom (a dark band under the tab bar the height of the status bar — the map ended there). The map is stretched
+// down to the screen's edge; elsewhere (a browser tab, Android, no such gap) nothing changes.
+function mapGap() {
+  let g = 0;
+  try {
+    if (navigator.standalone === true) {
+      const land = innerWidth > innerHeight, sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+      const r = document.getElementById('map').getBoundingClientRect(), d = Math.max(sh - innerHeight, sh - (r.bottom - (mapGap.g || 0)));
+      if (d > 4 && d <= 100) g = Math.round(d);
+    }
+  } catch {}
+  if (mapGap.g !== g) { mapGap.g = g; document.documentElement.style.setProperty('--mapgap', g + 'px'); }
+}
+mapGap(); ['resize', 'orientationchange', 'pageshow'].forEach(ev => window.addEventListener(ev, () => setTimeout(mapGap, 250)));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(mapGap, 250); }); setInterval(mapGap, 2000);
 setInterval(() => { if (document.body.classList.contains('wide') && Nav.route && $('#sheet-ride').hidden) drawElev(); }, 3000); window.addEventListener('orientationchange', () => setTimeout(applyWide, 200));
 function setCompact(on, remember) {
   hudCompact = !!on; $('#hud').classList.toggle('compact', hudCompact);
@@ -4406,7 +4422,7 @@ function fitMini() {
   const bs = $$('#mini .c b').filter(b => b.offsetParent); if (!bs.length) return;
   const key = bs.map(b => b.textContent).join('|') + '|' + innerWidth + '|' + $('#mini').className + '|' + document.body.className;
   if (key === fitMini.k) return; fitMini.k = key;
-  bs.forEach(b => b.style.fontSize = '');
+  bs.forEach(b => { b.style.fontSize = ''; b.parentElement.style.minWidth = ''; });
   for (let pass = 0; pass < 4; pass++) {
     let changed = false;
     for (const b of bs) {
@@ -4415,6 +4431,15 @@ function fitMini() {
     }
     if (!changed) break;
   }
+  // v209: a label wider than its number («км/ч» under a lone «0» showed «к…», «осталось» was cut) gets the room the row has
+  // left over — the numbers keep theirs; with no room left it stays shortened with «…» as before
+  try {
+    const m = $('#mini'), st = getComputedStyle(m), cols = st.gridTemplateColumns.split(' ').map(parseFloat).filter(x => x > 0);
+    let free = m.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - cols.reduce((a, x) => a + x, 0) - (parseFloat(st.columnGap) || 0) * (cols.length - 1);
+    for (const b of bs) { const c = b.parentElement, s = c.querySelector('span'); if (!s) continue;
+      const rg = document.createRange(); rg.selectNodeContents(s); const tw = Math.ceil(rg.getBoundingClientRect().width) + 1;   // the text's own width (scrollWidth rounds down: «км/ч» 28.08 in 28 still read «км…»)
+      const need = tw - c.getBoundingClientRect().width; if (need > 0 && need <= free - 1) { c.style.minWidth = tw + 'px'; free -= need; } }
+  } catch {}
 }
 window.addEventListener('resize', () => { fitMini.k = ''; fitMini(); });
 function renderTicks() {
@@ -11994,12 +12019,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '208';
+const APP_BUILD = '209';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-17', APP_NEWS = "Новый вид: смахните прежнюю панель вниз (или «Свернуть ▼») — сразу вернётся крупная панель поездки, без ожидания. Вернуть прежний вид: Настройки → Основное → «Новый вид экранов».";
+const APP_DATE = '2026-12-17', APP_NEWS = "Подписи на свёрнутой панели («км/ч», «осталось») больше не обрезаются, когда есть место; на iPhone (приложение с экрана «Домой») карта снова до самого низа экрана — без тёмной полосы под меню.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
