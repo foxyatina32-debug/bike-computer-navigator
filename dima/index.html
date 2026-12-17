@@ -1218,7 +1218,7 @@ body.u2r #u2p,body.u2g #u2p{display:block}
 body.u2r #hud .mini,body.u2r #hud .panel,body.u2r #hud .ctrls,body.u2g #hud .mini,body.u2g #hud .panel,body.u2g #hud .ctrls{display:none!important}
 body.u2r{--hud-b:calc(var(--tabs-b) + 30px)}
 body.u2r .tabs{visibility:hidden;pointer-events:none}
-.u2p .up{position:absolute;inset-inline-end:12px;top:-18px;width:46px;height:34px;border-radius:12px;background:var(--glass-btn,#1e293b);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;font-size:18px;font-weight:800}
+.u2p .up{position:absolute;left:50%;transform:translateX(-50%);top:-18px;width:46px;height:34px;border-radius:12px;background:var(--glass-btn,#1e293b);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;font-size:18px;font-weight:800}
 .u2p .rw{display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
 .u2p .v{display:flex;flex-direction:column;align-items:center;min-width:0}
 .u2p .v b{font-size:clamp(28px,9vw,38px);font-weight:800;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
@@ -11994,12 +11994,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '207';
+const APP_BUILD = '208';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-17', APP_NEWS = "Новый вид экранов: в поездке — крупная панель и большие кнопки, «Стоп» держать 1 секунду (вкладки — смахнуть вверх); «▶ Поехали» для маршрута; «Куда едем?» в Маршрутах; поиск и «Основное» в Настройках; итог после поездки. Вернуть прежний вид: Настройки → Основное → «Новый вид экранов».";
+const APP_DATE = '2026-12-17', APP_NEWS = "Новый вид: смахните прежнюю панель вниз (или «Свернуть ▼») — сразу вернётся крупная панель поездки, без ожидания. Вернуть прежний вид: Настройки → Основное → «Новый вид экранов».";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -12830,6 +12830,23 @@ $('#u2-up').onclick = u2Peek; $('#u2-hint').onclick = u2Peek;
   document.addEventListener('pointercancel', () => { y0 = null; }, true); }
 // while the old panel is out (swipe up), any touch on it or on the tabs keeps it out for 20 s more
 document.addEventListener('pointerdown', e => { if (UI2.peek > Date.now() && e.target.closest && e.target.closest('#hud, .tabs')) UI2.peek = Date.now() + 20000; }, true);
+// v208: a swipe down on the old panel (or its «свернуть» button) while it is out brings the big panel back at once — before, the
+// old gesture folded the old panel to its strip (and remembered that) and the big panel came back only after 20 s untouched.
+const u2Peeking = () => UI2.peek > Date.now() && Ride.status === 'rec' && ui2On();
+function u2Back() { UI2.peek = 0; try { setCompact(hudWant()); } catch {} u2Sync(); }
+{ let y0 = null, x0 = 0;
+  const inHud = t => t && t.closest && t.closest('#hud') && !t.closest('#u2p');
+  const go = (x, y, e) => { if (y0 == null) return; const dy = y - y0, dx = x - x0; y0 = null;
+    if (dy > 40 && dy > Math.abs(dx) * 1.5 && u2Peeking()) { e.stopPropagation(); u2Back(); } };
+  document.addEventListener('touchstart', e => { const t = e.touches && e.touches[0]; y0 = t && u2Peeking() && inHud(e.target) ? t.clientY : null; x0 = t ? t.clientX : 0; }, { capture: true, passive: true });
+  document.addEventListener('touchend', e => { const t = e.changedTouches && e.changedTouches[0]; if (t) go(t.clientX, t.clientY, e); else y0 = null; }, true);
+  document.addEventListener('touchcancel', () => { y0 = null; }, true);
+  // a mouse (computer, tests): the same swipe with the button held
+  let my = null, mx = 0;
+  document.addEventListener('pointerdown', e => { my = e.pointerType === 'mouse' && u2Peeking() && inHud(e.target) ? e.clientY : null; mx = e.clientX; }, true);
+  document.addEventListener('pointerup', e => { if (my == null) return; const dy = e.clientY - my, dx = e.clientX - mx; my = null;
+    if (dy > 40 && dy > Math.abs(dx) * 1.5 && u2Peeking()) u2Back(); }, true);
+  document.addEventListener('click', e => { if (u2Peeking() && e.target.closest && e.target.closest('#hud-min')) { e.stopPropagation(); e.preventDefault(); u2Back(); } }, true); }
 $('#u2-pause').onclick = () => $('#c-play').click();
 // «■ Стоп»: held for 1 s (a bump can't end the ride), then the usual «Завершить поездку?»; a keyboard / switch-control click works at once
 { const st = $('#u2-stop'); let t = 0;

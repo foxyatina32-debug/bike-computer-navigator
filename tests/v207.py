@@ -25,7 +25,7 @@ async def main():
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=(LAT0, LON0))
         await pg.wait_for_timeout(600)
         o = await pg.evaluate("({ ui2: document.body.classList.contains('ui2'), qa: getComputedStyle(document.querySelector('#r-mine > .qa')).display, b: APP_BUILD })")
-        check('0.1 build 207; the old screens without the switch (automated browser)', o['b'] == '207' and not o['ui2'], o)
+        check('0.1 build 207; the old screens without the switch (automated browser)', int(o['b']) >= 207 and not o['ui2'], o)
         await b.close()
 
         # ---- 1. the new view on
