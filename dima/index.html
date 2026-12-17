@@ -243,7 +243,19 @@ body.md .ask.nb{background:none}
    «3:33:12» and the distance side by side */
 @media (max-width:400px){body.md .mini .c b:not(#_){font-family:var(--f);letter-spacing:-.03em}}
 /* the look picker: 2 × 2, so «🌙 Тёмный как Google Maps» fits on two lines */
-#s-theme{display:grid;grid-template-columns:1fr 1fr}
+#s-theme{display:grid;grid-template-columns:1fr 1fr}#s-theme button[data-t=green]{grid-column:1/-1}
+/* v206: «Зелёный» — the dark slate layout with an emerald accent and a light map (body.md.mdk.vp); the numbers in colour,
+   a speed bar under them */
+body.md.mdk.vp{--gm-bg:#020617;--gm-s:#0f172a;--gm-s2:#1e293b;--gm-b:#334155;--gm-blue:#10b981;--gm-blue2:#34d399;--gm-tint:rgba(16,185,129,.18);
+  --gm-on:#022c22;--gm-navt:rgba(16,185,129,.22);--gm-navi:#34d399}
+html.vp{--track:#38bdf8}   /* the ridden line blue (the lines read their colour from <html>) */
+body.vp #navb{border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.45)}body.vp #navb #nv-icon{border-radius:16px}
+body.vp #mini{border-radius:22px;border:1px solid #334155;background:rgba(15,23,42,.92)}
+body.vp .tabs{border-radius:22px;border:1px solid #1e293b;background:#020617}
+body.vp #m-speed{color:#fbbf24}body.vp #m-dist{color:#34d399}body.vp #m-time{color:#f8fafc}body.vp #m-rem{color:#7dd3fc}
+.mini .sbar{display:none}
+body.vp .mini .sbar{display:block;order:3;grid-column:1/-1;height:6px;border-radius:99px;background:#1e293b;overflow:hidden;margin:2px 6px 0}
+.mini .sbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#10b981,#fbbf24 60%,#ef4444);transition:width .4s}
 body.md #s-theme{border-radius:24px}body.md #s-theme button{border-radius:18px}
 /* a low screen (a phone on its side): the banner compact as before — «затем …» and the distance left inside it, no strip
    (the strip made the banner so tall that the place card had to hide) */
@@ -1302,6 +1314,7 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
     <div class="c"><b id="m-time">00:00</b><span>время</span></div>
     <div class="c" id="m-rem-c" hidden><b id="m-rem">—</b><span>осталось</span></div>
     <button class="ex" id="hud-max" aria-label="Развернуть панель"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></button>
+    <div class="sbar" id="m-sbar" aria-hidden="true"><i></i></div>
     <div class="ma" id="m-attr"></div>
   </div>
   <div class="panel glass" id="hud-panel">
@@ -1583,7 +1596,7 @@ button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipula
   <h3>Карта</h3>
   <button class="btn" id="s-layers" style="width:100%;margin-bottom:8px">🗂️ Слои карты: основа и поверх</button>
   <h3>Экран</h3>
-  <div class="seg segw" id="s-theme"><button data-t="dark">🌙 Тёмный как Google Maps</button><button data-t="md">🗺 Как Google Maps</button></div>
+  <div class="seg segw" id="s-theme"><button data-t="dark">🌙 Тёмный как Google Maps</button><button data-t="md">🗺 Как Google Maps</button><button data-t="green">🟢 Зелёный — светлая карта</button></div>
   <label class="chk" id="s-gs-wrap"><input type="checkbox" id="s-gsearch" checked> Строка поиска сверху</label>
   <label class="chk"><input type="checkbox" id="s-zoombtns" checked> Кнопки «+» и «−» на карте</label>
   <h3>Маршрут и значок на карте</h3>
@@ -2202,7 +2215,7 @@ S.headingUp = S.orient !== 'north';
 if (S.act === 'run' || S.act === 'hike') S.act = 'walk';
 const saveS = () => lsSet('settings', S);
 // v188: the map follows the look — «Тёмный» darkens it, «Как Google Maps» keeps it light (the «Тёмная карта» switch is gone)
-const darkMapOn = () => !document.body.classList.contains('sun');
+const darkMapOn = () => !document.body.classList.contains('sun') && !document.body.classList.contains('vp');   // v206: «Зелёный» — the map light
 // «Привет, Вело» (microphone listening by itself) is switched off for good at the owner's request: voice only by 🎤.
 if (S.wakeword) { S.wakeword = false; saveS(); }
 if (!S.compassOn2) { S.compassOn2 = 1; S.compass = true; saveS(); }
@@ -2725,6 +2738,7 @@ $('#s-spdb').checked = S.spdBubble !== false; $('#s-spdb').onchange = e => { S.s
 $('#s-preride').checked = S.preRide !== false; $('#s-preride').onchange = e => { S.preRide = e.target.checked; saveS(); if (!S.preRide) preHide(); };
 $('#s-alerts').checked = S.alerts !== false; $('#s-alerts').onchange = e => { S.alerts = e.target.checked; saveS(); try { Nav.aheadCheck(); } catch {} };
 /* --- route colour and rider icon (Profile) --- */
+const VP_ROUTE = '#34c759';   // v206: the route in «Зелёный» (the green chip)
 const ROUTE_COLORS = ['#ff5fae', '#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#00c7be', '#0a84ff', '#5e5ce6', '#bf5af2', '#ffffff', '#111111'];
 function applyRouteColor(c) {
   if (c) document.documentElement.style.setProperty('--route', c); else document.documentElement.style.removeProperty('--route');
@@ -2734,7 +2748,7 @@ function applyRouteColor(c) {
   try { if (typeof previewLayer !== 'undefined' && previewLayer && previewLayer.setStyle) previewLayer.setStyle({ color: col }); } catch {}
 }
 function renderLookSettings() {
-  const cur = (S.routeColor || '#ff5fae').toLowerCase(), custom = !ROUTE_COLORS.includes(cur);
+  const cur = (S.routeColor || (document.body.classList.contains('vp') ? VP_ROUTE : '#ff5fae')).toLowerCase(), custom = !ROUTE_COLORS.includes(cur);
   $('#s-rcol').innerHTML = ROUTE_COLORS.map(c => `<button class="chip${c === cur ? ' on' : ''}" data-c="${c}" style="--c:${c};background:${c}" aria-label="${c}"></button>`).join('')
     + `<label class="chip${custom ? ' on' : ''}" title="Свой цвет" aria-label="Свой цвет"${custom ? ` style="background:${cur}"` : ''}>${custom ? '' : '+'}<input type="color" id="s-rcol-pick" value="${cur}"></label>`;
   $$('#s-rcol [data-c]').forEach(b => b.onclick = () => { S.routeColor = b.dataset.c; saveS(); applyRouteColor(S.routeColor); renderLookSettings(); });
@@ -2771,7 +2785,7 @@ function dayNow() {
 // «Как Google Maps»: День / Контраст are light, Ночь dark, По солнцу by the sun (the look «🌓 По солнцу» likewise: day / night)
 // v187: only two looks are left — «Тёмный» and «Как Google Maps» (always its light day variant). A look saved before
 // («Яркое солнце», «По солнцу», or a Google variant Ночь / Контраст / По солнцу) opens as «Тёмный» / Google day.
-const curTheme = () => S.theme === 'md' ? 'md' : 'dark';
+const curTheme = () => S.theme === 'md' ? 'md' : S.theme === 'green' ? 'green' : 'dark';
 function sunWanted() { return curTheme() === 'md'; }   // the light chrome (.sun) belongs to Google's day look only
 // Roboto and JetBrains Mono (Google's look) — fetched only for «Как Google Maps», kept on the phone by the service worker
 function mdFonts() {
@@ -2784,17 +2798,18 @@ function applyTheme() {
   const on = sunWanted(), was = document.body.classList.contains('sun');
   // v145: «Тёмный» — this layout in its own dark colours; «По солнцу» — the same layout all day: «Тёмный как Google Maps»
   // at night, «Как Google Maps · День» by day (only the colours change at sunrise and sunset, never the buttons)
-  const t = curTheme(), mdk = t === 'dark';
+  const t = curTheme(), vp = t === 'green', mdk = t === 'dark' || vp, wasVp = document.body.classList.contains('vp');   // v206: «Зелёный» — the dark layout, green
   const md = t === 'md' || mdk, mv = mdk ? 'night' : 'day', wasMd = document.body.classList.contains('md');
-  document.body.classList.toggle('sun', on); document.body.classList.toggle('md', md); document.body.classList.toggle('mdk', mdk);
+  document.body.classList.toggle('sun', on); document.body.classList.toggle('md', md); document.body.classList.toggle('mdk', mdk); document.body.classList.toggle('vp', vp); document.documentElement.classList.toggle('vp', vp);
+  if (vp !== wasVp) { if (!S.routeColor) applyRouteColor(vp ? VP_ROUTE : null); try { renderLookSettings(); } catch {} }   // the route green in this look, unless a colour was chosen
   document.body.classList.toggle('mdn', md && !on); document.body.classList.toggle('mdc', md && mv === 'contrast');
   if (md) mdFonts();
   try { $('#s-gs-wrap').hidden = false; $('#s-gsearch').checked = S.gsearch !== false; } catch {}
   try { placeGpxBtn(); } catch {}
   if (md !== wasMd) { try { if (meMarker) { lastIconHdg = 'x'; refreshMe(); } } catch {} }   // Google's blue dot in this look
   $$('#s-theme button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  try { document.querySelector('meta[name=theme-color]').setAttribute('content', mdk ? '#0b1120' : md ? (on ? '#ffffff' : '#1f1f1f') : on ? '#f1f5f9' : '#0d131b'); } catch {}
-  if (on !== was) { try { applySettings(); } catch {} }
+  try { document.querySelector('meta[name=theme-color]').setAttribute('content', vp ? '#020617' : mdk ? '#0b1120' : md ? (on ? '#ffffff' : '#1f1f1f') : on ? '#f1f5f9' : '#0d131b'); } catch {}
+  if (on !== was || vp !== wasVp) { try { applySettings(); } catch {} }
 }
 $$('#s-theme button').forEach(b => b.onclick = () => { S.theme = b.dataset.t; saveS(); applyTheme(); });
 $('#s-gsearch').onchange = e => { S.gsearch = e.target.checked; saveS(); placeGpxBtn(); };
@@ -4238,7 +4253,8 @@ function renderMetrics() {
 }
 function renderDash() {
   const v = curSpeed();
-  $('#m-speed').textContent = kmh0(v); $('#m-dist').textContent = fmtKm(Ride.dist); $('#m-time').textContent = fmtClock(Ride.movingMs);
+  $('#m-speed').textContent = kmh0(v); { const sb = $('#m-sbar i'); if (sb) sb.style.width = Math.min(100, Math.max(0, v * 3.6 / 45 * 100)).toFixed(1) + '%'; }   // v206: speed bar (0…45 km/h)
+  $('#m-dist').textContent = fmtKm(Ride.dist); $('#m-time').textContent = fmtClock(Ride.movingMs);
   renderMetrics(); fitMini();
 }
 // v165: the folded panel's numbers never run into each other. Its columns are as wide as there is room (riding, the play and
@@ -11833,12 +11849,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '205';
+const APP_BUILD = '206';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-14', APP_NEWS = "Крупный план манёвра: в последние метры перед поворотом или разворотом карта приближается ещё сильнее и показывает сам перекрёсток и улицу, куда сворачивать, — в 2D и в 3D";
+const APP_DATE = '2026-12-17', APP_NEWS = "Новый вид «Зелёный» (Настройки → Экран): тёмные панели с зелёным акцентом, светлая карта, цветные цифры скорости, расстояния и остатка и полоса скорости под ними";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
