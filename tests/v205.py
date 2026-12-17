@@ -111,7 +111,7 @@ async def main():
         c2 = await pg.evaluate(CAM)
         check('6.4 3D after the turn: back to 60° behind the rider', c2['w'] == 0 and abs(c2['pitch'] - 60) < 1 and hav(c2['c'], c2['ll']) < 25, c2)
         check('6.5 no JS errors (3D)', not log['errors'], log['errors'][:3])
-        b_ = await pg.evaluate("APP_BUILD"); check('7.1 build 205', b_ == '205', b_)
+        b_ = await pg.evaluate("APP_BUILD"); check('7.1 build 205 or later', int(b_) >= 205, b_)
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())
