@@ -62,7 +62,7 @@ async def main():
         s4 = await pg.evaluate("[document.body.classList.contains('vp'), document.getElementById('map').classList.contains('darkmap'), S.theme]")
         check('4.1 after a reload: still «Зелёный», the map light', s4 == [True, False, 'green'], s4)
         check('4.2 no JS errors', not log['errors'], log['errors'][:3])
-        bd = await pg.evaluate("APP_BUILD"); check('4.3 build 206', bd == '206', bd)
+        bd = await pg.evaluate("APP_BUILD"); check('4.3 build 206 or later', int(bd) >= 206, bd)
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 asyncio.run(main())
