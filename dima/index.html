@@ -3703,6 +3703,27 @@ Spd.onFix = function (f) {
   el.classList.toggle('over', Spd.lim != null && v > Spd.lim + 4);
   if (was) placeGpxBtn();
 };
+// v210: a card on the map (a place, «Что по пути», a trail…) clear of the plates and buttons floating over the map — the place
+// name plate on the left caught the tap meant for «➕ Заехать сюда» (the audit, Safari's engine). After Leaflet's own pan the
+// map moves up or down just enough for the card to sit in a free band of its column (the long-press card keeps clear already).
+const POPOBST = ['#locw', '#t-sos', '#navb', '.top', '#gsearch', '#z-in', '#z-out', '#z-me', '#t-traffic', '#t-mic', '#t-ret', '#t-gpx', '#c-loc', '#t-compass', '#compass-lbl', '#legend-tab', '#legend', '#spdb', '#hud', '.tabs', '#u2-hint'];
+function popClear(pop) {
+  const el = pop && pop.getElement && pop.getElement(); if (!el || !map.hasLayer(pop)) return 0;
+  const r = el.getBoundingClientRect(); if (!r.height) return 0;
+  const box = q => [...document.querySelectorAll(q)].map(e => {
+    if (e.closest('[hidden]') || e.classList.contains('ovh')) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return null;
+    const b = e.getBoundingClientRect(); return b.width && b.height ? b : null; }).filter(Boolean);
+  const M = 8, obs = POPOBST.flatMap(box).filter(o => o.left < r.right + M && o.right > r.left - M).sort((a, b) => a.top - b.top);   // in the card's column
+  if (!obs.some(o => o.top < r.bottom + M && o.bottom > r.top - M)) return 0;
+  const bands = []; let y = 0;
+  for (const o of obs) { if (o.top - M > y) bands.push([y, o.top - M]); y = Math.max(y, o.bottom + M); }
+  if (innerHeight > y) bands.push([y, innerHeight]);
+  let best = null;
+  for (const [a, b] of bands) { if (b - a < r.height) continue; const dy = Math.min(Math.max(r.top, a), b - r.height) - r.top; if (best == null || Math.abs(dy) < Math.abs(best)) best = dy; }
+  if (best) { map.panBy([0, -best], { animate: true }); return best; }
+  return 0;   // no band tall enough: left where Leaflet put it
+}
+map.on('popupopen', e => { clearTimeout(popClear.t); popClear.t = setTimeout(() => { try { popClear(e.popup); } catch (er) { errLog('карточка на карте', er); } }, 380); });
 function spdPos(lim) {
   const el = $('#spdb'); if (el.hidden) return;
   const S0 = 66, M = 8, wide = document.body.classList.contains('wide');
@@ -12019,7 +12040,7 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '209';
+const APP_BUILD = '210';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
