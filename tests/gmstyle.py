@@ -30,11 +30,11 @@ CLS = "['md', 'sun', 'mdn', 'mdc'].filter(c => document.body.classList.contains(
 async def main():
     url = serve(9083); m = Mocks()
     async with async_playwright() as p:
-        # v187: two looks left — «Тёмный» (Google's night layout in its dark colours) and «Как Google Maps» (its light day look)
+        # v187: «Тёмный» (Google's night layout in its dark colours) and «Как Google Maps» (its light day look); v206: + «Зелёный»
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, storage=[['velo:settings', json.dumps({'theme': 'md'})]])
         await pg.evaluate("showTab('profile')")
         v = await pg.evaluate("[...document.querySelectorAll('#s-theme button')].map(b => b.dataset.t)")
-        check('two looks, no Google variants row', v == ['dark', 'md'] and not await pg.evaluate("!!document.getElementById('s-mdv')"), v)
+        check('three looks (v206: + «Зелёный»), no Google variants row', v == ['dark', 'md', 'green'] and not await pg.evaluate("!!document.getElementById('s-mdv')"), v)
         f = await pg.evaluate("[...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href).filter(h => /fontsource/.test(h))")
         check('Roboto + JetBrains Mono (one version, from the libraries\' server, kept by the service worker)', len(f) == 4 and all('cdn.jsdelivr.net/npm/@fontsource/' in h and '@5.2.8/' in h for h in f) and any('jetbrains-mono' in h for h in f), f)
         st = {}
