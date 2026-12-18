@@ -141,7 +141,7 @@ async def main():
           const s = document.getElementById('dl-layer'); s.value = 'ihm_mtb_he'; s.onchange(); setBase('ihm_mtb_en'); const c = s.value; S.dl.pick = false; saveS(); return [a, b, c]; })()""")
         check('5.9 the offline download offers the map shown (Hebrew → English); a layer picked there stays', r == ['ihm_mtb_he', 'ihm_mtb_en', 'ihm_mtb_he'], r)
         # 5.10 the map keys note tells the truth (the keys go to the account when signed in, not into the backup file)
-        t = await pg.evaluate("[...document.querySelectorAll('#sheet-profile p.note')].map(p => p.textContent).filter(t => /Ключ/.test(t)).join(' | ')")
+        t = await pg.evaluate("[...document.querySelectorAll('#sheet-profile p.note:not([data-ai])')].map(p => p.textContent).filter(t => /Ключ/.test(t)).join(' | ')")
         check('5.10 the map keys: no «только на этом телефоне», the account and the backup file told', 'только на этом телефоне' not in t and 'в аккаунт' in t and 'резервной копии' in t, t[:200])
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()

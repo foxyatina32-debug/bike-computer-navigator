@@ -1091,6 +1091,7 @@ body.ridemode #t-ret.offer{opacity:1!important;pointer-events:auto!important}
 .vc-st.err{color:#ff8a7a}.vc-st.ok{color:var(--accent)}
 .vc-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font-size:18px;line-height:1}
 .vc-heard{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.vc-ai{font-size:15px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.14)}   /* v211: ответ ИИ-помощника */
 .vc-ex,.vc-home{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .vc-q{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 12px;font-size:16px}
 .vc-sug{display:grid;gap:4px;max-height:min(42vh,300px);overflow:auto;margin-top:-2px}
@@ -1367,6 +1368,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <div class="vc-row"><button class="vc-mic" id="vc-mic" aria-label="Говорить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><div class="vc-st" id="vc-st"></div><button class="vc-x" id="vc-x" aria-label="Закрыть"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="vc-langs" id="vc-langs"><span id="vc-lang-l"></span><button data-l="ru" lang="ru">RU</button><button data-l="he" lang="he">עב</button><button data-l="en" lang="en">EN</button></div>
   <div class="vc-heard" id="vc-heard" hidden></div>
+  <div class="vc-ai" id="vc-ai" hidden></div>
   <div class="vc-alts" id="vc-alts"></div>
   <div class="vc-row"><input class="vc-q" id="vc-q" dir="auto" type="text" enterkeyhint="go" autocomplete="off"><button class="btn pri" id="vc-go">→</button></div>
   <div class="vc-sug" id="vc-sug" hidden></div>
@@ -1718,6 +1720,12 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <h3>Навигатор по умолчанию</h3>
   <div class="seg" id="s-extnav"><button data-n="auto">Автовыбор</button><button data-n="app">Это приложение</button><button data-n="google">Google Maps</button><button data-n="waze">Waze</button></div>
   <p class="note">«Авто»: маршрут по городу (велосипед «Шоссе»/«Город», покрытие «По дорогам» или почти весь путь по асфальту) ведёт Google Maps в велорежиме, а трассы, тропы и GPX — навигация этого приложения. Кнопка «Навигация» откроет выбранный навигатор. Google Maps ведёт в велорежиме; Waze прокладывает автомобильный маршрут — подходит, чтобы доехать до старта трассы на машине.</p>
+  <h3 id="s-ai-h">🤖 ИИ-помощник</h3>   <!-- v211 -->
+  <p class="note" data-ai style="margin:0 0 6px">С ключом кнопка 🎤 понимает обычную речь: «объедь шоссе и заедем за водой», «кольцо на час по грунту», «как скачать карту без сети?» — и сама строит маршрут, ищет воду и кафе, отвечает про приложение. Ключ Google Gemini бесплатный: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → «Create API key» → скопировать и вставить сюда.</p>
+  <div class="row" style="margin:0 0 6px;gap:6px"><input type="text" id="s-aikey" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:0" aria-label="Ключ Gemini"><button class="btn sm pri" id="s-aisave">Сохранить</button></div>
+  <div class="row" style="margin:0 0 6px;gap:6px"><button class="btn sm" id="s-aitest">Проверить</button><button class="btn sm" id="s-aidel">Удалить ключ</button></div>
+  <div id="s-aist" style="margin:0 0 6px;font-size:13px;color:var(--muted)"></div>
+  <p class="note" data-ai>Ключ хранится только на этом телефоне: его нет на сайте, в резервной копии и в аккаунте. На бесплатном тарифе Google может использовать запросы для улучшения своих продуктов — туда уходят ваши слова, место и маршрут. Без интернета работают простые команды 🎤: «поехали домой», «где вода?», «сколько до финиша?».</p>
   </details>
   <details class="grp" data-g="map"><summary><span>🗺️ Карта и вид</span><small>Слои, тёмная карта, поворот, цвет маршрута</small></summary>
   <h3>Карта</h3>
@@ -12052,12 +12060,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '210';
+const APP_BUILD = '211';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-17', APP_NEWS = "Карточка места на карте («Что по пути», «➕ Заехать сюда») больше не прячется под плашкой с названием места и кнопками: карта сама чуть сдвигается.";
+const APP_DATE = '2026-12-18', APP_NEWS = "ИИ-помощник: с бесплатным ключом Google Gemini (Настройки → «🚴 Поездка и навигация» → «🤖 ИИ-помощник») кнопка 🎤 понимает обычную речь — строит маршрут через нужные места и по нужному покрытию, ищет воду и кафе, отвечает про приложение.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -12312,6 +12320,146 @@ window.addEventListener('hashchange', () => { if (/^#share&/.test(location.hash)
 window.addEventListener('online', () => toast('Интернет есть'));
 window.addEventListener('offline', () => toast('Нет интернета — работают сохранённые маршруты и уже загруженные участки карты', 4000));
 
+/* ================= v211: ИИ-помощник «Вело» (Google Gemini по личному ключу владельца) =================
+   Свободная речь → короткий ответ и действия из заданного списка. Действия выполняет само приложение — теми же функциями,
+   что и простые голосовые команды; ИИ ничего не делает с приложением сам. Ключ лежит только на этом телефоне и вне «velo:»,
+   поэтому его нет ни в резервной копии, ни в синхронизации аккаунта. Без ключа, без сети или при ошибке ИИ работают
+   простые команды, как раньше. */
+const Ai = (() => {
+  const KEY = 'velobanda-ai-key', BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+  const MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest'];   // у каждой модели свой бесплатный лимит: кончился у первой — вторая
+  const key = () => { try { return (localStorage.getItem(KEY) || '').trim(); } catch { return ''; } };
+  const setKey = k => { try { if (k) localStorage.setItem(KEY, k.trim()); else localStorage.removeItem(KEY); } catch {} };
+  const on = () => !!key();
+  const TYPES = ['route', 'loop', 'to_home_km', 'find', 'add_stop', 'ask', 'stop_nav', 'set_home', 'open'];
+  const SCHEMA = {
+    type: 'object',
+    properties: {
+      say: { type: 'string', description: 'Что сказать вслух по-русски: 1–2 коротких предложения, без эмодзи и разметки. Пусто, если ответ скажет само приложение.' },
+      actions: {
+        type: 'array', maxItems: 3, description: 'Действия приложения по порядку (0–3).',
+        items: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: TYPES },
+            to: { type: 'string', description: 'route: место или адрес, «home», «finish» или «широта, долгота»' },
+            via: { type: 'array', maxItems: 3, items: { type: 'string' }, description: 'route: через какие места проехать' },
+            terrain: { type: 'string', enum: ['road', 'mixed', 'off'] },
+            km: { type: 'number' },
+            dir: { type: 'string', enum: ['north', 'east', 'south', 'west'] },
+            climb: { type: 'string', enum: ['flat', 'mod', 'hill'] },
+            from_home: { type: 'boolean' },
+            what: { type: 'string', enum: ['water', 'cafe', 'shop', 'fuel', 'bike', 'climb', 'sunset', 'ahead', 'finish'] },
+            screen: { type: 'string', enum: ['map', 'routes', 'history', 'settings'] },
+            address: { type: 'string' }
+          },
+          required: ['type']
+        }
+      }
+    },
+    required: ['say', 'actions']
+  };
+  const HELP = `СПРАВКА О ПРИЛОЖЕНИИ «ВЕЛОБАНДА»
+Вкладки внизу: «Карта» (запись поездки и навигация), «Маршруты», «История» (сохранённые поездки), «Настройки».
+Запись поездки: кнопка «Старт» на карте; с настройкой «Начинать запись поездки, когда вы поехали» запись начинается сама. На остановках — автопауза. Завершённая поездка сохраняется в «Истории».
+Маршруты: вкладка «Маршруты» → «Построить» — до адреса или по своим точкам, с выбором велосипеда, покрытия и движка. «✨ Куда поедем?» — кольцо, в одну сторону, от дома или домой, из точки в точку, в обведённом участке. «✏️ Маршруты в обведённом участке» — обвести участок пальцем на карте. «A→B Из точки в точку» — старт и финиш на карте. «🏠 Поехали домой» и «🏠 Домой — выбрать длину и дорогу». «Мои» — сохранённые маршруты, они работают без сети. Файл GPX — кнопка «Добавить маршрут» на карте.
+Навигация: голос подсказывает повороты; если сбился — маршрут перестраивается сам (Настройки → «🚴 Поездка и навигация» → «Сбился — автоматически перестраивать маршрут»). «Перед выездом» — погода, закат, вода и сложные места маршрута, когда вы его начинаете. «Впереди…» — мост, ж/д переезд, лестница, шлагбаум, брод, светофор.
+Звук: Настройки → «🚴 Поездка и навигация» → «Навигация» → «Звук (голосовые подсказки навигации)» и кнопка «🔊 Проверить подсказки поворотов».
+Экран: «Не гасить экран, пока приложение открыто» — Настройки → «🚴 Поездка и навигация» → «Экран на руле». Оформление — Настройки → «🗺️ Карта и вид» → «Экран»: «🌙 Тёмный», «🗺 Как Google Maps», «🟢 Зелёный».
+Без сети: Настройки → «💾 Хранилище» → «📥 Подготовить район без сети», офлайн-карта видимой области, офлайн-маршрутизация.
+Копия данных: Настройки → «💾 Данные» → «📦 Сохранить копию». «👤 Аккаунт» — вход по почте, поездки, маршруты и настройки на всех ваших телефонах.
+SOS: кнопка «SOS» на карте — экстренная помощь.
+«Выключить приложение» (в Настройках) сохраняет поездку и маршрут и останавливает GPS, компас, экран и голос.
+Кнопка 🎤 на карте — сказать мне команду или вопрос; можно и написать в поле.
+ИИ-помощник (ключ Gemini): Настройки → «🚴 Поездка и навигация» → «🤖 ИИ-помощник». Без интернета ИИ не работает — остаются простые команды: «поехали домой», «поехали в Модиин», «где вода?», «сколько до финиша?», «кольцо 30 км на север».`;
+  const SYS = `Ты — «Вело», голосовой помощник велокомпьютера «Велобанда» на iPhone (Израиль, MTB и город). С тобой говорит велосипедист, часто прямо на ходу.
+Отвечай только JSON по схеме. say — что сказать вслух: по-русски, 1–2 коротких предложения (до 25 слов), без эмодзи, ссылок и разметки. actions — действия приложения (0–3), выполняются по порядку.
+ДЕЙСТВИЯ
+- route {to, via?, terrain?} — построить маршрут отсюда и начать навигацию. to — место или адрес так, как его назвали (поиск по карте Израиля, можно по-русски или на иврите); «home» — домой; «finish» — к финишу текущего маршрута (перестроить его); или «широта, долгота». via — до 3 мест, через которые проехать. terrain: road — только асфальт и велодорожки, mixed — смешанное, off — грунт и тропы. «Объедь шоссе/трассу», «подальше от машин» → mixed (или off, если просят по грунту); «по асфальту» → road. «Перестрой маршрут…» при идущей навигации → to «finish».
+- loop {km?, dir?, terrain?, climb?, from_home?} — подобрать кольцо отсюда (from_home — от дома). Время в км: на велосипеде около 15 км за час. Без km приложение само задаст вопросы.
+- to_home_km {km} — домой не кратчайшей дорогой, а примерно на km километров.
+- find {what: water|cafe|shop|fuel|bike} — найти ближайшее по маршруту (или вокруг) и назвать. bike — веломагазин или станция ремонта.
+- add_stop — заехать в место, найденное последним (после find): в навигации добавить остановку, без навигации — проложить туда маршрут. «Заедем за водой» → find water, потом add_stop.
+- ask {what: climb|sunset|ahead|finish} — подъём впереди, закат (успеваю ли), что впереди, сколько до финиша.
+- stop_nav — остановить навигацию.
+- set_home {address?} — запомнить дом здесь или по адресу.
+- open {screen: map|routes|history|settings} — открыть вкладку.
+ПРАВИЛА
+- Не выдумывай места, расстояния, время, погоду и факты. Ответы find и ask скажет само приложение — тогда say оставь пустым. Для route, loop и других действий say — коротко, что делаешь («Строю маршрут через парк»).
+- Непонятно или не хватает данных — коротко переспроси в say, actions пустой.
+- Вопрос, как пользоваться приложением, — ответь по справке ниже (actions пустой или open нужной вкладки). Чего нет в справке — честно скажи, что не знаешь.
+- Сам не меняешь настроек, не удаляешь поездок и маршрутов, не звонишь и не пишешь сообщений — скажи, где это сделать.
+- В движении не предлагай подолгу смотреть в экран; безопасность важнее.
+- Обстановка (время, где гонщик, запись, навигация, дом) приходит с каждой фразой — опирайся на неё.
+
+${HELP}`;
+  let hist = [], histAt = 0;
+  const reset = () => { hist = []; histAt = 0; };
+  function err(code, msg) { const e = new Error(msg); e.code = code; return e; }
+  function apiErr(st, j) {
+    const e = (j && j.error) || {}, why = JSON.stringify(e.details || []) + ' ' + (e.status || '') + ' ' + (e.message || '');
+    if (/API_KEY_INVALID|API key not valid/i.test(why)) return err('key', 'ключ не подошёл — проверьте его в Настройках');
+    if (st === 403) return err('key', 'Google не разрешил этот ключ — проверьте его в AI Studio');
+    if (st === 429 || /RESOURCE_EXHAUSTED/.test(why)) return err('quota', 'бесплатный лимит ИИ на сейчас исчерпан — попробуйте позже');
+    if (st === 404) return err('model', 'модель ИИ недоступна');
+    if (st >= 500) return err('busy', 'ИИ Google сейчас занят — попробуйте ещё раз');
+    return err('bad', 'ИИ не понял запрос (' + st + ')');
+  }
+  async function post(model, body, ms) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    try {
+      let r;
+      try { r = await fetch(BASE + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key() }, body: JSON.stringify(body), signal: ac.signal }); }
+      catch (e) { throw ac.signal.aborted ? err('slow', 'ИИ не ответил вовремя') : err('net', 'нет связи с ИИ'); }
+      let j = null; try { j = await r.json(); } catch {}
+      if (!r.ok) throw apiErr(r.status, j);
+      return j;
+    } finally { clearTimeout(t); }
+  }
+  // Ответ модели → { say, actions }: только известные действия, не больше трёх.
+  function clean(j) {
+    const c = j && j.candidates && j.candidates[0], txt = c && c.content && (c.content.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+    if (!txt) throw err('empty', 'ИИ ничего не ответил');
+    let o; try { o = JSON.parse(txt.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '')); } catch { throw err('empty', 'ИИ ответил непонятно'); }
+    const say = typeof o.say === 'string' ? o.say.replace(/[*_#`]/g, '').trim().slice(0, 400) : '';
+    const actions = (Array.isArray(o.actions) ? o.actions : []).filter(a => a && TYPES.includes(a.type)).slice(0, 3);
+    return { say, actions, raw: txt };
+  }
+  async function ask(text, ctx, o = {}) {
+    if (!key()) throw err('nokey', 'нет ключа ИИ');
+    if (Date.now() - histAt > 10 * 60e3) hist = [];   // разговор помнится 10 минут
+    const mine = { role: 'user', parts: [{ text: 'Гонщик сказал: ' + text }] };
+    const now = { role: 'user', parts: [{ text: 'Обстановка сейчас:\n' + ctx + '\n\nГонщик сказал: ' + text }] };
+    const gen = { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, temperature: 0.2 };
+    const body = { systemInstruction: { parts: [{ text: SYS }] }, contents: hist.concat([now]), generationConfig: gen };
+    let last = null;
+    for (const m of o.models || MODELS) {
+      try {
+        let j;
+        try { j = await post(m, body, o.timeout || 20000); }
+        catch (e) {
+          // Модель не приняла схему ответа — тот же запрос, схема только словами в инструкции.
+          if (e.code !== 'bad') throw e;
+          j = await post(m, { ...body, generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }, systemInstruction: { parts: [{ text: SYS + '\n\nСХЕМА ОТВЕТА (JSON): ' + JSON.stringify(SCHEMA) }] } }, o.timeout || 20000);
+        }
+        const res = clean(j);
+        hist = hist.concat([mine, { role: 'model', parts: [{ text: res.raw }] }]).slice(-12); histAt = Date.now();
+        return { say: res.say, actions: res.actions, model: m };
+      } catch (e) {
+        last = e;
+        if (!['quota', 'model', 'busy', 'empty'].includes(e.code)) break;   // ключ, связь, время — другая модель не поможет
+      }
+    }
+    throw last || err('bad', 'ИИ недоступен');
+  }
+  // «Проверить»: короткий запрос без истории.
+  async function test() {
+    const r = await ask('проверка связи: ответь «Связь есть», без действий', 'Проверка ключа из Настроек', { timeout: 20000 });
+    reset(); return r;
+  }
+  return { key, setKey, on, ask, test, reset, SYS, SCHEMA };
+})();
+
 /* ================= Voice commands: «поехали домой», «поехали в Модиин», «поехали 31.95, 34.88» ================= */
 // Speech → text: the browser's own recognizer (Safari: webkitSpeechRecognition). Where it is missing, the text field
 // in the panel still works — the iPhone keyboard has its own dictation (🎤 key).
@@ -12345,7 +12493,7 @@ const Voice = (() => {
   }
   function open(auto = true) {
     wakeStop(); clearTimeout(idleT);
-    el('vc').hidden = false; place(); el('t-mic').classList.add('on'); renderHome(); heard(''); el('vc-alts').innerHTML = '';
+    el('vc').hidden = false; place(); el('t-mic').classList.add('on'); renderHome(); heard(''); aiShow(''); aiEx(); el('vc-alts').innerHTML = '';
     status(SR ? T3('Слушаю…', 'Listening…', 'מקשיב…') : T3('Распознавание речи здесь недоступно — нажмите в поле и 🎤 на клавиатуре', 'Speech recognition is not available here — tap the field and use 🎤 on the keyboard', 'זיהוי דיבור לא זמין כאן — הקישו בשדה והשתמשו ב-🎤 שבמקלדת'));
     if (!auto) return;
     if (SR) listen(); else el('vc-q').focus();
@@ -12610,6 +12758,21 @@ const Voice = (() => {
       const side = SIDE()[Math.round(((bearing(me, q.ll) % 360) + 360) % 360 / 45) % 8];
       return say(T3(`Ближайшая вода — ${sayDist(q.at)}, на ${side}`, `The nearest water is ${sayDist(q.at)} to the ${side}`, `המים הקרובים ביותר במרחק ${sayDist(q.at)}, ל${side}`) + (q.named ? ` — ${q.name}` : ''));
     }
+    if (OPOI_T[what]) {   // v211: кафе, магазин, заправка, велоремонт — так же, как «где вода?» (для ИИ-помощника)
+      if (!f) return say(T3('Нет GPS — не знаю, где вы', "No GPS — I don't know where you are", 'אין GPS — לא יודע איפה אתם'), 'err');
+      const me = [+f.lat, +f.lon], lbl = tr(OPOI_T[what][1]); status(T3('Ищу: ', 'Looking for: ', 'מחפש: ') + lbl + '…');
+      let list;
+      try { list = (await osmRiderPOIs(me)).filter(q => q.type === what); }
+      catch { return say(T3('Не удалось узнать — нет связи', 'Could not find out — no connection', 'לא הצלחתי לברר — אין חיבור'), 'err'); }
+      const q = list[0];
+      if (!q) return say(R ? T3('На ближайших 15 километрах маршрута не отмечено: ', 'Not marked on the next 15 kilometers of the route: ', 'לא מסומן ב-15 הקילומטרים הבאים: ') + lbl : T3('В двух с половиной километрах вокруг не отмечено: ', 'Not marked within two and a half kilometers: ', 'לא מסומן בטווח שניים וחצי קילומטרים: ') + lbl);
+      Voice_last = q;
+      const Lbl = lbl.charAt(0).toUpperCase() + lbl.slice(1), self = q.named && q.name.toLowerCase().includes(lbl.toLowerCase());
+      const nm = self ? '' : q.named ? ` «${q.name}»` : '', who = self ? `«${q.name}»` : Lbl;   // «Кафе Тест», а не «Кафе «Кафе Тест»»
+      if (R) return say(T3(`${who}${nm} через ${sayDist(q.at)} по маршруту`, `${Lbl}${nm} in ${sayDist(q.at)} along the route`, `${Lbl}${nm} בעוד ${sayDist(q.at)} לאורך המסלול`) + (q.off > 30 ? T3(`, ${sayDist(q.off)} в стороне от маршрута`, `, ${sayDist(q.off)} off the route`, `, ${sayDist(q.off)} מהמסלול`) : '') + T3('. Скажите «заехать» — добавлю остановку', '. Say «stop there» to add it as a stop', '. אמרו «לעצור שם» ואוסיף עצירה'));
+      const side = SIDE()[Math.round(((bearing(me, q.ll) % 360) + 360) % 360 / 45) % 8];
+      return say(T3(`Ближайшее: ${self ? who : lbl + nm} — ${sayDist(q.at)}, на ${side}`, `The nearest: ${lbl}${nm} — ${sayDist(q.at)} to the ${side}`, `הקרוב ביותר: ${lbl}${nm} — ${sayDist(q.at)}, ל${side}`));
+    }
     if (what === 'addstop') {
       if (!Voice_last || !R) return say(T3('Сначала спросите, например, «где вода?»', 'Ask first, for example «where is water?»', 'שאלו קודם, למשל «איפה יש מים?»'), 'err');
       const ok = await addStop(Voice_last);
@@ -12653,11 +12816,14 @@ const Voice = (() => {
     return [];
   }
   const shortName = r => (r.name || r.display_name.split(',')[0]).trim();
-  async function run(cands) {
+  async function run(cands, noAi = false) {
     const list = Array.isArray(cands) ? cands : [cands];
     let cmd = null, said = list[0];
     for (const c of list) { cmd = parse(c); if (cmd) { said = c; break; } }
     heard(said);
+    // v211: с ключом ИИ свободную речь понимает ИИ-помощник: всё, что простые правила не узнали, место без «поехали …»,
+    // «поехали …» с условиями («через», «по», «без», «и» …) и длинное «не …». Короткие команды — по-прежнему сразу и без сети.
+    if (!noAi && aiWants(cmd, said)) return aiRun(said, list, cmd);
     if (cmd && (cmd.kind === 'nwyes' || cmd.kind === 'nwno')) {
       await NewWays.answer(cmd.kind === 'nwyes');
       status(cmd.kind === 'nwyes' ? T3('Участок сохранён', 'Section saved', 'הקטע נשמר') : T3('Участок не сохранён', 'Section not saved', 'הקטע לא נשמר'), 'ok'); idleClose(3000); return;
@@ -12705,8 +12871,123 @@ const Voice = (() => {
     } catch (e) { if (my === gen) fail(e); }
     finally { if (my === gen) { busy = false; if (!routed) idleClose(7000); } }
   }
+  /* ---- v211: ИИ-помощник — свободная речь → действия приложения ---- */
+  let aiSeq = 0, exPlain = null;
+  // Что отдать ИИ: только с ключом и при связи; короткие точные команды остаются простыми правилами.
+  const COND = /(?:^|\s)(?:через|по|без|минуя|объезжая|объехать|объедь|избегая|кроме|и|но|только|чтобы|не|покороче|подлиннее|короче|длиннее)(?:\s|$)/;
+  function aiWants(cmd, said) {
+    if (!Ai.on() || navigator.onLine === false) return false;
+    const t = norm(said);
+    if (!cmd) return true;
+    if (cmd.kind === 'place') return !RX.lead.test(t) || COND.test(t.replace(RX.lead, ''));
+    if (cmd.kind === 'neg') return t.split(' ').length > 3;
+    if (cmd.kind === 'gen') return !cmd.q.km;   // «покататься часок по грунту» — длину поймёт ИИ, без вопросов генератора
+    return false;
+  }
+  function aiShow(t) { const b = el('vc-ai'); if (!b) return; b.textContent = t ? '🤖 ' + t : ''; b.hidden = !t; }
+  function aiEx() {
+    const b = el('vc-ex'); if (!b) return;
+    if (exPlain == null) exPlain = b.textContent;
+    b.textContent = Ai.on() ? T3('🤖 ИИ-помощник включён — говорите как обычно: «объедь шоссе и заедем за водой», «кольцо на час по грунту», «как скачать карту без сети?»', '🤖 The AI helper is on — just talk: «avoid the highway and stop for water», «an hour loop off-road»', '🤖 העוזר החכם פועל — פשוט דברו') : exPlain;
+  }
+  // Обстановка для ИИ: время, где вы, запись, навигация, дом, последнее найденное место, велосипед и покрытие.
+  function aiCtx() {
+    const L = [], f = GPS.fix, R = Nav.route;
+    L.push('Время: ' + new Date().toLocaleString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
+    L.push(f ? `Где я: ${(+f.lat).toFixed(4)}, ${(+f.lon).toFixed(4)}` : 'Где я: GPS пока нет');
+    L.push('Запись поездки: ' + (Ride.status === 'rec' ? 'идёт' : Ride.status === 'paused' ? 'на паузе' : 'не идёт') + (Ride.status !== 'idle' ? `, проехано ${fmtKm(Ride.dist)} км` : ''));
+    if (R) {
+      let rem = ''; try { rem = `, осталось ${fmtKm(leftSecs().rem)} км`; } catch {}
+      L.push(`Навигация: «${R.name || 'маршрут'}», всего ${fmtKm(R.total)} км${rem}` + ((Nav.wpts || []).length ? '; остановки: ' + Nav.wpts.map(w => w.name).join(', ') : ''));
+    } else L.push('Навигация: не идёт');
+    const h = home(); L.push(h ? 'Дом: задан (' + h.name + ')' : 'Дом: не задан');
+    if (Voice_last) L.push(`Последнее найденное место: ${Voice_last.name} (${Voice_last.type})`);
+    try { L.push(`Велосипед: ${RO.bike}; покрытие по умолчанию: ${effTerrain()}; вид: ${curMode()}`); } catch {}
+    return L.join('\n');
+  }
+  async function aiRun(said, list, cmd) {
+    const my = ++aiSeq; gen++; busy = true; routed = false; el('vc-alts').innerHTML = ''; aiShow('');
+    status(T3('🤖 Думаю…', '🤖 Thinking…', '🤖 חושב…'));
+    let r;
+    try { r = await Ai.ask(said, aiCtx()); }
+    catch (e) {
+      if (my !== aiSeq) return; busy = false;
+      // ИИ недоступен: то, что простые правила поняли, выполняется как раньше; иначе — почему и что работает без ИИ.
+      if (cmd) { aiShow(T3('ИИ недоступен: ', 'AI unavailable: ', 'הבינה לא זמינה: ') + e.message + T3(' — выполняю как простую команду', ' — running it as a plain command', '')); return run(list, true); }
+      status(T3('ИИ: ', 'AI: ', 'AI: ') + e.message + T3('. Без ИИ работают простые команды: «поехали домой», «где вода?»', '. Plain commands work without AI: «go home», «where is water?»', ''), 'err');
+      idleClose(9000); return;
+    }
+    if (my !== aiSeq) return; busy = false;
+    aiShow(r.say);
+    const acts = r.actions;
+    if (!acts.length || acts.every(a => a.type === 'open')) { status(''); if (r.say) speak(r.say); }   // иначе вслух говорит само действие
+    if (!acts.length) { idleClose(15000); return; }
+    for (const a of acts) {
+      if (my !== aiSeq) return;
+      try { await aiDo(a); } catch (e) { fail(e); return; }
+    }
+  }
+  const TABS = { map: 'rec', routes: 'routes', history: 'history', settings: 'profile' };
+  const DIRS = { north: 0, east: 90, south: 180, west: 270 };
+  async function aiAsk(what) { busy = true; try { await ask(what); } finally { busy = false; } }
+  async function aiDo(a) {
+    const km = +a.km > 0 && +a.km < 400 ? Math.round(+a.km) : 0;
+    if (a.type === 'route') return aiRoute(a);
+    if (a.type === 'loop') {
+      const q = { type: 'loop' };
+      if (km) q.km = km; if (DIRS[a.dir] != null) q.dir = DIRS[a.dir];
+      if (['road', 'mixed', 'off'].includes(a.terrain)) q.terrain = a.terrain; if (['flat', 'mod', 'hill'].includes(a.climb)) q.climb = a.climb;
+      if (a.from_home) q.from = 'home';
+      speak(T3('Подбираю маршруты', 'Finding routes', 'מחפש מסלולים')); close(); genVoice(q); return;
+    }
+    if (a.type === 'to_home_km') return km ? run(`домой ${km} км`, true) : run('поехали домой', true);
+    if (a.type === 'find') return a.what === 'water' || OPOI_T[a.what] ? aiAsk(a.what) : undefined;
+    if (a.type === 'ask') return ['climb', 'sunset', 'ahead', 'finish'].includes(a.what) ? aiAsk(a.what) : undefined;
+    if (a.type === 'add_stop') {
+      if (Nav.route || !Voice_last) return aiAsk('addstop');
+      const my = ++gen; busy = true; routed = false;   // без навигации: маршрут прямо туда
+      try { await go([+Voice_last.ll[0], +Voice_last.ll[1]], Voice_last.name, undefined, my); } catch (e) { if (my === gen) fail(e); } finally { if (my === gen) busy = false; }
+      return;
+    }
+    if (a.type === 'stop_nav') return run('останови навигацию', true);
+    if (a.type === 'set_home') return run(a.address ? 'запомни дом ' + a.address : 'запомни дом', true);
+    if (a.type === 'open' && TABS[a.screen]) { close(); showTab(TABS[a.screen]); }
+  }
+  // Маршрут от ИИ: просто «куда» — та же команда, что «поехали …»; с остановками, покрытием или «к финишу» — здесь.
+  async function aiRoute(a) {
+    const to = String(a.to || '').trim(), via = (Array.isArray(a.via) ? a.via : []).map(v => String(v || '').trim()).filter(Boolean).slice(0, 3);
+    const terrain = ['road', 'mixed', 'off'].includes(a.terrain) ? a.terrain : null, fin = /^finish$/i.test(to), hm = /^home$/i.test(to) || RX.home.test(norm(to));
+    if (!to) throw new Error(T3('не сказано, куда ехать', 'no destination given', 'לא נאמר לאן'));
+    if (!via.length && !terrain && !fin) return run(hm ? 'поехали домой' : coords(to) ? to : 'поехали ' + to, true);
+    const my = ++gen; busy = true; routed = false; el('vc-alts').innerHTML = '';
+    try {
+      const pick = async q => {
+        const c = coords(q); if (c) return { ll: c, name: `${c[0].toFixed(5)}, ${c[1].toFixed(5)}` };
+        status(T3('Ищу «', 'Looking for «', 'מחפש «') + q + '»…');
+        const j = await findPlace(q); if (!j.length) throw new Error(T3('не нашёл место «', 'place not found: «', 'לא מצאתי את «') + q + '»');
+        return { ll: [+j[0].lat, +j[0].lon], name: shortName(j[0]), src: j[0].src };
+      };
+      let dest, name, src, pts = [];
+      if (fin) {
+        const R = Nav.route; if (!R) throw new Error(T3('навигация не идёт — нечего перестраивать', 'no navigation to rebuild', 'אין ניווט'));
+        const e = R.coords[R.coords.length - 1]; dest = [e[0], e[1]]; name = R.name || T3('Финиш', 'Finish', 'סיום');
+        pts = (Nav.wpts || []).map(w => ({ ll: w.ll, name: w.name }));   // остановки, до которых ещё не доехали, остаются
+      } else if (hm) {
+        const h = home(); if (!h) throw new Error(T3('дом ещё не задан — скажите дома «запомни дом»', 'home is not set yet', 'הבית עוד לא הוגדר'));
+        dest = h.ll; name = T3('Домой', 'Home', 'הביתה');
+      } else { const p = await pick(to); if (my !== gen) return; dest = p.ll; name = p.name; src = p.src; }
+      const add = [];
+      for (const v of via) { const p = await pick(v); if (my !== gen) return; add.push({ ll: p.ll, name: p.name, add: true }); }
+      if (fin) {   // старые остановки — только ещё не пройденные; все — по порядку вдоль нынешнего маршрута
+        const R = Nav.route, at = w => { try { return nearOn(R.coords, R.cum, w.ll).along; } catch { return 0; } };
+        pts = pts.concat(add).map(w => ({ w, d: at(w) })).filter(x => x.w.add || x.d > Nav.progress + 50).sort((x, y) => x.d - y.d).map(x => x.w);
+      } else pts = add;
+      await go(dest, name, src, my, { via: pts, terrain });
+    } catch (e) { if (my === gen) fail(e); }
+    finally { if (my === gen) { busy = false; if (!routed) idleClose(7000); } }
+  }
   // A new 🎤 tap while the last command is still searching or building: that one is dropped, the new one is heard.
-  function cancelRun() { if (!busy) return; gen++; busy = false; el('vc-alts').innerHTML = ''; }
+  function cancelRun() { aiSeq++; if (!busy) return; gen++; busy = false; el('vc-alts').innerHTML = ''; }
   // The text as typed → Google Maps app (finds every house number), bicycle directions. No key needed.
   const gmText = q => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}&travelmode=bicycling`;
   const gmRow = q => `<div class="vc-s gm"><div class="tx"><span class="t">🗺 ${esc(T3('Открыть в Google Maps', 'Open in Google Maps', 'פתח ב-Google Maps'))}</span><span class="s">${esc(q)}</span></div><button class="go" data-gm="1" aria-label="Google Maps">➜</button></div>`;
@@ -12734,18 +13015,19 @@ const Voice = (() => {
     const msg = e && e.name === 'AbortError' ? T3('нет ответа сервера', 'no answer from the server', 'השרת לא ענה') : (e && e.message) || String(e);
     status(T3('Маршрут не построен: ', 'No route: ', 'המסלול לא נבנה: ') + tr(msg), 'err'); speak(T3('Маршрут не построен', 'Could not build the route', 'המסלול לא נבנה'));
   }
-  async function go(dest, name, src, g = gen) {
+  async function go(dest, name, src, g = gen, x = {}) {   // v211: x.via — остановки по пути, x.terrain — покрытие (ИИ-помощник)
     if (src === 'google') ensureGoogleBase();
     const f = await waitFix(), me = [f.lat, f.lon]; if (g !== gen) return;
     if (hav(me, dest) < 60) { status(T3('Вы уже на месте', "You're already there", 'אתם כבר שם'), 'ok'); speak(T3('Вы уже на месте', "You're already there", 'אתם כבר שם')); return; }
-    status(T3('Строю маршрут: ', 'Building the route: ', 'בונה מסלול: ') + name + '…');
-    const o = curOpts();
-    const r = await routeVia([me, dest], o, { quiet: true }); if (g !== gen) return;
+    const via = x.via || [], wp = via.length ? { wpts: via.map(v => ({ ll: v.ll, name: v.name })) } : {};
+    status(T3('Строю маршрут: ', 'Building the route: ', 'בונה מסלול: ') + name + (via.length ? T3(' через ', ' via ', ' דרך ') + via.map(v => v.name).join(', ') : '') + '…');
+    const o = x.terrain ? { ...curOpts(), terrain: x.terrain } : curOpts();
+    const r = await routeVia([me, ...via.map(v => v.ll), dest], o, { quiet: true }); if (g !== gen) return;
     if (r.google) ensureGoogleBase();
     try { clearCandidate(); } catch {}
     if (previewNext) { previewNext = false; close(); routeView({ kind: 'plan', kindTxt: tr('Путь') + ' · ' + name, name, line: r.coords }, () => { showTab('routes'); routeSeg('plan'); },
-      () => { Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true }); showTab('rec'); setFollow(true); centerOn(me, 16); }); return; }
-    Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true });
+      () => { Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp }); showTab('rec'); setFollow(true); centerOn(me, 16); }); return; }
+    Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp });
     if (!Nav.route) throw new Error(T3('в маршруте нет точек', 'the route has no points', 'אין נקודות במסלול'));
     const dist = Nav.route.total, km = fmtKm(dist), time = fmtHM(r.gdur || rideTime({ ...r, distance: dist }, o.bike));
     showTab('rec'); setFollow(true); centerOn(me, 16);
@@ -12951,6 +13233,29 @@ $$('#u2-main [data-px]').forEach(x => { const o = $('#' + x.dataset.px); if (o) 
 $$('#u2-theme button').forEach(b => b.onclick = () => { const o = $(`#s-theme [data-t="${b.dataset.t}"]`); if (o) o.click(); u2Set(); });
 $('#u2-rcol').onclick = () => { const g = $('#sheet-profile details[data-g="map"]'); if (g) g.open = true; const c = $('#s-rcol'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 $('#u2-homeb').onclick = () => { showTab('routes'); routeSeg('mine'); };
+// v211: Настройки → «🤖 ИИ-помощник»: ключ Gemini только на этом телефоне.
+{
+  const inp = $('#s-aikey'), st = $('#s-aist');
+  const show = t => { st.textContent = t; };
+  const mask = k => k.length > 10 ? k.slice(0, 4) + '…' + k.slice(-4) : '…';
+  const ph = () => { inp.value = ''; inp.placeholder = Ai.on() ? 'Сохранён: ' + mask(Ai.key()) : 'Вставьте ключ (начинается с AIza…)'; };
+  const idle = () => show(Ai.on() ? 'Ключ сохранён. Нажмите 🎤 и говорите как обычно.' : 'Ключа нет — 🎤 понимает только простые команды.');
+  const check = async () => {
+    if (!Ai.on()) { idle(); return; }
+    if (navigator.onLine === false) { show('Нет интернета — проверю, когда появится связь'); return; }
+    show('Проверяю ключ…');
+    try { await Ai.test(); show('✅ Ключ работает. Нажмите 🎤 и говорите как обычно.'); }
+    catch (e) { show('❌ ' + e.message.charAt(0).toUpperCase() + e.message.slice(1)); }
+  };
+  $('#s-aisave').onclick = () => {
+    const k = inp.value.replace(/\s+/g, '');
+    if (!k) { show('Сначала вставьте ключ в поле'); return; }
+    Ai.setKey(k); Ai.reset(); ph(); check();
+  };
+  $('#s-aitest').onclick = check;
+  $('#s-aidel').onclick = () => { Ai.setKey(''); Ai.reset(); ph(); show('Ключ удалён с телефона. 🎤 понимает простые команды.'); };
+  ph(); idle();
+}
 $('.tabs [data-tab="profile"]').addEventListener('click', () => { try { u2Set(); } catch {} });
 { const q = $('#u2-sq'); let opened = null;
   q.addEventListener('input', () => {
