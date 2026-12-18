@@ -33,7 +33,7 @@ async def main():
         # ---------- the theme
         await pg.evaluate("showTab('profile')")
         names = await pg.evaluate("[...document.querySelectorAll('#s-theme button')].map(b => b.textContent.trim())")
-        check('Settings → Экран: two looks — «Тёмный» and «🗺 Как Google Maps» (v187)', names == ['🌙 Тёмный как Google Maps', '🗺 Как Google Maps'], names)
+        check('Settings → Экран: «Тёмный» and «🗺 Как Google Maps» (v187), «🟢 Зелёный» (v206)', names == ['🌙 Тёмный как Google Maps', '🗺 Как Google Maps', '🟢 Зелёный — светлая карта'], names)
         await pg.click('#s-theme [data-t="md"]'); await pg.wait_for_timeout(300)
         st = await pg.evaluate("({ md: document.body.classList.contains('md'), sun: document.body.classList.contains('sun'), acc: getComputedStyle(document.body).getPropertyValue('--accent').trim(), dark: darkMapOn(), meta: document.querySelector('meta[name=theme-color]').content, saved: lsGet('settings', {}).theme })")
         check('«Как Google Maps» on: light screen, Google blue, the map not darkened, white status bar, remembered', st['md'] and st['sun'] and st['acc'] == '#1a73e8' and not st['dark'] and st['meta'] == '#ffffff' and st['saved'] == 'md', st)
@@ -80,7 +80,7 @@ async def main():
         st = await pg.evaluate("({ cls: ['md', 'mdn', 'mdk', 'sun'].filter(c => document.body.classList.contains(c)).join(' '), acc: getComputedStyle(document.body).getPropertyValue('--accent').trim(), meta: document.querySelector('meta[name=theme-color]').content })")
         # v145: «Тёмный как Google Maps» — this layout in the dark look's colours (the slate screen, the yellow accent)
         check('«Тёмный как Google Maps»: the same layout, dark slate and yellow', st['cls'] == 'md mdn mdk' and st['acc'] == '#fde047' and st['meta'] == '#0b1120', st)
-        # v187: «🌓 По солнцу» is gone — two looks left
+        # v187: «🌓 По солнцу» is gone; v206 added «Зелёный» (tested in v206.py)
         await pg.evaluate("S.theme = 'dark'; applyTheme()")
         check('no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
