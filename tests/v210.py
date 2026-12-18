@@ -47,11 +47,12 @@ async def main():
             # a card already clear: the map does not move
             await pg.evaluate("map.closePopup(); map.setView([32.09, 34.88], 15, { animate: false })"); await pg.wait_for_timeout(300)
             c0 = await pg.evaluate("(() => { const c = map.getCenter(); return [c.lat, c.lng]; })()")
-            await pg.evaluate("""() => { const p = L.point(innerWidth / 2, innerHeight * .55), ll = map.containerPointToLatLng(p); window.__mk2 = L.marker(ll).addTo(map).bindPopup('<div class="pop"><h4>Вода</h4></div>', { autoPan: false }).openPopup(); }""")
+            await pg.evaluate("""() => { const p = L.point(innerWidth / 2, innerHeight * .62), ll = map.containerPointToLatLng(p); window.__mk2 = L.marker(ll).addTo(map).bindPopup('<div class="pop"><h4>Вода</h4></div>', { autoPan: false }).openPopup(); }""")
+            await pg.wait_for_timeout(120)
+            free = await pg.evaluate("""() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return POPOBST.flatMap(q => [...document.querySelectorAll(q)]).filter(e => !e.closest('[hidden]') && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && !e.classList.contains('ovh')).some(e => { const o = e.getBoundingClientRect(); return o.width && o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top; }); }""")   # on something as it opened?
             await pg.wait_for_timeout(1000)
             c1 = await pg.evaluate("(() => { const c = map.getCenter(); return [c.lat, c.lng]; })()")
-            free = await pg.evaluate("""() => { const r = document.querySelector('.leaflet-popup').getBoundingClientRect(); return POPOBST.flatMap(q => [...document.querySelectorAll(q)]).filter(e => !e.closest('[hidden]') && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && !e.classList.contains('ovh')).some(e => { const o = e.getBoundingClientRect(); return o.width && o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top; }); }""")
-            check(f'[{name}] a card on open map: the map stays put', free or (abs(c0[0] - c1[0]) < 1e-9 and abs(c0[1] - c1[1]) < 1e-9), [c0, c1, free])
+            check(f'[{name}] a card that opens on nothing: the map stays put', free or (abs(c0[0] - c1[0]) < 1e-9 and abs(c0[1] - c1[1]) < 1e-9), [c0, c1, free])
             check(f'[{name}] no JS errors', not log['errors'], log['errors'][:3])
             await b.close()
     ok = sum(RES); print(f'\n{ok}/{len(RES)} passed'); sys.exit(0 if ok == len(RES) else 1)
