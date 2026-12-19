@@ -1842,7 +1842,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <h3>Перезапуски</h3>
   <p class="note" style="margin-top:0">Почему приложение запускалось заново — по последним 30 случаям.</p>
   <div id="life-list" class="life-list"></div>
-  <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="life-copy">Скопировать журнал</button></div>
+  <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="life-copy">Скопировать журнал</button><button class="btn sm" id="life-clear">Очистить</button></div>
   <h3 id="err-h">Журнал ошибок</h3>
   <p class="note" style="margin-top:0">Сбои, которые приложение пережило без остановки, — последние 50. Если что-то работает не так, скопируйте журнал и пришлите его.</p>
   <div id="err-list" class="life-list"></div>
@@ -2205,6 +2205,7 @@ const Life = {
   beat() { if (this.gone) return; this.save({ t: Date.now(), vis: document.visibilityState, ctx: this.ctx(), closed: false, build: this.build }); },
   plan(why) { this.save({ plan: why, planAt: Date.now() }); },   // a reload (or switching off) the app does itself
   list() { try { return JSON.parse(localStorage.getItem(this.L) || '[]'); } catch { return []; } },
+  clear() { try { localStorage.removeItem(this.L); } catch {} },   // v212: «Очистить» в «Перезапусках»
   // called once APP_BUILD is known: what ended the previous run
   record(build) {
     this.build = build; const pv = this.prev, now = Date.now(); let why = null;
@@ -12060,12 +12061,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '211';
+const APP_BUILD = '212';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-18', APP_NEWS = "ИИ-помощник: с бесплатным ключом Google Gemini (Настройки → «🚴 Поездка и навигация» → «🤖 ИИ-помощник») кнопка 🎤 понимает обычную речь — строит маршрут через нужные места и по нужному покрытию, ищет воду и кафе, отвечает про приложение.";
+const APP_DATE = '2026-12-19', APP_NEWS = "Список перезапусков можно очистить: Настройки → «ℹ️ О приложении» → «Перезапуски» → «Очистить».";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -12229,6 +12230,7 @@ function renderLife() { const L = Life.list(), el = $('#life-list'); if (!el) re
 { const g = document.querySelector('details.grp[data-g="about"]'); if (g) g.addEventListener('toggle', () => { if (g.open) renderLife(); }); renderLife(); }
 $('#life-copy').onclick = async () => { const t = `Велобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (Life.list().map(e => Life.line(e)).join('\n') || 'Перезапусков не было');
   try { await navigator.clipboard.writeText(t); toast('Журнал перезапусков скопирован'); } catch { toast('Не удалось скопировать — выделите текст в списке', 3500); } };
+$('#life-clear').onclick = () => { Life.clear(); renderLife(); toast('Список перезапусков очищен'); };
 // v204: the error journal in «О приложении» (filled when the group opens; a new error refreshes it only while it is open)
 function renderErrLog(live) { const el = $('#err-list'), h = $('#err-h'); if (!el) return;
   const g = document.querySelector('details.grp[data-g="about"]'); if (live && g && !g.open) return;
