@@ -6238,6 +6238,17 @@ const Nav = {
     say('Старт и финиш перенесены');
     toast(`🔁 Старт и финиш здесь · ${fmtKm(this.route.total)} км` + (how ? ' · ' + how : ''), 5000);
   },
+  // v213: «Старт отсюда» from a long press on a route being ridden — the line from moveStart(), the stops passed over dropped.
+  async startFrom(p) {
+    const r = this.route; if (!r || !okLL(p)) return;
+    const m = await moveStart(r.coords, p, rrOpts(r), this.wpts, this.loopTrip() || isLoopCoords(r.coords));
+    if (!m || this.route !== r) return;
+    const base = r.name.replace(/ · новый старт$/, '');
+    this.set({ name: base + ' · новый старт', coords: m.coords, opts: r.opts, wpts: m.wpts, noAsk: true, flag: true, startLL: [p[0], p[1]] });
+    if (GPS.fix && hav([GPS.fix.lat, GPS.fix.lon], m.coords[0]) > 80) { this.toStart = true; this.lost = false; this.onFix(GPS.fix); }
+    say(PR3('Старт перенесён', 'The start is moved', 'נקודת ההתחלה הועברה'));
+    toast(moveStartTxt(m, this.route.total), 5000);
+  },
   pick(on) {
     this.picking = on; $('#pick-bar').hidden = !on;
     if (on) { $('#ask-join').hidden = true; this.choosing = false; showTab('rec'); setFollow(false); setTimeout(() => { if (this.line) fitB(this.line.getBounds()); }, 80); }
@@ -6983,16 +6994,79 @@ function placePopup(ll, title, pin) {
     const top = Math.max(0, ...['#gsearch', '.top', '#locw'].map(vis).filter(Boolean).map(r => r.bottom));
     const hr = vis('#hud'); tl = [12, top + 10]; br = [12, hr ? Math.max(0, innerHeight - hr.top + 10) : 12];
   }
-  const pop = L.popup({ offset: gsPin ? [0, -32] : [0, 7], autoPanPaddingTopLeft: tl, autoPanPaddingBottomRight: br }).setLatLng(ll).setContent(`<div class="pop">${head}<div class="row"><button class="btn pri sm" data-pp="here">Маршрут сюда</button><button class="btn sm" data-pp="add">Добавить точку</button></div><div class="row" style="margin-top:6px"><button class="btn sm gm" data-pp="gm">Google Maps</button><button class="btn sm wz" data-pp="wz">Waze</button></div></div>`).openOn(map);
+  const pop = L.popup({ offset: gsPin ? [0, -32] : [0, 7], autoPanPaddingTopLeft: tl, autoPanPaddingBottomRight: br }).setLatLng(ll).setContent(`<div class="pop">${head}<div class="row"><button class="btn pri sm" data-pp="here">Маршрут сюда</button><button class="btn sm" data-pp="add">Добавить точку</button></div><div class="row" style="margin-top:6px"><button class="btn sm" data-pp="start">📍 ${esc(PR3('Старт отсюда', 'Start from here', 'התחלה מכאן'))}</button></div><div class="row" style="margin-top:6px"><button class="btn sm gm" data-pp="gm">Google Maps</button><button class="btn sm wz" data-pp="wz">Waze</button></div></div>`).openOn(map);
   pop.on('remove', () => { if (gsPin && !map.hasLayer(pop)) gsUnpin(); });
   const el = pop.getElement();
   // v186: «Маршрут сюда» asks how to go (there by different ways, a loop through it, or the shortest at once) — up to 10 options
-  el.querySelector('[data-pp="here"]').onclick = () => { map.closePopup(); areaShow(null); genOpen({ dest: { ll: [ll[0], ll[1]], name: title || '' } }, false); };
+  el.querySelector('[data-pp="here"]').onclick = () => { map.closePopup();
+    // v213: after «Старт отсюда» (a lone start of your own in the planner) — the route goes from that start, not from you
+    if (!$('#pl-fromgps').checked && Plan.wps.length === 1) { addWp([ll[0], ll[1]], title || 'Точка на карте'); showTab('routes'); routeSeg('plan'); buildPlan(null, true); return; }
+    areaShow(null); genOpen({ dest: { ll: [ll[0], ll[1]], name: title || '' } }, false); };
   el.querySelector('[data-pp="add"]').onclick = () => { map.closePopup(); addWp(ll); showTab('routes'); routeSeg('plan'); };
+  el.querySelector('[data-pp="start"]').onclick = () => { map.closePopup(); startHere([ll[0], ll[1]], title); };
   el.querySelector('[data-pp="gm"]').onclick = () => { map.closePopup(); openExt('google', ll); };
   el.querySelector('[data-pp="wz"]').onclick = () => { map.closePopup(); openExt('waze', ll); };
 }
 map.on('contextmenu', e => placePopup([e.latlng.lat, e.latlng.lng]));
+// v213: «Старт отсюда» — the line c started at p. On the line: a loop is turned round (start and finish here), a one-way
+// route goes from here to the same finish. Away from the line: a way to the nearest point of the route first (for a loop —
+// and back from it at the end). The stops passed over at the beginning of a one-way route are dropped. null: nothing to do.
+async function moveStart(c, p, opts, wpts, loop) {
+  const cum = cumDist(c), total = cum[cum.length - 1];
+  const near = q => { const lat0 = q[0] * D2R, mx = 111320 * Math.cos(lat0), my = 110540; let best = null;
+    for (let i = 0; i < c.length - 1; i++) { const a = c[i], b = c[i + 1], ax = (a[1] - q[1]) * mx, ay = (a[0] - q[0]) * my, dx = (b[1] - a[1]) * mx, dy = (b[0] - a[0]) * my, L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0, d = Math.hypot(ax + t * dx, ay + t * dy);
+      if (!best || d < best.dist) best = { dist: d, seg: i, pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] != null && b[2] != null ? a[2] + (b[2] - a[2]) * t : null] }; }
+    best.at = cum[best.seg] + hav(c[best.seg], best.pt); return best; };
+  const n = near(p), at = n.at;
+  if (n.dist < 30 && (at < 30 || (loop && total - at < 30))) { toast(PR3('Это и так старт маршрута', 'This is the start already', 'זאת כבר נקודת ההתחלה')); return null; }
+  if (!loop && total - at < 50) { toast(PR3('Это финиш маршрута — выберите точку раньше', 'This is the finish — pick a point before it', 'זה הסיום — בחרו נקודה לפניו')); return null; }
+  let lead = [], how = '';
+  if (n.dist > 40) {
+    toast(PR3('Прокладываю путь от этой точки до маршрута…', 'Routing from here to the route…', 'מחשב דרך מכאן אל המסלול…'));
+    try {
+      const res = await routeVia([[p[0], p[1]], [n.pt[0], n.pt[1]]], opts || curOpts(), { quiet: true });
+      if (!res || !res.coords || res.coords.length < 2) throw new Error('нет пути');
+      lead = res.coords.slice();
+    } catch (e) { lead = [[p[0], p[1], null], n.pt]; how = PR3('до маршрута по прямой', 'straight to the route', 'בקו ישר אל המסלול'); }
+    if (hav(lead[0], p) > 3) lead.unshift([p[0], p[1], null]);
+    if (hav(lead[lead.length - 1], n.pt) > 3) lead.push(n.pt);
+    if (!how) how = PR3('до маршрута', 'to the route', 'אל המסלול') + ' ' + fmtKm(cumDist(lead).pop()) + ' ' + tr('км');
+  }
+  const main = loop ? [n.pt].concat(c.slice(n.seg + 1), c.slice(1, n.seg + 1), [n.pt]) : [n.pt].concat(c.slice(n.seg + 1));
+  let coords = lead.length ? lead.slice(0, -1).concat(main, loop ? lead.slice(0, -1).reverse() : []) : main;
+  coords = coords.filter((q, i) => i === 0 || hav(q, coords[i - 1]) > 0.5);
+  const w = loop ? (wpts || []) : (wpts || []).filter(x => x && okLL(x.ll) && near(x.ll).at > at);
+  return { coords, wpts: w, how, loop };
+}
+const moveStartTxt = (m, len) => `📍 ${m.loop ? PR3('Старт и финиш здесь', 'Start and finish here', 'התחלה וסיום כאן') : PR3('Старт здесь', 'Start here', 'התחלה כאן')} · ${fmtKm(len)} ${tr('км')}` + (m.how ? ' · ' + m.how : '');
+// v213: a route seen on its card before «Поехали» («Мои», «Трассы», the generator…) — the card shows it from the new start;
+// «Поехали» then rides that line (as after «⇆ Развернуть»)
+async function pvStartFrom(p) {
+  const it = NPV.it; if (!it || !it.line) return;
+  if (it.kind === 'rk' || (it.parts && it.parts.length > 1)) { toast(PR3('У этого маршрута нельзя перенести старт', 'The start of this route cannot be moved', 'אי אפשר להזיז את ההתחלה של המסלול הזה')); return; }
+  const back = NPV.back, go = NPV.go, c = it.line;
+  const m = await moveStart(c, p, it.opts, it.wpts, isLoopCoords(c));
+  if (!m || NPV.it !== it) return;
+  const base = String(it.name || tr('Маршрут')).replace(/ · новый старт$/, '');
+  routeView({ ...it, line: m.coords, wpts: m.wpts, name: base + ' · новый старт', moved: true, len: undefined, d: undefined, osrmSteps: undefined }, back, go);
+  toast(moveStartTxt(m, cumDist(m.coords).pop()), 5000);
+}
+// v213: «Старт отсюда». A route seen on its card: it starts here (pvStartFrom). The planner being worked on (its sheet open with points or a built route): this place becomes its
+// start (instead of «my location», or instead of the first point) and a built route is rebuilt. Otherwise a route on the
+// map starts here (Nav.startFrom). With neither, the planner opens with this start — the finish is the next point.
+function startHere(ll, name) {
+  const planning = !$('#sheet-routes').hidden && !$('#r-plan').hidden && (Plan.cand || Plan.wps.length);
+  if (NPV.it && !$('#nr-pv').hidden) { gsUnpin(); pvStartFrom(ll); return; }
+  if (Nav.route && !planning) { gsUnpin(); Nav.startFrom(ll); return; }
+  const had = !!Plan.cand, w = { ll, name: name || PR3('Старт', 'Start', 'התחלה') + ` ${ll[0].toFixed(4)}, ${ll[1].toFixed(4)}` };
+  if ($('#pl-fromgps').checked) { $('#pl-fromgps').checked = false; Plan.wps.unshift(w); }
+  else if (Plan.wps.length >= 2) Plan.wps[0] = w; else Plan.wps.unshift(w);
+  planChanged(); renderWps(); showTab('routes'); routeSeg('plan');
+  if (Plan.wps.length >= 2) { if (had) buildPlan(); else toast(PR3('📍 Старт здесь — нажмите «Построить»', '📍 Start here — tap «Build»', '📍 התחלה כאן — הקישו «בנה»'), 4000); return; }
+  $('#pl-tap').checked = true; syncTapMode();
+  toast(PR3('📍 Старт здесь. Теперь нажмите на карту или найдите, куда ехать', '📍 Start here. Now tap the map or search where to go', '📍 התחלה כאן. עכשיו הקישו על המפה או חפשו לאן'), 5000);
+}
 async function buildPlan(pre, view) {   // v186: view — the route opened on the map first («Поехали» / «Назад»)
   const pts = Plan.wps.map(w => w.ll);
   if ($('#pl-fromgps').checked) { const me = planStart(); if (!me) { gpsWait('Жду GPS… или снимите галочку «Старт из моего местоположения»', 4000); return; } pts.unshift(me); }
@@ -9943,7 +10017,7 @@ $('#nr-pv-near').onclick = () => pvJoin('near');
 $('#nr-pv-back').onclick = () => { const b = NPV.back; nearPvClose(); if (b) b(); else { showTab('routes'); routeSeg('trails'); } };
 $('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it;
   // v181: turned round on the card — ridden that way (the place's own start knew only the line it was given)
-  if (it && it.rev && g) { nearPvClose(); showTab('rec'); Nav.set({ name: it.name, coords: it.line, wpts: it.wpts || [], ...(it.opts ? { opts: it.opts } : {}), ...(it.kind === 'mine' && it.id ? { rid: it.id } : {}) }); setFollow(true); return; }
+  if (it && (it.rev || it.moved) && g) { nearPvClose(); showTab('rec'); Nav.set({ name: it.name, coords: it.line, wpts: it.wpts || [], ...(it.opts ? { opts: it.opts } : {}), ...(it.kind === 'mine' && it.id ? { rid: it.id } : {}) }); setFollow(true); return; }
   if (g) { nearPvClose(); g(it); } else nearGo(it); };
 // v181: «⇆ Обратно» on the card — the same route from its finish to its start, seen again before riding it
 // v190: send the route seen on the card; for a route from a link — open it in Google Maps or save its GPX
@@ -12074,7 +12148,7 @@ Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-19', APP_NEWS = "Мелкие исправления по аудиту: значок кольца ↻ виден на любом телефоне, ✨ и 🌙 на жёлтых кнопках заметнее, в окне SOS объяснён номер 102.";
+const APP_DATE = '2026-12-19', APP_NEWS = "Долгое нажатие на карту → «📍 Старт отсюда»: готовый маршрут (и на карточке перед «Поехали») начнётся с этой точки (кольцо повернётся, старт и финиш здесь), а без маршрута точка станет стартом в «Построить». Мелкие исправления по аудиту: значок кольца ↻ виден на любом телефоне, ✨ и 🌙 на жёлтых кнопках заметнее, в окне SOS объяснён номер 102.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
