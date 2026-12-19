@@ -98,7 +98,7 @@ async def main():
         lab = await pg.evaluate("""({ ign: document.getElementById('nv-ignore').textContent, back: document.getElementById('nav-back').textContent, ret: document.getElementById('nav-ret').textContent,
           rb: document.querySelector('#rt-back b').textContent, rl: document.querySelector('#rt-loop b').textContent, rev: document.getElementById('nr-pv-rev').textContent })""")
         check('4.1 «Скрыть на 2 мин» instead of «Игнорировать»', lab['ign'] == 'Скрыть на 2 мин', lab['ign'])
-        check('4.2 the ways back say what they do', lab['back'] == lab['rb'] == '⇄ Вернуться той же дорогой' and lab['ret'] == lab['rl'] == '⟳ Вернуться другой дорогой', lab)
+        check('4.2 the ways back say what they do', lab['back'] == lab['rb'] == '⇄ Вернуться той же дорогой' and lab['ret'].strip() == lab['rl'].strip() == 'Вернуться другой дорогой', lab)
         check('4.3 the preview turns the route round: «⇆ Развернуть»', lab['rev'] == '⇆ Развернуть', lab['rev'])
         await pg.evaluate("Nav.ignoreOffUntil = 0; 0")
         src = await pg.evaluate("document.getElementById('nv-ignore').onclick.toString()")

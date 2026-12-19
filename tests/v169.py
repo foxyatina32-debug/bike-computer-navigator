@@ -40,7 +40,7 @@ async def main():
         await tap_len(0); await pg.evaluate("document.getElementById('nr-loop').click()"); await pg.wait_for_timeout(150)
         r = sorted(await pg.evaluate(LIST)); check('«Только кольца»: the three loops', r == ['Bike loop 32', 'MTB loop 15', 'My loop 45'], r)
         s = await pg.evaluate("[...document.querySelectorAll('#nr-list .nrit .s')].map(e => e.textContent)")
-        check('a loop is marked «⟳ кольцо» in the list', s and all('⟳ кольцо' in x for x in s), s)
+        check('a loop is marked «↻ кольцо» in the list', s and all(' '.join(x.split()).endswith('· кольцо') or '· кольцо ·' in ' '.join(x.split()) for x in s), s)
         await pg.evaluate("document.querySelector('#nr-k [data-k=\"mtb\"]').click()"); await pg.wait_for_timeout(150)
         r = await pg.evaluate(LIST); check('with the kind: MTB + loops → the MTB loop only', r == ['MTB loop 15'], r)
         await tap_len(3)

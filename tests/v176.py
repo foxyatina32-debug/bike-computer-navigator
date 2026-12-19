@@ -49,7 +49,7 @@ async def main():
         await pg.wait_for_function("document.querySelectorAll('#nr-list .item').length > 1", timeout=15000)
         L = await pg.evaluate(LIST)
         check('1. «Трассы рядом»: the Rochvim Kavuh routes whose start is within 15 km join the OSM ones, nearest first; the far one not', [x['t'] for x in L] == ['סינגל בן שמן', 'יער בן שמן — סינגל', 'Modiin hills'], [x['t'] for x in L])
-        check('1b. marked «Rochvim Kavuh · difficulty», the length, «⟳ кольцо», «до старта»', L[1]['s'].startswith('Rochvim Kavuh · בינוני · 18.0 км · ⟳ кольцо · до старта 3') and 'до старта 8' in L[2]['s'], [L[1]['s'], L[2]['s']])
+        check('1b. marked «Rochvim Kavuh · difficulty», the length, «↻ кольцо», «до старта»', ' '.join(L[1]['s'].split()).startswith('Rochvim Kavuh · בינוני · 18.0 км · кольцо · до старта 3') and 'до старта 8' in L[2]['s'], [L[1]['s'], L[2]['s']])
         check('1c. a full catalog read this week: nothing more asked from the site', m.rk == 0, m.rk)
         await pg.click('#nr-k [data-k="rk"]'); await pg.wait_for_timeout(200)
         check('2. the «Rochvim Kavuh» filter: only theirs', [x['t'] for x in await pg.evaluate(LIST)] == ['יער בן שמן — סינגל', 'Modiin hills'])

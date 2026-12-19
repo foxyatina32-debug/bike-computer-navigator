@@ -67,7 +67,7 @@ async def main():
         check('a result: the name and the area', 'Тель-Авив' in txt, txt)
         await pg.click('#gs-res [data-gi="0"]'); await pg.wait_for_timeout(700)
         pop = await pg.evaluate("(() => { const p = document.querySelector('.leaflet-popup'); if (!p) return null; const r = p.getBoundingClientRect(); return { t: r.top, b: r.bottom, h4: p.querySelector('h4').textContent, btn: [...p.querySelectorAll('[data-pp]')].map(x => x.dataset.pp) }; })()")
-        check('a tap: the place card (Маршрут сюда / Добавить точку / Google Maps / Waze)', pop and pop['h4'] == 'Тель-Авив' and pop['btn'] == ['here', 'add', 'gm', 'wz'], pop)
+        check('a tap: the place card (Маршрут сюда / Добавить точку / Старт отсюда / Google Maps / Waze)', pop and pop['h4'] == 'Тель-Авив' and pop['btn'] == ['here', 'add', 'start', 'gm', 'wz'], pop)
         check('…with a red pin, the results card closed, the map not following', await pg.evaluate("!!document.querySelector('.leaflet-marker-pane .gpin') && document.getElementById('gs-res').hidden && !GPS.follow"))
         lw, hud = await rect(pg, '#locw'), await rect(pg, '#hud')
         low = max(x['b'] for x in (pill, top, lw) if x and x['vis'])
