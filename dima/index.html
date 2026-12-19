@@ -1000,6 +1000,12 @@ body.n3 #map .leaflet-pane{visibility:hidden}
 .n3-me{width:46px;height:46px;pointer-events:none}
 .n3-me svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 #t-3d.on{background:var(--accent);color:#111}
+/* v213: the loop arrow as a drawn icon (the ⟳ character showed as □ where the font lacks it); it takes the text colour */
+.lp{display:inline-block;width:1em;height:1em;vertical-align:-.14em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.6-5.9'/%3E%3Cpath d='M20 3.5v5h-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.6-5.9'/%3E%3Cpath d='M20 3.5v5h-5'/%3E%3C/svg%3E") center/contain no-repeat}
+/* v213: an emoji on a yellow button (✨, the chosen 🌙) gets a thin dark outline — yellow on yellow was hard to see */
+#gen-open > b,.seg button.on .em{display:inline-block;filter:drop-shadow(0 0 .6px rgba(0,0,0,.95)) drop-shadow(0 0 .6px rgba(0,0,0,.95))}
+/* v213: a picture not made yet is not shown (no empty frame before «Готовлю картинку…» is done) */
+.shimg img:not([src]){display:none}
 /* v203: 3D navigation flat (seen from above, turning with the road; the street names always upright) or tilted */
 #t-tilt svg{width:22px;height:22px}#t-tilt .tl-3d{display:none}#t-tilt.flat .tl-flat{display:none}#t-tilt.flat .tl-3d{display:block}
 /* v162: drawing an area for routes */
@@ -1357,7 +1363,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <div class="r pv" id="locw-pv" hidden><span class="i">▼</span><span class="n" id="locw-pv-n"></span></div>
 </div>
 <button class="gpxfab addfab" id="t-gpx" aria-label="Добавить маршрут"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Маршрут</button>
-<button class="gpxfab addfab retfab" id="t-ret" hidden aria-label="Сделать маршрут кольцевым">⟳ Кольцом</button>
+<button class="gpxfab addfab retfab" id="t-ret" hidden aria-label="Сделать маршрут кольцевым"><span class="lp" aria-hidden="true"></span> Кольцом</button>
 <button class="gpxfab micfab" id="t-mic" aria-label="Голосовая команда"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
 <div class="spdb" id="spdb" hidden><b id="spdb-v">0</b><small>км/ч</small><i id="spdb-lim" hidden></i></div>
 <button class="gpxfab trafb" id="t-traffic" hidden aria-label="Пробки на дорогах">🚦</button>
@@ -1484,11 +1490,11 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
       <button class="btn" id="pl-ab" hidden style="justify-content:flex-start;gap:10px"><b style="color:var(--accent)">A→B</b> Из точки в точку: старт и финиш на карте, варианты</button>
       <h3 id="pl-own" style="margin:6px 0 0">До адреса или по своим точкам</h3>
       <div class="loopbox" id="pl-loopbox">
-        <div class="row" style="flex-wrap:nowrap"><button class="btn" id="pl-loop" style="flex:1;justify-content:flex-start;gap:10px"><b style="color:var(--accent)">⟳</b> Кольцо от меня</button><input type="number" id="pl-loop-km" min="3" max="200" step="1" value="20" inputmode="numeric" aria-label="Длина кольца, км" style="width:64px"><span>км</span></div>
+        <div class="row" style="flex-wrap:nowrap"><button class="btn" id="pl-loop" style="flex:1;justify-content:flex-start;gap:10px"><b style="color:var(--accent)"><span class="lp" aria-hidden="true"></span></b> Кольцо от меня</button><input type="number" id="pl-loop-km" min="3" max="200" step="1" value="20" inputmode="numeric" aria-label="Длина кольца, км" style="width:64px"><span>км</span></div>
         <div class="seg" id="pl-loop-dir" style="margin-top:6px"><button data-d="" class="on">Любое</button><button data-d="0">Север</button><button data-d="90">Восток</button><button data-d="180">Юг</button><button data-d="270">Запад</button></div>
         <p class="note" style="margin:4px 0 0">Кольцо нужной длины от того места, где вы сейчас, по выбранному велосипеду и покрытию. Нажмите ещё раз — другой вариант.</p>
       </div>
-      <input type="search" id="geo-q" dir="auto" placeholder="Куда? Адрес, место, יישוב…" autocomplete="off">
+      <input type="search" id="geo-q" dir="auto" placeholder="Куда? Адрес, место, посёлок…" autocomplete="off">
       <div class="list" id="geo-res" hidden></div>
       <label class="chk"><input type="checkbox" id="pl-fromgps" checked> Старт из моего местоположения</label>
       <label class="chk"><input type="checkbox" id="pl-tap"> Добавлять точки нажатием на карту</label>
@@ -1530,7 +1536,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
       <div class="row" style="margin-bottom:8px"><button class="btn gm" id="nav-gm">Продолжить в Google Maps</button><button class="btn wz" id="nav-wz">Waze</button></div>
       <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-poi">☕ Что по пути: магазин, вода, веломастерская</button></div>
       <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-ins">Анализ маршрута: покрытие, точки, погода</button></div>
-      <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-back">⇄ Вернуться той же дорогой</button><button class="btn" id="nav-ret">⟳ Вернуться другой дорогой</button></div>
+      <div class="row" style="margin-bottom:8px"><button class="btn" id="nav-back">⇄ Вернуться той же дорогой</button><button class="btn" id="nav-ret"><span class="lp" aria-hidden="true"></span> Вернуться другой дорогой</button></div>
       <div class="row"><button class="btn" id="nav-rev">Развернуть</button><button class="btn" id="nav-loop">Сменить старт</button><button class="btn cordl" id="nav-off">📥 Карта вдоль маршрута</button><button class="btn" id="nav-fit">Показать весь</button><button class="btn dng" id="nav-stop">Завершить</button></div>
     </div>
     <details id="ext-box" class="more" hidden>
@@ -1570,7 +1576,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
       <div class="u2tiles">
         <button data-u2="home"><i>🏠</i><b>Поехали домой</b><span id="u2-home-s">сразу, лучшей дорогой</span></button>
         <button data-u2="home2"><i>🏠</i><b>Домой — выбрать</b><span>длину и дорогу</span></button>
-        <button data-u2="loop"><i>⟳</i><b>Кольцо от меня</b><span>длину выберете</span></button>
+        <button data-u2="loop"><i><span class="lp" aria-hidden="true"></span></i><b>Кольцо от меня</b><span>длину выберете</span></button>
         <button data-u2="plan"><i>🧭</i><b>Построить</b><span>подбор по вопросам, свои точки</span></button>
         <button data-u2="ab"><i>🅰</i><b>Из точки в точку</b><span>старт и финиш на карте</span></button>
         <button data-u2="area"><i>✏️</i><b>Обвести участок</b><span>маршруты внутри него</span></button>
@@ -1684,7 +1690,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
     <p class="note" id="u2-sqn" hidden>Ничего не нашлось — попробуйте другое слово</p>
     <div class="u2main" id="u2-main">
       <h3>Основное</h3>
-      <div class="seg segw" id="u2-theme"><button data-t="dark">🌙 Тёмный</button><button data-t="md">🗺 Google</button><button data-t="green">🟢 Зелёный</button></div>
+      <div class="seg segw" id="u2-theme"><button data-t="dark"><span class="em">🌙</span> Тёмный</button><button data-t="md">🗺 Google</button><button data-t="green">🟢 Зелёный</button></div>
       <label class="chk"><input type="checkbox" data-px="s-voice"> Голосовые подсказки</label>
       <label class="chk"><input type="checkbox" data-px="s-autopause"> Автопауза на остановках</label>
       <label class="chk"><input type="checkbox" data-px="s-autozoom"> Крупный план перекрёстка в навигации</label>
@@ -1731,7 +1737,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <h3>Карта</h3>
   <button class="btn" id="s-layers" style="width:100%;margin-bottom:8px">🗂️ Слои карты: основа и поверх</button>
   <h3>Экран</h3>
-  <div class="seg segw" id="s-theme"><button data-t="dark">🌙 Тёмный как Google Maps</button><button data-t="md">🗺 Как Google Maps</button><button data-t="green">🟢 Зелёный — светлая карта</button></div>
+  <div class="seg segw" id="s-theme"><button data-t="dark"><span class="em">🌙</span> Тёмный как Google Maps</button><button data-t="md">🗺 Как Google Maps</button><button data-t="green">🟢 Зелёный — светлая карта</button></div>
   <label class="chk" id="s-gs-wrap"><input type="checkbox" id="s-gsearch" checked> Строка поиска сверху</label>
   <label class="chk"><input type="checkbox" id="s-zoombtns" checked> Кнопки «+» и «−» на карте</label>
   <label class="chk"><input type="checkbox" id="s-ui2" checked> Новый вид: крупная панель в поездке, «Поехали», «Куда едем?», «Основное» (выкл. — экраны как раньше)</label>
@@ -1802,7 +1808,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <div id="ac-user" hidden>
     <p style="margin:0 0 4px;font-weight:700" id="ac-who"></p>
     <p class="note" id="ac-st" style="margin:0 0 10px"></p>
-    <div class="row"><button class="btn pri" id="ac-sync">⟳ Синхронизировать сейчас</button><button class="btn" id="ac-out">Выйти</button></div>
+    <div class="row"><button class="btn pri" id="ac-sync"><span class="lp" aria-hidden="true"></span> Синхронизировать сейчас</button><button class="btn" id="ac-out">Выйти</button></div>
   </div>
   </details>
   <details class="grp" data-g="data"><summary><span>💾 Данные</span><small>Копия всех поездок и маршрутов, восстановление</small></summary>
@@ -1829,7 +1835,8 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <p class="note" id="g-use"></p>
   <h3 data-pro>Свой прокси (Cloudflare Worker)</h3>
   <p class="note" style="margin-top:0">Ваш собственный бесплатный помощник в Cloudflare: загружает маршруты с сайтов, которые не дают браузеру скачать файл, разворачивает короткие ссылки Google без публичных сервисов. Как развернуть — <a href="https://github.com/foxyatina32-debug/bike-computer-navigator#свой-прокси-cloudflare-worker" target="_blank" rel="noopener">инструкция</a> (5 минут).</p>
-  <div class="row"><input type="url" id="wk-url" placeholder="https://velocomp.ваше-имя.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button class="btn pri" id="wk-save">Проверить и сохранить</button></div>
+  <input type="url" id="wk-url" placeholder="https://velocomp.ваше-имя.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin-bottom:6px">   <!-- v213: on its own line — the hint is no longer cut by the button -->
+  <div class="row"><button class="btn pri" id="wk-save">Проверить и сохранить</button></div>
   <p class="note" id="wk-st"></p>
   </details>
   <details class="grp" data-g="about"><summary><span>ℹ️ О приложении</span><small>Версия, Safari и Chrome, источники карт</small></summary>
@@ -1899,7 +1906,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
     <a class="btn" href="tel:100"><b>100</b> Полиция</a>
     <a class="btn" href="tel:102"><b>102</b> Пожарные</a>
   </div>
-  <p class="note" style="margin:8px 0 6px">Позвоните 101 — скорая, 100 — полиция. Скажите координаты из этого экрана.</p>
+  <p class="note" style="margin:8px 0 6px">Позвоните 101 — скорая, 100 — полиция, 102 — пожарные. Скажите координаты из этого экрана.</p>
   <button class="btn opt cancel" id="sos-x"><b>Закрыть</b></button>
 </div></div>
 <div class="ask" id="ask-join" hidden><div class="box">
@@ -2019,7 +2026,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <h2>Вернуться к старту</h2>
   <p id="rt-info"></p>
   <button class="btn pri opt" id="rt-back"><b>⇄ Вернуться той же дорогой</b><span>Туда и обратно по этому маршруту</span></button>
-  <button class="btn opt" id="rt-loop"><b>⟳ Вернуться другой дорогой</b><span>Обратно по другим дорогам, если рядом они есть</span></button>
+  <button class="btn opt" id="rt-loop"><b><span class="lp" aria-hidden="true"></span> Вернуться другой дорогой</b><span>Обратно по другим дорогам, если рядом они есть</span></button>
   <button class="btn opt cancel" id="rt-no"><b>Отмена</b></button>
 </div></div>
 <div class="ask" id="ask-endnav" hidden><div class="box">
@@ -2363,6 +2370,7 @@ S.headingUp = S.orient !== 'north';
 // v187: the ride types «Бег» and «Поход» are gone from the choice — a saved one records as «Ходьба» (old rides keep their type)
 if (S.act === 'run' || S.act === 'hike') S.act = 'walk';
 const saveS = () => lsSet('settings', S);
+const LPI = '<span class="lp" aria-hidden="true"></span>';   // v213: the loop arrow icon (CSS .lp)
 // v188: the map follows the look — «Тёмный» darkens it, «Как Google Maps» keeps it light (the «Тёмная карта» switch is gone)
 const darkMapOn = () => !document.body.classList.contains('sun') && !document.body.classList.contains('vp');   // v206: «Зелёный» — the map light
 // «Привет, Вело» (microphone listening by itself) is switched off for good at the owner's request: voice only by 🎤.
@@ -2619,10 +2627,10 @@ function placeGpxBtn() {
   // the screen (every button was hidden once they were placed again with the route card open)
   const pvEl = $('#nr-pv'), pvR = pvEl && !pvEl.hidden && getComputedStyle(pvEl).visibility !== 'hidden' ? pvEl.getBoundingClientRect() : null, ctlR = ctl && ctl.getClientRects().length ? ctl.getBoundingClientRect() : null;
   const lim = document.body.classList.contains('wide') ? innerHeight - 8 : pvR && pvR.height ? pvR.top - 8 : ctlR && ctlR.height ? ctlR.top - 8 : $('.tabs').getBoundingClientRect().top - 8;
-  // «⟳ Кольцом» under «+ Маршрут» while a one-way route is being navigated.
+  // «↻ Кольцом» under «+ Маршрут» while a one-way route is being navigated.
   // Landscape (low screen): beside «+ Маршрут», so the column below keeps its room.
   const rt = $('#t-ret');
-  // «⟳ Кольцом»: offered for 15 s after a one-way route is picked (retOffer), small, left of 🎤 under the banner.
+  // «↻ Кольцом»: offered for 15 s after a one-way route is picked (retOffer), small, left of 🎤 under the banner.
   const gsv = document.body.classList.contains('gsr');   // the search pill on top: «+» and 🎤 are in it
   rt.hidden = !(Nav.route && rt.classList.contains('offer')); $('#t-gpx').hidden = !!Nav.route || gsv; rt.style.left = ''; $('#t-mic').classList.toggle('gsh', gsv);
   const above = !$('#t-gpx').hidden ? $('#t-gpx') : !nb.hidden ? nb : $('.top');
@@ -5981,7 +5989,7 @@ function aheadCard(show) {
   $('#ahc-d').textContent = show.dist <= 15 ? tr('сейчас') : `${tr('через')} ${Math.max(10, Math.round(show.dist / 10) * 10)} ${tr('м')}`;
   const nb = $('#navb'); el.style.top = ((nb && !nb.hidden ? nb.getBoundingClientRect().bottom : $('.top').getBoundingClientRect().bottom) + 8) + 'px';
   el.hidden = false;
-  // Never over «⟳ Кольцом» / 🎤 on the right: the card is narrowed to end before them.
+  // Never over «↻ Кольцом» / 🎤 on the right: the card is narrowed to end before them.
   const rb = ['#t-ret', '#t-mic'].map(q => $(q)).filter(x => x && !x.hidden && getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x).display !== 'none').map(x => x.getBoundingClientRect()).filter(r => r.width && r.bottom > el.getBoundingClientRect().top && r.top < el.getBoundingClientRect().bottom);
   el.style.maxWidth = rb.length ? Math.max(150, amin(rb.map(r => r.left)) - el.getBoundingClientRect().left - 8) + 'px' : '';
 }
@@ -6228,7 +6236,7 @@ const Nav = {
     this.set({ name: base + ' · новый старт', coords, opts: r.opts, wpts: this.wpts, noAsk: true, flag: true });
     if (GPS.fix && hav([GPS.fix.lat, GPS.fix.lon], at.pt) > 80) { this.toStart = true; this.lost = false; this.onFix(GPS.fix); }
     say('Старт и финиш перенесены');
-    toast(`⟳ Старт и финиш здесь · ${fmtKm(this.route.total)} км` + (how ? ' · ' + how : ''), 5000);
+    toast(`🔁 Старт и финиш здесь · ${fmtKm(this.route.total)} км` + (how ? ' · ' + how : ''), 5000);
   },
   pick(on) {
     this.picking = on; $('#pick-bar').hidden = !on;
@@ -6769,19 +6777,19 @@ async function navReturn(kind) {
   const r = Nav.route; if (!r) return;
   const { ap, main } = navRetPart(r);
   if (isLoopCoords(main)) { toast('Этот маршрут уже возвращается к старту'); return; }
-  const btns = [$(kind === 'loop' ? '#nav-ret' : '#nav-back'), $('#t-ret')], t0 = btns.map(b => b.textContent);
-  btns.forEach(b => b.disabled = true); if (kind === 'loop') { btns[0].textContent = 'Ищу дорогу назад…'; btns[1].textContent = '⟳ …'; }
+  const btns = [$(kind === 'loop' ? '#nav-ret' : '#nav-back'), $('#t-ret')], t0 = btns.map(b => b.innerHTML);   // v213: innerHTML — the ↻ icon is an element
+  btns.forEach(b => b.disabled = true); if (kind === 'loop') { btns[0].textContent = 'Ищу дорогу назад…'; btns[1].innerHTML = LPI + ' …'; }
   try {
     const x = await returnRoute(main, kind, r.opts);
     if (Nav.route !== r) return;
     const coords = ap ? r.coords.slice(0, ap).map(c => [c[0], c[1], c[2] ?? null]).concat(x.coords) : x.coords;
     Nav.set({ name: r.name + (kind === 'loop' ? PR3(' · кольцом', ' · loop', ' · מעגלי') : PR3(' · туда и обратно', ' · there and back', ' · הלוך ושוב')), coords, opts: r.opts, wpts: Nav.wpts, rid: Nav.rid, keepView: true, noAsk: true, startLL: Nav.startLL, rr: !!r.rr, ap, apTo: ap ? r.apTo : null });
-    toast((kind === 'loop' ? '⟳ Обратно другой дорогой' : '⇄ Туда и обратно') + ` · ${fmtKm(Nav.route.total - Nav.route.cum[ap])} км` + (x.note ? ' · ' + x.note : ''), 5000);
+    toast((kind === 'loop' ? '🔁 Обратно другой дорогой' : '⇄ Туда и обратно') + ` · ${fmtKm(Nav.route.total - Nav.route.cum[ap])} км` + (x.note ? ' · ' + x.note : ''), 5000);
     say(kind === 'loop' ? 'Маршрут: туда и обратно другой дорогой' : 'Маршрут: туда и обратно');
   } catch (e) { toast('Не получилось построить обратный путь: ' + e.message, 5000); }
-  finally { btns.forEach((b, i) => { b.disabled = false; b.textContent = t0[i]; }); }
+  finally { btns.forEach((b, i) => { b.disabled = false; b.innerHTML = t0[i]; }); }
 }
-// «⟳ Кольцом» after a one-way route is picked: 15 s on the map, one tap — the way back by other roads.
+// «↻ Кольцом» after a one-way route is picked: 15 s on the map, one tap — the way back by other roads.
 let retT = 0;
 function retHide() { clearTimeout(retT); const b = $('#t-ret'); b.classList.remove('offer'); b.hidden = true; }
 function retOffer() {
@@ -7034,7 +7042,7 @@ async function buildLoop() {
   else start = Plan.wps[0].ll;
   const dSel = ($('#pl-loop-dir .on') || {}).dataset; let th0 = dSel && dSel.d !== '' && dSel.d != null ? +dSel.d : (LoopUI.turn * 120 + 30) % 360;
   if (!(dSel && dSel.d)) LoopUI.turn++;
-  const o = curOpts(), btn = $('#pl-loop'); btn.disabled = true; const t0 = btn.innerHTML; btn.innerHTML = '<b style="color:var(--accent)">⟳</b> Строю кольцо…';
+  const o = curOpts(), btn = $('#pl-loop'); btn.disabled = true; const t0 = btn.innerHTML; btn.innerHTML = '<b style="color:var(--accent)">' + LPI + '</b> Строю кольцо…';
   const mx = 111320 * Math.cos(start[0] * D2R), my = 110540;
   const at = (c, b, d) => [c[0] + Math.cos(b * D2R) * d / my, c[1] + Math.sin(b * D2R) * d / mx];
   try {
@@ -9828,7 +9836,7 @@ function renderNear() {
     const kind = it.kind === 'mine' ? tr('Мой') + (it.src ? ' · ' + esc(String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40)) : '') : it.kind === 'mtb' ? 'MTB · OSM' : it.kind === 'rk' ? 'Rochvim Kavuh' + (it.diff ? ' · ' + esc(it.diff) : '') : tr('Вело') + ' · OSM';
     const name = it.name || (it.kind === 'mtb' ? tr('MTB без названия') : it.kind === 'mine' ? tr('Маршрут') : tr('Веломаршрут без названия'));
     const at = it.kind === 'rk' ? `${tr('до старта')} ${km(it.d)}` : it.d < 60 ? tr('вы на маршруте') : `${tr('до него')} ${km(it.d)}`;
-    return `<div class="item nrit" data-nv="${i}"><span class="t">${esc(name)}</span><span class="s">${kind} · ${fmtKm(it.len)} км${isLoop(it) ? ' · ⟳ ' + tr('кольцо') : ''} · ${at}</span><span class="a"><button class="btn sm pri" data-nm="${i}">${tr('Смотреть')}</button><button class="btn sm" data-ng="${i}">${tr('Поехали')}</button></span></div>`;
+    return `<div class="item nrit" data-nv="${i}"><span class="t">${esc(name)}</span><span class="s">${kind} · ${fmtKm(it.len)} км${isLoop(it) ? ' · ' + LPI + ' ' + tr('кольцо') : ''} · ${at}</span><span class="a"><button class="btn sm pri" data-nm="${i}">${tr('Смотреть')}</button><button class="btn sm" data-ng="${i}">${tr('Поехали')}</button></span></div>`;
   }).join('') || `<div class="empty">${kinded.length ? tr('Под фильтр ничего не подошло') : tr('Попробуйте радиус побольше')}</div>`;
   $$('#nr-list [data-ng]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.ng]); });
   const pv = it => it && it.kind === 'rk' ? rkPreview(it, null) : nearPreview(it);   // v176: a Rochvim Kavuh route — its start and the numbers
@@ -9988,9 +9996,9 @@ function genStep() {
     t = PR3('Как поедем?', 'How shall we go?', 'איך נוסעים?');
     h = `<p class="note" style="margin:0 0 8px">📍 ${dn}${me0 ? ` · ${PR3('по прямой', 'straight line', 'בקו ישר')} ${fmtKm(hav(me0, a.dest.ll))} км` : ''}</p>`
       + opt('topt', PR3('→ Туда — разными дорогами', '→ There — different ways', '→ לשם — בדרכים שונות'), PR3('Самая короткая и подлиннее — до 10 вариантов', 'The shortest and longer ones — up to 10 options', 'הקצרה וארוכות יותר — עד 10 אפשרויות'))
-      + opt('viapt', PR3('⟳ Туда и обратно — кольцом', '⟳ There and back — a loop', '⟳ הלוך וחזור — מעגלי'), PR3('Туда одной дорогой, назад другой — до 10 вариантов', 'There one way, back another — up to 10 options', 'הלוך בדרך אחת, חזור באחרת — עד 10 אפשרויות'))
+      + opt('viapt', LPI + ' ' + PR3('Туда и обратно — кольцом', 'There and back — a loop', 'הלוך וחזור — מעגלי'), PR3('Туда одной дорогой, назад другой — до 10 вариантов', 'There one way, back another — up to 10 options', 'הלוך בדרך אחת, חזור באחרת — עד 10 אפשרויות'))
       + opt('quick', PR3('⚡ Сразу самая короткая', '⚡ The shortest at once', '⚡ הקצרה מיד'), PR3('Один маршрут без вопросов, как раньше', 'One route without questions, as before', 'מסלול אחד בלי שאלות, כמו קודם')); }
-  else if (k === 'type') { t = a.area ? 'Какой маршрут?' : 'Куда поедем?'; h = opt('loop', '⟳ Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте')
+  else if (k === 'type') { t = a.area ? 'Какой маршрут?' : 'Куда поедем?'; h = opt('loop', LPI + ' Кольцо', 'Вернуться туда, откуда выехал') + opt('one', '→ В одну сторону', 'Финиш в другом месте')
     + (a.area ? '' : opt('home', PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית'), genHome() ? `${PR3('Старт и финиш — дома', 'Start and finish at home', 'התחלה וסיום בבית')}: ${esc(genHome().name || '')}` : PR3('Дом ещё не задан', 'Home is not set yet', 'הבית עוד לא הוגדר')))
     + (a.area ? '' : opt('tohome', PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), genHome() ? `${PR3('Отсюда до дома', 'From here to home', 'מכאן הביתה')}: ${esc(genHome().name || '')}` : PR3('Дом ещё не задан', 'Home is not set yet', 'הבית עוד לא הוגדר')))
     + opt('any', 'Неважно', 'Покажи и то, и другое')
@@ -10063,7 +10071,7 @@ function genSummary(q) {
   const ty = { loop: 'Кольцо', one: 'В одну сторону', any: 'Кольцо или в одну сторону' }[q.type];
   const te = { road: 'по дорогам', mixed: 'смешанный', off: 'бездорожье' }[q.terrain];
   const cl = { flat: 'ровно', mod: 'умеренные подъёмы', hill: 'в горы', any: '' }[q.climb];
-  if (q.type === 'topt' || q.type === 'viapt') return [q.type === 'topt' ? PR3('→ Туда — разными дорогами', '→ There — different ways', '→ לשם — בדרכים שונות') : PR3('⟳ Туда и обратно — кольцом', '⟳ There and back — a loop', '⟳ הלוך וחזור — מעגלי'),
+  if (q.type === 'topt' || q.type === 'viapt') return [q.type === 'topt' ? PR3('→ Туда — разными дорогами', '→ There — different ways', '→ לשם — בדרכים שונות') : PR3('🔁 Туда и обратно — кольцом', '🔁 There and back — a loop', '🔁 הלוך וחזור — מעגלי'),
     '📍 ' + (q.destName || tr('Точка на карте')), q.short ? (q.type === 'topt' ? tr('самая короткая и похожие') : PR3('самое короткое и похожие', 'the shortest and similar', 'הקצר ביותר ודומים')) : q.km + ' км', tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
   if (q.type === 'tohome') return [PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), q.short ? tr('самая короткая и похожие') : q.km + ' км', tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
   return [q.area ? '✏️ ' + tr('В участке') : '', q.from === 'home' ? PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית') : tr(ty), q.km + ' км', q.area ? '' : tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
@@ -12061,12 +12069,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '212';
+const APP_BUILD = '213';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-19', APP_NEWS = "Список перезапусков можно очистить: Настройки → «ℹ️ О приложении» → «Перезапуски» → «Очистить».";
+const APP_DATE = '2026-12-19', APP_NEWS = "Мелкие исправления по аудиту: значок кольца ↻ виден на любом телефоне, ✨ и 🌙 на жёлтых кнопках заметнее, в окне SOS объяснён номер 102.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
