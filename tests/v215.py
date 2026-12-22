@@ -82,6 +82,9 @@ async def small(p):
         await pg.evaluate("Ride.start()"); await pg.wait_for_timeout(700); await pg.tap('#u2-pause'); await pg.wait_for_timeout(500)
         a = await pg.evaluate("(() => { const e = $('#u2-pause'), r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), q = e.getBoundingClientRect(); return { fit: t.left >= q.left + 2 && t.right <= q.right - 2, top: Math.round($('#u2p').getBoundingClientRect().top) }; })()")
         check(f'7.5 {vp[0]} px: «▶ Продолжить» fits its button', a['fit'] and a['top'] > 0, a)
+        for fam in ('Roboto, sans-serif', 'DejaVu Sans, Verdana, sans-serif'):   # the phone's font and a wide fallback
+            a = await pg.evaluate("(fam) => { const e = $('#u2-pause'); e.style.fontFamily = fam; const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), q = e.getBoundingClientRect(); e.style.fontFamily = ''; return { text: Math.round(t.width), button: Math.round(q.width) }; }", fam)
+            check(f'7.6 {vp[0]} px, {fam.split(",")[0]}: «▶ Продолжить» with room to spare', a['text'] + 4 <= a['button'], a)
         await pg.evaluate('SOS.open()'); await pg.wait_for_timeout(300)
         a = await pg.evaluate("(() => { const x = $('#ask-sos .box'); x.scrollTop = 1e6; const r = $('#sos-x').getBoundingClientRect(); return { bottom: Math.round(r.bottom), h: innerHeight }; })()")
         check(f'8.1 {vp[0]} px: «Закрыть» of the SOS window can be reached', a['bottom'] <= a['h'], a); await b.close()
