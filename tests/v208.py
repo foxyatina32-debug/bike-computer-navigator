@@ -80,11 +80,11 @@ async def main():
         await peek(); await pg.evaluate("UI2.peek = Date.now() - 1"); await pg.wait_for_timeout(700)
         check('7.1 left alone: back by itself as before', await pg.evaluate("UI2.mode") == 'ride')
 
-        # 8. paused: «Свернуть» folds the old panel as before
+        # 8. paused (v215: the big panel stays): the old panel brought out, «Свернуть» goes back to the big one, nothing remembered
         await pg.evaluate("$('#u2-pause').click()"); await pg.wait_for_timeout(700)
-        await pg.evaluate("$('#hud-min').click()"); await pg.wait_for_timeout(500)
+        await peek(); await pg.evaluate("$('#hud-min').click()"); await pg.wait_for_timeout(500)
         k = await pg.evaluate(ST)
-        check('8.1 paused: «Свернуть» folds the old panel (as in 206)', k['m'] == '' and k['compact'] and k['Sc'], k)
+        check('8.1 paused: «Свернуть» brings the big panel back', k['m'] == 'pause' and not k['Sc'] and await pg.evaluate("Ride.status") == 'paused', k)
         await pg.evaluate("$('#hud-max').click(); Ride.stop(false)"); await pg.wait_for_timeout(500)
         check('8.2 no errors on the page', not log['errors'], log['errors'][-5:])
         await b.close()
