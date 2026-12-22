@@ -1,4 +1,4 @@
-# Street names at turns: «Поверните направо на улицу X» + «с улицы Y»; unnamed ways say «без названия».
+# Street names at turns: «Поверните направо на улицу X» + «с улицы Y»; unnamed ways say only what they are (v215: without «без названия»).
 # Run: python3 tests/streets.py
 import asyncio, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,7 +33,7 @@ async def main():
         check('no JS errors', not log['errors'], log['errors'][:3]); await b.close()
 
         b, pg, log, q, banner = await run(p, url, [way(1, {'highway': 'residential'}, A, C), way(2, {'highway': 'track'}, C, B)])
-        check('unnamed: «на грунтовку без названия», «с улицы без названия»', q['txt'] == 'Поверните направо на грунтовку без названия' and q['from'] == 'с улицы без названия' and q['sp'].endswith('на грунтовку без названия'), q)
+        check('unnamed: «на грунтовку», «с улицы» — without «без названия» (v215)', q['txt'] == 'Поверните направо на грунтовку' and q['from'] == 'с улицы' and q['sp'].endswith('на грунтовку'), q)
         await b.close()
 
         b, pg, log, q, banner = await run(p, url, [way(1, {'highway': 'path', 'name': 'שביל ישראל'}, A, C), way(2, {'highway': 'tertiary', 'name': 'הרצל'}, C, B)])

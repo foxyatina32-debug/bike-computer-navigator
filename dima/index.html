@@ -51,6 +51,10 @@ window.addEventListener('error', e => { try {
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
+/* v215: iPhone, the app from the home screen with the see-through status bar: iOS opens it one status bar short (873 of 932 px)
+   and draws nothing below, whatever the page puts there (so v209's longer map could not help). A root of 100vh, which is the
+   full screen there, makes iOS grow the app to the bottom edge within a second. Browser tabs keep 100%. */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 body{background:var(--bg);color:var(--ink);font:16px/1.35 var(--f);overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -60,7 +64,7 @@ svg{display:block}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--line)}
 
 /* Map */
-#map{position:fixed;inset:0;bottom:calc(0px - var(--mapgap,0px));background:#1a222c;z-index:0}   /* --mapgap: v209, see mapGap() */
+#map{position:fixed;inset:0;background:#1a222c;z-index:0}
 .leaflet-container{background:#1a222c;font-family:var(--f)}
 .darkmap .tl-base{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.86) saturate(.55)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--glass-hi);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.5)}
@@ -74,7 +78,7 @@ svg{display:block}
 .top > *{pointer-events:auto}
 .rb{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--glass-btn);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.35);flex:none}
 .rb svg{width:26px;height:26px}
-.pill{height:52px;padding:0 22px;border-radius:26px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:19px;background:var(--glass-btn);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.35);min-width:0}
+.pill{height:52px;padding:0 22px;border-radius:26px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:19px;background:var(--glass-btn);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.35);min-width:0;white-space:nowrap}
 .pill svg{width:24px;height:24px;color:var(--accent);flex:none}
 .pill .dot{width:11px;height:11px;border-radius:50%;background:var(--dim);flex:none}
 .pill .dot.good{background:var(--good)} .pill .dot.weak{background:#f0b64a} .pill .dot.bad{background:var(--warn)}
@@ -482,7 +486,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .lg-tab.on .lg-dots i{outline:1px solid rgba(0,0,0,.25)}
 .compass{position:fixed;z-index:20;top:calc(var(--top) + 64px);left:max(16px,env(safe-area-inset-left,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--glass-btn);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .compass svg{width:34px;height:34px;transition:transform .35s}
-.compass .lbl{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--ink);background:var(--glass-btn);border:1px solid var(--line);border-radius:8px;padding:1px 6px;white-space:nowrap}
+.compass .lbl{position:absolute;bottom:-18px;left:50%;transform:translateX(max(-50%,-29px));font-size:12px;font-weight:700;color:var(--ink);background:var(--glass-btn);border:1px solid var(--line);border-radius:8px;padding:1px 6px;white-space:nowrap}
 .compass.hu{border-color:var(--accent)}
 .compass.live svg{transition:none}
 /* Localities (Hebrew): ahead / here / behind — small, on the left under the compass */
@@ -835,6 +839,7 @@ details.more[open] > summary::before{content:'▾ '}
 .prx{background:none;border:0;color:var(--muted);font-size:16px;padding:4px 6px}
 .prh{color:var(--muted);font-size:22px;padding:0 4px;cursor:grab;touch-action:none}
 .prwadd{display:block;width:100%;text-align:start;padding:13px 14px;background:none;border:0;color:#5ab0e6;font-weight:600;font-size:15px}
+body.sun .prwadd{color:#0b57d0}
 .prgo{width:100%;padding:15px;font-size:18px;border-radius:16px;margin-top:4px}
 .t3d b{font-size:15px;font-weight:800;letter-spacing:.5px}
 .t3d.na{opacity:.38}
@@ -1060,7 +1065,7 @@ body.ridemode #t-ret.offer{opacity:1!important;pointer-events:auto!important}
 .trafb.ovh{display:none}
 .sos-old{color:#ffb020!important;font-weight:800}
 .sos-ll{font:800 24px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3px;margin:2px 0 0;user-select:all;-webkit-user-select:all}
-.sos-call{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}.sos-call .btn{justify-content:flex-start;gap:10px;text-decoration:none;color:inherit}.sos-call .btn b{color:#f87171;min-width:34px}
+.sos-call{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}.sos-call .btn{min-height:52px;font-size:17px;justify-content:flex-start;gap:10px;text-decoration:none;color:inherit}.sos-call .btn b{color:#f87171;min-width:34px}
 .nv-then{display:block;opacity:.8;font-size:.82em;margin-top:1px}
 .navb .t small.nv-lm{color:var(--accent);font-weight:700}
 .prel{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
@@ -1236,9 +1241,11 @@ body.sun .u2p .v.big b{color:#b45309}body.sun .u2p .v.d b{color:#047857}body.sun
 .u2p .v span{font-size:14px;color:var(--muted);font-weight:600;margin-top:3px}
 .u2p .bar{height:8px;border-radius:99px;background:rgba(148,163,184,.22);margin:10px 2px;overflow:hidden}
 .u2p .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#10b981,#fbbf24 60%,#ef4444);border-radius:99px;transition:width .4s}
+.u2p .bar i.nav{background:var(--route)}   /* v215: navigating — the part of the route ridden */
 .u2p .bt{display:flex;gap:12px}
 .u2p .bt button{flex:1;min-height:60px;border-radius:18px;font-size:21px;font-weight:800;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0}
-.u2p #u2-pause{background:#38bdf8;color:#082f49}
+.u2p #u2-pause{background:#38bdf8;color:#082f49;white-space:nowrap}
+.u2p #u2-pause.go{background:#10b981;color:#052e16;font-size:clamp(13px,4.1vw,20px);padding-inline:2px}   /* fits with a wide fallback font too */
 .u2p #u2-stop{background:#dc2626;color:#fff;position:relative;overflow:hidden;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}
 .u2p #u2-stop small{font-size:12px;font-weight:600;opacity:.9}
 .u2p #u2-stop::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28);transform:scaleX(0);transform-origin:left center}
@@ -1250,7 +1257,7 @@ body.sun .u2p .v.big b{color:#b45309}body.sun .u2p .v.d b{color:#047857}body.sun
 .u2p .g2{display:flex;gap:10px;margin-top:10px}
 .u2p .g2 button{flex:1;min-height:48px;border-radius:14px;font-size:15px;font-weight:700}
 .u2p [data-on]{display:none}
-.u2p[data-m=ride] [data-on=ride],.u2p[data-m=go] [data-on=go]{display:block}
+.u2p[data-m=ride] [data-on=ride],.u2p[data-m=pause] [data-on=ride],.u2p[data-m=go] [data-on=go]{display:block}
 .u2hint{display:none;position:fixed;z-index:31;left:50%;transform:translateX(-50%);bottom:calc(var(--tabs-b) + 2px);color:var(--muted);font-size:13px;font-weight:600;line-height:1;background:var(--glass-hi,rgba(2,6,23,.85));padding:6px 14px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;min-height:26px}
 body.u2r .u2hint{display:block}
 /* Маршруты: «Куда едем?» */
@@ -1901,7 +1908,7 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
   <p class="note" id="sos-meta" style="margin:2px 0 10px"></p>
   <button class="btn" id="sos-geo" hidden style="margin:-4px 0 10px">Повторить</button>
   <button class="btn pri opt" id="sos-wa"><b>Отправить в WhatsApp</b></button>
-  <div class="row" style="margin-top:8px"><button class="btn" id="sos-share" style="flex:1">Поделиться</button><button class="btn" id="sos-copy" style="flex:1">Скопировать</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="sos-share" style="flex:1;min-height:48px">Поделиться</button><button class="btn" id="sos-copy" style="flex:1;min-height:48px">Скопировать</button></div>
   <div class="sos-call">
     <a class="btn" href="tel:101"><b>101</b> Скорая помощь</a>
     <a class="btn" href="tel:100"><b>100</b> Полиция</a>
@@ -3033,22 +3040,6 @@ applyWide(); window.addEventListener('resize', applyWide);
 try { let rzT = 0; const fit = () => { clearTimeout(rzT); rzT = setTimeout(() => { try { map.invalidateSize({ pan: false }); } catch {} }, 80); };
   if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.getElementById('map'));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fit(); }); window.addEventListener('orientationchange', fit); window.addEventListener('pageshow', fit); } catch {}
-// v209: iOS 26, the app from the home screen with the see-through status bar: the page may end one status bar short of the
-// screen's bottom (a dark band under the tab bar the height of the status bar — the map ended there). The map is stretched
-// down to the screen's edge; elsewhere (a browser tab, Android, no such gap) nothing changes.
-function mapGap() {
-  let g = 0;
-  try {
-    if (navigator.standalone === true) {
-      const land = innerWidth > innerHeight, sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-      const r = document.getElementById('map').getBoundingClientRect(), d = Math.max(sh - innerHeight, sh - (r.bottom - (mapGap.g || 0)));
-      if (d > 4 && d <= 100) g = Math.round(d);
-    }
-  } catch {}
-  if (mapGap.g !== g) { mapGap.g = g; document.documentElement.style.setProperty('--mapgap', g + 'px'); }
-}
-mapGap(); ['resize', 'orientationchange', 'pageshow'].forEach(ev => window.addEventListener(ev, () => setTimeout(mapGap, 250)));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(mapGap, 250); }); setInterval(mapGap, 2000);
 setInterval(() => { if (document.body.classList.contains('wide') && Nav.route && $('#sheet-ride').hidden) drawElev(); }, 3000); window.addEventListener('orientationchange', () => setTimeout(applyWide, 200));
 function setCompact(on, remember) {
   hudCompact = !!on; $('#hud').classList.toggle('compact', hudCompact);
@@ -4580,6 +4571,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ================= bike profiles & routing ================= */
 // spd: typical speed m/s on [asphalt, gravel road, trail]; surf: cost factor per surface class; hw: penalty on busy roads;
 // maxMtb: hardest mtb:scale allowed (-1 = no unpaved trails); steps: push penalty or false; br: BRouter profiles per terrain, tried in order.
+// v215: «mtb» first — the public BRouter answers 500 to «mtb-zossebart» and «-hard» (seen in December 2026), and every MTB route was built as «trekking».
 const BIKES = {
   road:   { name: 'Шоссе',      spd: [8, 4, 2],       surf: [1, 3.5, 12], maxMtb: -1, steps: false, paved: true, hw: { trunk: 2.5, primary: 1.4, secondary: 1.15, tertiary: 1.05 }, mapy: 'bike_road',
             br: { road: ['fastbike'], mixed: ['fastbike-lowtraffic', 'fastbike'], off: ['trekking'] } },
@@ -4588,11 +4580,11 @@ const BIKES = {
   gravel: { name: 'Гравел',     spd: [6.5, 5, 3],     surf: [1, 1, 1.6], maxMtb: 1, steps: false, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.3 }, mapy: 'bike_mountain',
             br: { road: ['trekking'], mixed: ['gravel', 'trekking'], off: ['gravel', 'trekking'] } },
   xc:     { name: 'MTB XC',     spd: [5.5, 4.6, 3.4], surf: [1.1, 1, 1.1], maxMtb: 2, steps: 12, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.4 }, mapy: 'bike_mountain',
-            br: { road: ['trekking'], mixed: ['mtb-zossebart', 'trekking'], off: ['mtb-zossebart', 'trekking'] } },
+            br: { road: ['trekking'], mixed: ['mtb', 'mtb-zossebart', 'trekking'], off: ['mtb', 'mtb-zossebart', 'trekking'] } },
   trail:  { name: 'MTB Enduro', spd: [5, 4.2, 3.2],   surf: [1.3, 1, 1], maxMtb: 4, steps: 5, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.5 }, mapy: 'bike_mountain',
-            br: { road: ['trekking'], mixed: ['mtb-zossebart', 'trekking'], off: ['mtb-zossebart-hard', 'mtb-zossebart', 'trekking'] } },
+            br: { road: ['trekking'], mixed: ['mtb', 'mtb-zossebart', 'trekking'], off: ['mtb', 'mtb-zossebart', 'trekking'] } },
   emtb:   { name: 'E-MTB',      spd: [6.5, 5.6, 4.2], surf: [1.05, 1, 1.05], maxMtb: 3, steps: 10, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.4 }, mapy: 'bike_mountain',
-            br: { road: ['trekking'], mixed: ['mtb-zossebart', 'trekking'], off: ['mtb-zossebart', 'trekking'] } }
+            br: { road: ['trekking'], mixed: ['mtb', 'mtb-zossebart', 'trekking'], off: ['mtb', 'mtb-zossebart', 'trekking'] } }
 };
 const TERRAINS = { road: 'По дорогам', mixed: 'Смешанный', off: 'Бездорожье' };
 const CLS = ['Асфальт', 'Грунтовка', 'Тропа'];
@@ -4675,7 +4667,7 @@ function owDir(t) {
   else if (!ow && /^(roundabout|circular)$/.test(t.junction || '')) ow = 'yes';
   return /^(yes|1|true)$/.test(ow) ? 1 : ow === '-1' || ow === 'reverse' ? -1 : 0;
 }
-/* v177: the wrong way of one-way ways on a BRouter route. Its MTB profile (mtb-zossebart) charges nothing for riding a one-way
+/* v177: the wrong way of one-way ways on a BRouter route. Its MTB profile (then mtb-zossebart) charges nothing for riding a one-way
    path or track the wrong way (only cycleways and paths marked for bikes), the others let it with a surcharge («push the bike»):
    a loop could lead up a one-way singletrack against the riders coming down. The one-way ways around the route are taken from
    OpenStreetMap (by squares of ~5 km, kept for the session — the generator's routes share them) and the route is compared with
@@ -5759,9 +5751,9 @@ async function cueStreets(R) {
     const to = wayAt(q.d + 30), from = wayAt(q.d - 30), fromFwd = wayAt.fwd;
     // v155: the lanes of the road you come by (car mode shows them before the turn)
     { const L = laneSet(from, fromFwd, q.ang); if (L) q.lanes = L; }
-    if (from && !(to && from.n && from.n === to.n)) q.from = from.n ? `с ${HW_GEN(from.h)} ${from.n}` : `с ${HW_GEN(from.h)} без названия`;
+    if (from && !(to && from.n && from.n === to.n)) q.from = from.n ? `с ${HW_GEN(from.h)} ${from.n}` : `с ${HW_GEN(from.h)}`;
     if (!to || q.named) continue;
-    const onto = to.n ? `на ${HW_ACC(to.h)} ${to.n}` : `на ${HW_ACC(to.h)} без названия`;
+    const onto = to.n ? `на ${HW_ACC(to.h)} ${to.n}` : `на ${HW_ACC(to.h)}`;
     if (from && to.n && from.n === to.n) continue; // the same street goes on: no change
     q.txt = q.txt + ' ' + onto;
     if (!to.n || voice.test(to.n)) q.spoken = q.spoken + ' ' + onto;
@@ -7198,8 +7190,8 @@ const AB = { an: '', bn: '', a: null, b: null, ma: null, mb: null, kind: 'one', 
 // BRouter profile by surface × difficulty (first that answers is used)
 const AB_PROF = {
   road:  { easy: ['safety', 'trekking'], medium: ['trekking', 'fastbike-lowtraffic'], hard: ['fastbike', 'trekking'] },
-  mixed: { easy: ['trekking'], medium: ['mtb-zossebart', 'trekking'], hard: ['mtb-zossebart-hard', 'mtb-zossebart'] },
-  off:   { easy: ['trekking', 'mtb-zossebart'], medium: ['mtb-zossebart', 'trekking'], hard: ['mtb-zossebart-hard', 'mtb-zossebart'] }
+  mixed: { easy: ['trekking'], medium: ['mtb', 'mtb-zossebart', 'trekking'], hard: ['mtb', 'mtb-zossebart', 'trekking'] },
+  off:   { easy: ['trekking', 'mtb'], medium: ['mtb', 'mtb-zossebart', 'trekking'], hard: ['mtb', 'mtb-zossebart', 'trekking'] }
 };
 const AB_BIKE = { easy: 'gravel', medium: 'xc', hard: 'trail' }; // built-in engine fallback
 const AB_COL = ['#ff5fae', '#4aa3ff', '#3fd0c9', '#ffb547', '#a77bff', '#7ed957', '#ff7a59', '#5ad1ff', '#e6d84a', '#c56cf0'];   // v196: «Ещё варианты» — the colours go round
@@ -10969,7 +10961,7 @@ async function routesFromInput(raw) {
     const src = decodeURIComponent(u.hash + '&' + u.search);
     const pts = ((src.match(/lonlats=([^&]+)/) || [])[1] || '').split(/[;|]/).map(s => s.split(',').map(Number)).filter(a => a.length >= 2 && !isNaN(a[0]) && !isNaN(a[1])).map(a => [a[1], a[0]]);
     if (pts.length < 2) throw new Error('в ссылке нет точек маршрута (lonlats)');
-    const prof = (src.match(/profile=([^&]+)/) || [])[1] || 'trekking';
+    const prof = ((src.match(/profile=([^&]+)/) || [])[1] || 'trekking').replace(/^mtb-zossebart(-hard)?$/, 'mtb');   // v215: the server no longer has these two
     const lonlats = pts.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join('|');
     const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, 45000);
     return [{ name: `bikerouter · ${prof}`, coords: j.features[0].geometry.coordinates.map(c => [c[1], c[0], c[2] ?? null]) }];
@@ -12153,12 +12145,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '214';
+const APP_BUILD = '215';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-19', APP_NEWS = "Во время навигации полоска под цифрами в нижней панели показывает, какая часть маршрута пройдена (цветом маршрута). Без маршрута — скорость, как раньше.";
+const APP_DATE = '2026-12-22', APP_NEWS = "Маршруты MTB снова строятся по грунту и тропам. Полоска пройденного пути — и в новой крупной панели. На паузе — крупная кнопка «Продолжить». На iPhone приложение открывается до самого низа экрана.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -13221,26 +13213,31 @@ function u2Sync() {
   let m = '';
   if (base && now >= UI2.peek) {
     if (Ride.status === 'rec') m = 'ride';
+    else if (Ride.status === 'paused') m = 'pause';   // v215: the big panel stays, «▶ Продолжить» instead of «Пауза», the tabs in sight
     else if (Ride.status === 'idle' && Nav.route && UI2.goOff !== Nav.route) m = 'go';
   }
-  if (Ride.status !== 'rec' && UI2.peek && now >= UI2.peek) UI2.peek = 0;
+  if (Ride.status === 'idle' && UI2.peek && now >= UI2.peek) UI2.peek = 0;
   const p = $('#u2p');
   if (m !== UI2.mode) {
-    UI2.mode = m; b.classList.toggle('u2r', m === 'ride'); b.classList.toggle('u2g', m === 'go'); p.dataset.m = m;
+    UI2.mode = m; b.classList.toggle('u2r', m === 'ride'); b.classList.toggle('u2g', m === 'go' || m === 'pause'); p.dataset.m = m;
     u2Fill();
-    try { placeGpxBtn(); } catch {} setTimeout(() => { try { placeGpxBtn(); legendPos(); } catch {} }, 80);
+    try { placeGpxBtn(); } catch {} setTimeout(() => { try { placeGpxBtn(); legendPos(); const t = $('#toast'); if (!t.hidden) toastPos(t); } catch {} }, 80);
   } else if (m) u2Fill();
 }
 function u2Fill() {
   const m = UI2.mode; if (!m) return;
-  if (m === 'ride') {
+  if (m === 'ride' || m === 'pause') {
+    const pz = m === 'pause', pb = $('#u2-pause');
+    if (pb.classList.contains('go') !== pz) { pb.classList.toggle('go', pz); pb.textContent = pz ? '▶ Продолжить' : '❚❚ Пауза'; pb.setAttribute('aria-label', pz ? 'Продолжить запись' : 'Пауза'); }
     const sp = $('#m-speed'), un = sp.nextElementSibling;
     $('#u2-spd').textContent = sp.textContent; $('#u2-spu').textContent = un ? un.textContent : 'км/ч';
     $('#u2-dist').textContent = $('#m-dist').textContent;
     const nav = !!Nav.route && !$('#m-rem-c').hidden;
     $('#u2-3').textContent = nav ? $('#m-rem').textContent : $('#m-time').textContent; $('#u2-3u').textContent = nav ? 'осталось' : 'время';
     const kmh = curSpeed() * 3.6, top = curMode() === 'car' || S.act === 'car' ? 130 : 45;
-    $('#u2-bar').style.width = Math.max(0, Math.min(100, kmh / top * 100)) + '%';
+    // v215: navigating — the part of the route ridden, in the route's colour (v214 did this only on the old small panel)
+    const nb = !!Nav.route, bar = $('#u2-bar'); bar.classList.toggle('nav', nb);
+    bar.style.width = Math.max(0, Math.min(100, nb ? Nav.pctDone || 0 : kmh / top * 100)).toFixed(1) + '%';
     $('#u2-stop').disabled = !!Ride.stopping;
     $('#u2-at').textContent = $('#attr-name') ? 'Карты: ' + $('#attr-name').textContent : '';
   } else {
@@ -13266,7 +13263,7 @@ $('#u2-up').onclick = u2Peek; $('#u2-hint').onclick = u2Peek;
 document.addEventListener('pointerdown', e => { if (UI2.peek > Date.now() && e.target.closest && e.target.closest('#hud, .tabs')) UI2.peek = Date.now() + 20000; }, true);
 // v208: a swipe down on the old panel (or its «свернуть» button) while it is out brings the big panel back at once — before, the
 // old gesture folded the old panel to its strip (and remembered that) and the big panel came back only after 20 s untouched.
-const u2Peeking = () => UI2.peek > Date.now() && Ride.status === 'rec' && ui2On();
+const u2Peeking = () => UI2.peek > Date.now() && Ride.status !== 'idle' && ui2On();
 function u2Back() { UI2.peek = 0; try { setCompact(hudWant()); } catch {} u2Sync(); }
 { let y0 = null, x0 = 0;
   const inHud = t => t && t.closest && t.closest('#hud') && !t.closest('#u2p');
@@ -13281,7 +13278,7 @@ function u2Back() { UI2.peek = 0; try { setCompact(hudWant()); } catch {} u2Sync
   document.addEventListener('pointerup', e => { if (my == null) return; const dy = e.clientY - my, dx = e.clientX - mx; my = null;
     if (dy > 40 && dy > Math.abs(dx) * 1.5 && u2Peeking()) u2Back(); }, true);
   document.addEventListener('click', e => { if (u2Peeking() && e.target.closest && e.target.closest('#hud-min')) { e.stopPropagation(); e.preventDefault(); u2Back(); } }, true); }
-$('#u2-pause').onclick = () => $('#c-play').click();
+$('#u2-pause').onclick = () => { $('#c-play').click(); setTimeout(u2Sync, 30); };
 // «■ Стоп»: held for 1 s (a bump can't end the ride), then the usual «Завершить поездку?»; a keyboard / switch-control click works at once
 { const st = $('#u2-stop'); let t = 0;
   const cancel = () => { clearTimeout(t); t = 0; st.classList.remove('hold'); };

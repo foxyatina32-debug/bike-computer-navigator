@@ -82,7 +82,7 @@ async def main():
         check('5.3 a swipe up on the panel does the same', await pg.evaluate("UI2.mode") == '' and await pg.evaluate("getComputedStyle(document.querySelector('.tabs')).visibility") == 'visible')
         await pg.evaluate("UI2.peek = Date.now() - 1"); await pg.wait_for_timeout(700)
         await pg.click('#u2-pause'); await pg.wait_for_timeout(700)
-        check('6.1 «Пауза»: paused, the old panel and the tabs (Продолжить / Стоп)', await pg.evaluate("Ride.status === 'paused' && UI2.mode === '' && getComputedStyle(document.querySelector('.tabs')).visibility === 'visible'"))
+        check('6.1 «Пауза»: paused, the big panel stays with «Продолжить» (v215), the tabs in sight', await pg.evaluate("Ride.status === 'paused' && UI2.mode === 'pause' && $('#u2-pause').textContent.includes('Продолжить') && getComputedStyle(document.querySelector('.tabs')).visibility === 'visible'"))
         await pg.evaluate("$('#c-play').click()"); await pg.wait_for_timeout(700)
         check('6.2 going on: the big panel again', await pg.evaluate("Ride.status === 'rec' && UI2.mode === 'ride'"))
         await pg.evaluate("Nav.stop()"); await pg.wait_for_timeout(700)

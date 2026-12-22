@@ -1,4 +1,4 @@
-# v185: «Маршрут сюда» (a point on the map) on an MTB: BRouter has no «mtb-zossebart» answer («…недоступен — построено по
+# v185: «Маршрут сюда» (a point on the map) on an MTB: BRouter has no MTB profile answer («…недоступен — построено по
 # «trekking»») and the one-way check of OpenStreetMap hangs (a busy server) — the route card still opens within seconds,
 # the route unchecked; when the check answers in time, the wrong-way stretches are still shown on the card (v177).
 # Run: python3 tests/v185.py
@@ -25,7 +25,7 @@ class M(Mocks):
             return await route.fulfill(json={'elements': []})
         if 'brouter.de' in u:
             s.profs.append(u.split('profile=')[1].split('&')[0])
-            if 'profile=mtb-zossebart' in u: return await route.fulfill(status=500, body='profile not found')
+            if 'profile=mtb' in u: return await route.fulfill(status=500, body='profile not found')
         return await super().handle(route)
 
 TOASTS = "[...document.querySelectorAll('.toast, #toast')].map(e => e.textContent).join(' | ')"
@@ -47,7 +47,7 @@ async def main():
         except Exception: ok = False
         dt = time.time() - t0
         ts = await pg.evaluate("window.__t")
-        check('1. «mtb-zossebart» does not answer: built by «trekking», said so', 'trekking' in m.profs and any('trekking' in str(t) for t in ts), {'profiles': m.profs, 'toasts': ts})
+        check('1. the MTB profiles do not answer: built by «trekking», said so', 'trekking' in m.profs and any('trekking' in str(t) for t in ts), {'profiles': m.profs, 'toasts': ts})
         check('2. the one-way check hangs, yet the route card opens within seconds', ok and dt < 15 and m.ow > 0, {'card': ok, 'seconds': round(dt, 1), 'ow_requests': m.ow})
         s = await pg.evaluate("({nav: !document.getElementById('r-nav').hidden, dist: document.getElementById('r-dist').textContent, ow: document.getElementById('r-ow').hidden, go: document.getElementById('pl-go').textContent})")
         check('2b. the card: «Начать», the length; the button «Построить» back', s['nav'] and s['dist'] not in ('', '—') and s['go'] == 'Построить', s)

@@ -73,7 +73,7 @@ async def main():
         # ---- v165: off road
         await ctx.set_geolocation({'latitude': ME[0], 'longitude': ME[1], 'accuracy': 5}); await pg.wait_for_timeout(2500)
         async def slow(route):   # the slow MTB profile does not answer in time; the others do
-            if 'profile=mtb-zossebart' in route.request.url:
+            if 'profile=mtb' in route.request.url:   # «mtb» and «mtb-zossebart»
                 await asyncio.sleep(3)
                 try: return await route.abort('timedout')
                 except Exception: return   # the app gave up waiting already
