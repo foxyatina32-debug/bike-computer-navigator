@@ -1,7 +1,6 @@
 # v209: the folded panel's labels shown whole when the row has room («км/ч» under a lone «0» read «к…», «осталось» was cut);
-# the numbers keep their room (tests/minifit.py). iPhone, the app from the home screen (iOS 26, see-through status bar): the page
-# may end one status bar short of the screen's bottom — the map is stretched to the screen's edge (emulated here:
-# navigator.standalone and a screen taller than the page). A browser tab and a page with no gap: as before.
+# the numbers keep their room (tests/minifit.py). iPhone, the app from the home screen (iOS 26, see-through status bar): the map
+# fills the page (v215: iOS draws nothing below a short page, so the longer map of v209 is gone; the 100vh root — tests/v215.py).
 # Run: python3 tests/v209.py
 import asyncio, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,9 +45,9 @@ async def main():
             check(f'4.{vw[0]} no JS errors', not log['errors'], log['errors'][:3])
             await b.close()
 
-        # ---- 5. the map down to the screen's edge (iPhone home-screen app, the page 59 px short)
+        # ---- 5. the map fills the page (v215: iOS draws nothing below a short page, so the map is no longer made longer than it — see v215.py, 3)
         # an init script before the page: open_app's own launch() wrapped for these three cases
-        cases = [('5.1 home-screen app, the page one status bar short: the map down to the screen\'s edge', STANDALONE + screen_h(932), 873, 932),
+        cases = [('5.1 home-screen app, the page one status bar short: the map as the page', STANDALONE + screen_h(932), 873, 873),
                  ('5.2 home-screen app, no gap: the map as before', STANDALONE + screen_h(873), 873, 873),
                  ('5.3 a browser tab (not from the home screen): the map as before', screen_h(932), 873, 873)]
         for name, init, vh, want in cases:
@@ -62,12 +61,8 @@ async def main():
             finally:
                 harness.launch = orig
             await pg.wait_for_timeout(2500)
-            r = await pg.evaluate("({ bottom: Math.round(document.getElementById('map').getBoundingClientRect().bottom), lw: map.getSize().y, gap: getComputedStyle(document.documentElement).getPropertyValue('--mapgap').trim(), ih: innerHeight })")
+            r = await pg.evaluate("({ bottom: Math.round(document.getElementById('map').getBoundingClientRect().bottom), lw: map.getSize().y, ih: innerHeight })")
             check(name, r['bottom'] == want and r['lw'] == want, r)
-            if want == 932:
-                # the tab bar and the panel stay where they were (above the page's bottom), only the map goes under
-                t = await pg.evaluate("Math.round(document.querySelector('.tabs').getBoundingClientRect().bottom)")
-                check('5.4 the tab bar stays on the page (not pushed off the screen)', t <= vh, t)
             check(f'{name[:3]} no JS errors', not log['errors'], log['errors'][:3])
             await b.close()
 
