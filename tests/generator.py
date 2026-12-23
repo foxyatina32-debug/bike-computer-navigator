@@ -58,7 +58,7 @@ async def main():
         check('1.1 «✨ Куда поедем?» (the generator) at the top of «Построить»', vis)
         await pg.click('#gen-open'); await pg.wait_for_timeout(200)
         s = await pg.evaluate("({open: !document.getElementById('ask-gen').hidden, t: document.getElementById('gq-t').textContent, n: document.getElementById('gq-n').textContent, back: document.getElementById('gq-back').hidden})")
-        check('1.2 question 1 of 5: what kind of route', s['open'] and s['t'] == 'Куда поедем?' and '1 из 5' in s['n'] and s['back'], s)
+        check('1.2 question 1 of 6: what kind of route', s['open'] and s['t'] == 'Куда поедем?' and '1 из 6' in s['n'] and s['back'], s)
         await pg.click('#gq-body [data-v="loop"]'); await pg.wait_for_timeout(150)
         t2 = await pg.evaluate("document.getElementById('gq-t').textContent")
         check('1.3 then the length', 'длины' in t2, t2)
@@ -71,7 +71,7 @@ async def main():
         t4 = await pg.evaluate("document.getElementById('gq-t').textContent")
         check('1.5 direction, then the surface (MTB)', 'покрытие' in t4, t4)
         await pg.click('#gq-body [data-v="off"]'); await pg.wait_for_timeout(150)
-        await pg.click('#gq-body [data-v="any"]'); await pg.wait_for_timeout(200)
+        await pg.click('#gq-body [data-v="any"]'); await pg.wait_for_timeout(150); await pg.click('#gq-body [data-v="any"]'); await pg.wait_for_timeout(200)   # climbs, then (v218) difficulty
         s = await pg.evaluate("({open: !document.getElementById('ask-gen').hidden, res: !document.getElementById('gen-res').hidden, sum: document.getElementById('gen-sum').textContent, q: Gen.q})")
         check('1.6 after the last answer: the search starts, the request is summed up', not s['open'] and s['res'] and 'Кольцо' in s['sum'] and '20 км' in s['sum'] and 'на север' in s['sum'] and s['q']['terrain'] == 'off', s)
         await pg.wait_for_function("!Object.values(Gen.st).includes('run') && !RK.busy && rkStats().done === rkStats().total && rkStats().total > 0", timeout=60000)
@@ -163,7 +163,7 @@ async def main():
         check('6.2 …built loops and one-way rides (any direction) and OSM still offered', 'gen' in s['kinds'] and 'mtb' in s['kinds'] and s['one'] and s['loop'], s)
         await pg.evaluate("RO.bike = 'city'; Gen.st = {}; genOpen({}, true)"); await pg.wait_for_timeout(200)
         n = await pg.evaluate("document.getElementById('gq-n').textContent")
-        check('6.3 city bike: 4 questions (no surface)', '1 из 4' in n, n)
+        check('6.3 city bike: 4 questions (no surface, no difficulty)', '1 из 4' in n, n)
         await pg.click('#gq-x')
         check('6 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
 

@@ -66,13 +66,13 @@ async def main():
         check('1.4 after drawing two fingers move the map; the drawn area stays (moves with the map)', s['same'] == p0 and s['ok'] and s['onMap'] and s['c'] != c0, s['c'])
         await pg.click('#ad-ok'); await pg.wait_for_timeout(400)
         s = await pg.evaluate("({ open: !document.getElementById('ask-gen').hidden, n: document.getElementById('gq-n').textContent, home: !!document.querySelector('#gq-body [data-v=\"home\"]'), drawn: document.getElementById('area-draw').hidden })")
-        check('2.1 «Готово»: the questions — 4 (no direction), no «Кольцо от дома»', s['open'] and '1 из 4' in s['n'] and not s['home'] and s['drawn'], s)
+        check('2.1 «Готово»: the questions — 5 (no direction), no «Кольцо от дома»', s['open'] and '1 из 5' in s['n'] and not s['home'] and s['drawn'], s)
         await pg.click('#gq-body [data-v="loop"]'); await pg.wait_for_timeout(200)
         t = await pg.evaluate("document.getElementById('gq-body').textContent")
         check('2.2 the length question tells the area’s size', 'Участок' in t and 'км по краю' in t, t[:90])
         await pg.fill('#gq-kmin', '5'); await pg.click('#gq-kmok'); await pg.wait_for_timeout(150)
         await pg.click('#gq-body [data-v="mixed"]'); await pg.wait_for_timeout(150)
-        await pg.click('#gq-body [data-v="any"]')
+        await pg.click('#gq-body [data-v="any"]'); await pg.wait_for_timeout(150); await pg.click('#gq-body [data-v="any"]')   # climbs, then (v218) difficulty
         await pg.wait_for_function("Gen.st && !Object.values(Gen.st).includes('run')", timeout=90000); await pg.wait_for_timeout(400)
         s = await pg.evaluate("""(() => { const q = Gen.q, A = q.area; return { area: !!A, sum: document.getElementById('gen-sum').textContent, me: Gen.me, meIn: inPoly(Gen.me, A), layer: !!AreaD.layer,
           shown: Gen.shown.map(x => ({ k: x.kind, n: x.name, ins: Math.round(insideFrac(x.line, A) * 100), len: Math.round(x.len) })), list: document.querySelectorAll('#gen-list [data-gv]').length }; })()""")

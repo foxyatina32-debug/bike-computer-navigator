@@ -34,7 +34,7 @@ async def main():
         t = await pg.evaluate(opt)
         check('1.1 «Какой маршрут?» has «🏠 Кольцо от дома», says home is not set yet', t and 'Кольцо от дома' in t and 'не задан' in t, t)
         n = await pg.evaluate("document.getElementById('gq-n').textContent")
-        check('1.2 still 5 questions', '1 из 5' in n, n)
+        check('1.2 6 questions (v218: difficulty)', '1 из 6' in n, n)
         await pg.click('#gq-body [data-v="home"]'); await pg.wait_for_timeout(200)
         s = await pg.evaluate("({open: !document.getElementById('ask-gen').hidden, t: document.getElementById('gq-t').textContent, toast: window.__lastToasts})")
         check('1.3 no home: a hint how to set it, the question stays', s['open'] and 'Куда поедем' in s['t'] and 'Мой дом — здесь' in s['toast'], s)
@@ -47,12 +47,12 @@ async def main():
         check('2.1 with a home: «Старт и финиш — дома: Кфар-Сава»', t and 'Старт и финиш — дома: Кфар-Сава' in t, t)
         await pg.click('#gq-body [data-v="home"]'); await pg.wait_for_timeout(150)
         s = await pg.evaluate("({t: document.getElementById('gq-t').textContent, n: document.getElementById('gq-n').textContent})")
-        check('2.2 next question: the length (2 of 5)', 'длины' in s['t'] and '2 из 5' in s['n'], s)
+        check('2.2 next question: the length (2 of 6)', 'длины' in s['t'] and '2 из 6' in s['n'], s)
         await pg.click('#gq-body [data-km="20"]'); await pg.wait_for_timeout(150)
         await pg.click('#gq-body [data-v=""]'); await pg.wait_for_timeout(150)
         await pg.click('#gq-body [data-v="mixed"]'); await pg.wait_for_timeout(150)
         OVP.clear()
-        await pg.click('#gq-body [data-v="any"]')
+        await pg.click('#gq-body [data-v="any"]'); await pg.wait_for_timeout(150); await pg.click('#gq-body [data-v="any"]')   # climbs, then (v218) difficulty
         await pg.wait_for_function("Gen.st && !Object.values(Gen.st).includes('run')", timeout=60000); await pg.wait_for_timeout(300)
         s = await pg.evaluate("""(() => ({ q: Gen.q, me: Gen.me, st: Gen.st, sum: document.getElementById('gen-sum').textContent,
           shown: Gen.shown.map(x => ({ k: x.kind, n: x.name, loop: x.loop, s: [x.start[0], x.start[1]], e: x.line[x.line.length - 1].slice(0, 2) })) }))()""")

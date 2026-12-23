@@ -23,7 +23,7 @@ async def run_q(pg, km):
     await pg.click('#gq-body [data-v="tohome"]'); await pg.wait_for_timeout(200)
     await pg.click(f'#gq-body [data-km="{km}"]'); await pg.wait_for_timeout(150)
     await pg.click('#gq-body [data-v="mixed"]'); await pg.wait_for_timeout(150)
-    await pg.click('#gq-body [data-v="any"]')
+    await pg.click('#gq-body [data-v="any"]'); await pg.wait_for_timeout(150); await pg.click('#gq-body [data-v="any"]')   # climbs, then (v218) difficulty
     await pg.wait_for_function("Gen.st && !Object.values(Gen.st).includes('run')", timeout=90000); await pg.wait_for_timeout(300)
 
 async def main():
@@ -43,7 +43,7 @@ async def main():
         check('1.3 with a home: «Отсюда до дома: Кфар-Сава»', t and 'Отсюда до дома: Кфар-Сава' in t, t)
         await pg.click('#gq-body [data-v="tohome"]'); await pg.wait_for_timeout(200)
         s = await pg.evaluate("({ t: document.getElementById('gq-t').textContent, n: document.getElementById('gq-n').textContent, body: document.getElementById('gq-body').textContent, kms: [...document.querySelectorAll('#gq-body [data-km]')].map(b => +b.dataset.km) })")
-        check('1.4 next: the length — 4 questions (no direction), the distance to home, «Самая короткая» and longer lengths', 'длины' in s['t'] and '2 из 4' in s['n'] and 'До дома по прямой: 6' in s['body'] and 'Самая короткая' in s['body'] and s['kms'][0] == 0 and all(k >= 8 for k in s['kms'][1:]) and len(s['kms']) >= 3, s)
+        check('1.4 next: the length — 5 questions (no direction), the distance to home, «Самая короткая» and longer lengths', 'длины' in s['t'] and '2 из 5' in s['n'] and 'До дома по прямой: 6' in s['body'] and 'Самая короткая' in s['body'] and s['kms'][0] == 0 and all(k >= 8 for k in s['kms'][1:]) and len(s['kms']) >= 3, s)
         await pg.evaluate("document.getElementById('ask-gen').hidden = true")
         # the shortest
         await run_q(pg, 0)
