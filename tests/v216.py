@@ -1,10 +1,11 @@
 # Build 216: better loops in «Построить». Tails there and back are cut also when the way back is not the very same line (turned round
 # at a roundabout, or on the other side of a divided road); a real switchback, and a tail to a place the rider asked for, stay.
 # A busy BRouter server («killed by thread-priority-watchdog») is asked again for the same profile, «mtb-zossebart» never.
-# Loops are chosen by length, the share ridden twice and asphalt; surfaces are counted again after a cut. Run: python3 tests/v216.py
+# Under «Кольцо от меня»: ready loops from «Мои», History, OpenStreetMap, Rochvim Kavuh. Loops are chosen by length, the share ridden twice and asphalt; surfaces are counted again after a cut. Run: python3 tests/v216.py
 import asyncio, sys, os, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import serve, Mocks, open_app
+import generator as G   # its OpenStreetMap relations and Rochvim Kavuh pages
 from playwright.async_api import async_playwright
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
@@ -86,6 +87,46 @@ async def main():
         r = await pg.evaluate("(async () => { const P = T6.P(3280, 1000); routeVia = async () => ({ coords: T6.loop(1300, 8, 16), ascent: 0, engine: 'x' }); const b = await genViaLoop(T6.P(0, 0), P, 11000, 90, -90, curOpts()); routeVia = window.__rv; return Math.round(Math.min(...b.coords.map(q => hav(q, P)))); })()")
         check('5.1 the loop through a chosen place still reaches it', r <= 40, f'{r} m')
         check('no JS errors', not log['errors'], log['errors'][:3])
+        await b.close()
+        # 6 — ready loops from what the app knows, under «Кольцо от меня»
+        m = M6(); m.overpass = G.overpass; m.wk = G.wk
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=G.ME, storage=[['velo:worker', json.dumps('https://wk.test.workers.dev')], ['velo:routeOpts', json.dumps({'bike': 'xc', 'terrain': 'mixed', 'engine': 'auto'})]])
+        await pg.wait_for_timeout(1200); await pg.evaluate('RK.gap = 20; 0')
+        def ride(i, line, **x):
+            t0 = 1790000000000 + i * 864e5
+            return {'id': f'rd{i}', 'name': f'Проехал {i}', 'start': t0, 'end': t0 + 36e5, 'type': 'bike', 'dist': 18200, 'movingMs': 36e5, 'track': [[q[0], q[1], 30, t0 + k * 5000] for k, q in enumerate(line)], **x}
+        dense = lambda line: [[a[0] + (c[0] - a[0]) * j / 40, a[1] + (c[1] - a[1]) * j / 40] for a, c in zip(line, line[1:]) for j in range(40)] + [list(line[-1])]
+        west = dense(G.loop_line(300, -3500, 2900))
+        rides = [ride(1, west), ride(2, west), ride(3, dense(G.loop_line(4000, 300, 2900))), ride(4, west, type='car'), ride(5, west[:12], dist=300)]
+        await pg.evaluate(f"DB.put('routes', {json.dumps(G.MINE)})")
+        for x in rides: await pg.evaluate(f"DB.put('rides', {json.dumps(x)})")
+        await pg.evaluate("showTab('routes'); routeSeg('plan'); document.getElementById('pl-fromgps').checked = true; document.getElementById('pl-loop-km').value = 20; Plan.cand = null; buildLoop(); 0")
+        await pg.wait_for_function("Plan.cand && Plan.cand.coords && !Object.values(Ready.st).includes('run') && !RK.busy && rkStats().total > 0 && rkStats().done === rkStats().total", timeout=60000); await pg.wait_for_timeout(500)
+        r = await pg.evaluate("({ list: Ready.shown.map(x => ({ k: x.kind, ride: !!x.ride, n: x.name, loop: x.loop })), vis: !!document.getElementById('pl-ready').offsetHeight, btn: document.getElementById('r-ready').textContent, st: document.getElementById('pl-ready-s').textContent, cards: document.querySelectorAll('#pl-ready-l .item').length })")
+        ks = {x['k'] for x in r['list']}
+        check('6.1 under the built loop: ready loops from «Мои», History, OpenStreetMap and Rochvim Kavuh', {'mine', 'mtb', 'rk'} <= ks and any(x['ride'] for x in r['list']) and r['vis'] and r['cards'] == len(r['list']) <= 6 and all(x['loop'] for x in r['list']), r)
+        rn = [x['n'] for x in r['list'] if x['ride']]
+        check('6.2 from History: one way ridden twice is offered once (the latest); a car trip, a short one and a way kept in «Мои» are not', len(rn) == 1 and rn[0].startswith('Проехал 2'), rn)
+        check('6.3 the card of the built loop has a button to them, and is on the screen', 'Готовые кольца рядом' in r['btn'] and await pg.evaluate("(() => { const q = document.getElementById('pl-result').getBoundingClientRect(); return q.top > -5 && q.top < innerHeight * .5; })()"), r['btn'])
+        i = [k for k, x in enumerate(r['list']) if x['ride']][0]
+        await pg.evaluate(f"document.querySelector('#pl-ready-l [data-rm=\"{i}\"]').click()"); await pg.wait_for_timeout(500)
+        t = await pg.evaluate("document.getElementById('nr-pv').hidden ? '' : document.getElementById('nr-pv-s').textContent"); check('6.4 «Смотреть»: the ride on the map, named as one from History', 'из истории' in t, t)
+        await pg.evaluate(f"nearPvClose(); nearGo(Ready.shown[{i}])"); await pg.wait_for_timeout(500)
+        t = await pg.evaluate("({ on: !!Nav.route, name: Nav.route && Nav.route.name, rid: Nav.rid || null })"); check('6.5 «Поехали»: navigation along it', t['on'] and t['name'].startswith('Проехал 2') and not t['rid'], t)
+        await pg.evaluate("Nav.clear ? Nav.clear() : Nav.stop && Nav.stop(); 0")
+        r = await pg.evaluate("(async () => { const q = { type: 'loop', km: 20, dir: null, terrain: 'mixed', climb: 'any' }; return (await genMine(q, [GPS.fix.lat, GPS.fix.lon])).map(x => x.name); })()")
+        check('6.6 «Куда поедем?» takes the ridden ones too', any(x.startswith('Проехал 2') for x in r) and 'Моё кольцо на север' in r, r)
+        # the routing server is silent: the ready ones are still there
+        await pg.evaluate("window.__rv = routeVia; routeVia = async () => { throw new Error('нет связи с сервером'); }; Plan.cand = null; window.__lastToasts = ''; showTab('routes'); routeSeg('plan'); 0")
+        await pg.evaluate("(async () => { await genMine; await buildLoop(); })()"); await pg.wait_for_function("!Object.values(Ready.st).includes('run')", timeout=30000); await pg.wait_for_timeout(300)
+        r = await pg.evaluate("({ n: document.querySelectorAll('#pl-ready-l .item').length, vis: !!document.getElementById('pl-ready').offsetHeight, toast: window.__lastToasts })"); check('6.7 no answer from the routing server: ready loops are offered all the same', r['n'] >= 3 and r['vis'] and 'не построено' in r['toast'], r)
+        await pg.evaluate("routeVia = window.__rv; document.getElementById('pl-clear').click(); 0"); check('6.8 «Очистить» takes the list away', await pg.evaluate("document.getElementById('pl-ready').hidden"))
+        for w in (320, 430):
+            await pg.set_viewport_size({'width': w, 'height': 800}); await pg.evaluate("showTab('routes'); routeSeg('plan'); buildLoop()"); await pg.wait_for_function("Plan.cand && !Object.values(Ready.st).includes('run')", timeout=30000); await pg.wait_for_timeout(300)
+            r = await pg.evaluate("(() => { const e = document.getElementById('pl-ready'); return { over: Math.max(...[...e.querySelectorAll('*')].map(x => Math.round(x.getBoundingClientRect().right))), sheet: document.getElementById('sheet-routes').scrollWidth - document.getElementById('sheet-routes').clientWidth }; })()")
+            check(f'6.9 {w} px: nothing sticks out', r['over'] <= w and r['sheet'] <= 0, r)
+        if os.environ.get('SHOT'): await pg.evaluate("document.getElementById('pl-result').scrollIntoView()"); await pg.screenshot(path=os.environ['SHOT'] + '1.png'); await pg.evaluate("document.getElementById('pl-ready').scrollIntoView()"); await pg.screenshot(path=os.environ['SHOT'] + '2.png')
+        check('6.10 no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

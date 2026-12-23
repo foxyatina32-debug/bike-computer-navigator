@@ -170,4 +170,4 @@ async def main():
         # ---- English / Hebrew texts
         # v187: the app is Russian only — the English / Hebrew translation checks are gone
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())
