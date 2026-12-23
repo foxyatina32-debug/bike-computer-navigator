@@ -2275,7 +2275,7 @@ const fmtLeft = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 
 async function fetchJSON(url, opts = {}, timeout = 30000) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
   try { const r = await fetch(url, { ...opts, signal: ctl.signal }); const txt = await r.text();
-    if (!r.ok) throw new Error(txt.slice(0, 200) || ('HTTP ' + r.status));
+    if (!r.ok) { const x = new Error(txt.slice(0, 200) || ('HTTP ' + r.status)); x.status = r.status; throw x; }
     return JSON.parse(txt);
   } catch (e) {
     // Readable Russian messages instead of browser-English ("signal is aborted…", "Failed to fetch"); the name stays for callers.
@@ -4572,6 +4572,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // spd: typical speed m/s on [asphalt, gravel road, trail]; surf: cost factor per surface class; hw: penalty on busy roads;
 // maxMtb: hardest mtb:scale allowed (-1 = no unpaved trails); steps: push penalty or false; br: BRouter profiles per terrain, tried in order.
 // v215: «mtb» first — the public BRouter answers 500 to «mtb-zossebart» and «-hard» (seen in December 2026), and every MTB route was built as «trekking».
+// v216: «mtb-zossebart» is not asked at all: on a busy server its refusal alone took 13–45 s.
 const BIKES = {
   road:   { name: 'Шоссе',      spd: [8, 4, 2],       surf: [1, 3.5, 12], maxMtb: -1, steps: false, paved: true, hw: { trunk: 2.5, primary: 1.4, secondary: 1.15, tertiary: 1.05 }, mapy: 'bike_road',
             br: { road: ['fastbike'], mixed: ['fastbike-lowtraffic', 'fastbike'], off: ['trekking'] } },
@@ -4580,11 +4581,11 @@ const BIKES = {
   gravel: { name: 'Гравел',     spd: [6.5, 5, 3],     surf: [1, 1, 1.6], maxMtb: 1, steps: false, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.3 }, mapy: 'bike_mountain',
             br: { road: ['trekking'], mixed: ['gravel', 'trekking'], off: ['gravel', 'trekking'] } },
   xc:     { name: 'MTB XC',     spd: [5.5, 4.6, 3.4], surf: [1.1, 1, 1.1], maxMtb: 2, steps: 12, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.4 }, mapy: 'bike_mountain',
-            br: { road: ['trekking'], mixed: ['mtb', 'mtb-zossebart', 'trekking'], off: ['mtb', 'mtb-zossebart', 'trekking'] } },
+            br: { road: ['trekking'], mixed: ['mtb', 'trekking'], off: ['mtb', 'trekking'] } },
   trail:  { name: 'MTB Enduro', spd: [5, 4.2, 3.2],   surf: [1.3, 1, 1], maxMtb: 4, steps: 5, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.5 }, mapy: 'bike_mountain',
-            br: { road: ['trekking'], mixed: ['mtb', 'mtb-zossebart', 'trekking'], off: ['mtb', 'mtb-zossebart', 'trekking'] } },
+            br: { road: ['trekking'], mixed: ['mtb', 'trekking'], off: ['mtb', 'trekking'] } },
   emtb:   { name: 'E-MTB',      spd: [6.5, 5.6, 4.2], surf: [1.05, 1, 1.05], maxMtb: 3, steps: 10, hw: { trunk: 6, primary: 3, secondary: 2, tertiary: 1.4 }, mapy: 'bike_mountain',
-            br: { road: ['trekking'], mixed: ['mtb', 'mtb-zossebart', 'trekking'], off: ['mtb', 'mtb-zossebart', 'trekking'] } }
+            br: { road: ['trekking'], mixed: ['mtb', 'trekking'], off: ['mtb', 'trekking'] } }
 };
 const TERRAINS = { road: 'По дорогам', mixed: 'Смешанный', off: 'Бездорожье' };
 const CLS = ['Асфальт', 'Грунтовка', 'Тропа'];
@@ -4870,22 +4871,36 @@ async function builtinRoute(points, bk, terrain, x = {}) {
 }
 // v166: the climb counted from the line's own heights, as everywhere else (BRouter's figure only when the line has none)
 function brAscent(f, pr) { const c = f.geometry.coordinates; return c.filter(x => x[2] != null).length > 1 ? ascentOf(c.map(x => [x[1], x[0], x[2]])) : pr['filtered ascend'] != null ? +pr['filtered ascend'] : null; }
-function brMix(pr) {
+const BR_SEG = new WeakMap();   // v216: coordinates → [[metres from the start, surface class]…], so a cut route gets its surfaces counted again
+function brMix(pr, coords) {
   try {
     const m = pr.messages; if (!m || m.length < 2) return null;
     const H = m[0], iD = H.indexOf('Distance'), iT = H.indexOf('WayTags'); if (iD < 0 || iT < 0) return null;
-    const mix = [0, 0, 0, 0];
+    const mix = [0, 0, 0, 0], seg = []; let at = 0;
     for (const row of m.slice(1)) {
       const t = {}; String(row[iT] || '').split(' ').forEach(kv => { const i = kv.indexOf('='); if (i > 0) t[kv.slice(0, i)] = kv.slice(i + 1); });
       const ms = t['mtb:scale'] != null ? parseInt(t['mtb:scale']) : null;
-      mix[surfKnown(t) ? classOf(t, surfClass(t), ms) : 3] += +row[iD] || 0;
+      const k = surfKnown(t) ? classOf(t, surfClass(t), ms) : 3, d = +row[iD] || 0;
+      mix[k] += d; at += d; seg.push([at, k]);
     }
+    if (coords && at > 0) BR_SEG.set(coords, seg);
     return mix[0] + mix[1] + mix[2] + mix[3] > 0 ? mix : null;
   } catch { return null; }
 }
 // v185: the one-way check waits at most a few seconds — its OpenStreetMap queue can stand for minutes behind other searches
 // (slow servers, retries), and the planner showed no route card all that time; not answered in time = the route unchecked
 const owQuick = (c, ms = 8000) => Promise.race([owViol(c), new Promise((_, no) => setTimeout(() => no(new Error('one-way check: no answer')), ms))]);
+// v216: a busy BRouter server stops its oldest running request («operation killed by thread-priority-watchdog») — mostly the long
+// loops. That says nothing about the profile: the same request is sent again (up to twice) instead of a route for another bike.
+const subTxt = p => PR3(`(вместо ${p})`, `(instead of ${p})`, `(במקום ${p})`);
+const brBusy = e => !!e && (/watchdog/i.test(e.message || '') || [429, 502, 503, 504].includes(e.status));
+async function brFetch(url, timeout = 45000) {
+  const t0 = Date.now();
+  for (let k = 0; ; k++) {
+    try { return await fetchJSON(url, {}, timeout); }
+    catch (e) { if (!brBusy(e) || k >= 2 || Date.now() - t0 > timeout) throw e; await new Promise(z => setTimeout(z, 1200 * (k + 1))); }
+  }
+}
 async function brouterRoute(points, bk, terrain, x = {}) {
   const r = await brouterRoute0(points, bk, terrain, x);
   if (!x.owFix || x.single) return r;
@@ -4915,11 +4930,12 @@ async function brouterRoute0(points, bk, terrain, x = {}) {
   for (const prof of cands) {
     try {
       const nogos = x.avoid && x.avoid.length ? '&nogos=' + x.avoid.map(a => `${a[1].toFixed(6)},${a[0].toFixed(6)},${Math.round(a[2])}`).join('|') : '';
-      const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, x.timeout || 45000);
+      const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, x.timeout || 45000);
       const f = j.features[0], pr = f.properties || {};
       if (prof !== cands[0] && !x.quiet && !x.single) toast(`Профиль «${cands[0]}» недоступен — построено по «${prof}»`, 4000);
-      return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null,
-        ascent: brAscent(f, pr), mix: brMix(pr), engine: `BRouter · ${prof} · ${BIKES[bk].name}` };
+      const cs = f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), sub = !x.single && prof !== cands[0] ? cands[0] : null;
+      return { coords: cs, distance: +pr['track-length'] || null, ascent: brAscent(f, pr), mix: brMix(pr, cs), ...(sub ? { sub } : {}),
+        engine: `BRouter · ${prof}${sub ? ' ' + subTxt(sub) : ''} · ${BIKES[bk].name}` };
     } catch (e) { lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
   }
   throw lastErr || new Error('BRouter не ответил');
@@ -4946,7 +4962,7 @@ async function brouterMode(points, mode, x = {}) {
   for (const prof of profs) {
     try {
       const nogos = x.avoid && x.avoid.length ? '&nogos=' + x.avoid.map(a => `${a[1].toFixed(6)},${a[0].toFixed(6)},${Math.round(a[2])}`).join('|') : '';
-      const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, x.timeout || 45000);
+      const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, x.timeout || 45000);
       const f = j.features[0], pr = f.properties || {};
       return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null, dur: +pr['total-time'] || null,
         ascent: brAscent(f, pr), mix: mode === 'foot' ? brMix(pr) : null, engine: `BRouter · ${prof} · ${MODES[mode].n.toLowerCase()}` };
@@ -7122,16 +7138,21 @@ async function buildLoop() {
   const mx = 111320 * Math.cos(start[0] * D2R), my = 110540;
   const at = (c, b, d) => [c[0] + Math.cos(b * D2R) * d / my, c[1] + Math.sin(b * D2R) * d / mx];
   try {
-    let r = L0 / (2 * Math.PI) * 0.8, best = null;
-    for (let tryDir = 0; tryDir < 3 && !best; tryDir++) {
-      const th = th0 + tryDir * 60;
-      for (let k = 0; k < 4; k++) {
+    // v216: chosen by loopCost (length, the share ridden twice, asphalt), not by length alone; the next direction is tried while
+    // nothing good is found — up to 7 requests and about 45 s once there is something to show
+    const picked = !!(dSel && dSel.d), t1 = Date.now(); let best = null, req = 0;
+    const enough = () => best && (best.good || req >= 7 || Date.now() - t1 > 45000);
+    for (const dth of picked ? [0, 25, -25, 60, 120] : [0, 60, 120]) {
+      if (enough() || (best && Math.abs(dth) >= 60 && picked)) break;   // a chosen direction is left only when nothing was found there
+      const th = th0 + dth, R = {}; let r = L0 / (2 * Math.PI) * 0.8;
+      for (let k = 0; k < 4 && !enough(); k++) {
         const C = at(start, th, r), pts = [start, at(C, th - 90, r), at(C, th, r), at(C, th + 90, r), start];
-        let res; try { res = noSpurs(await routeVia(pts, o, { quiet: true })); } catch (e) { break; }   // no way there (sea, closed area): another direction; v161: no tails
-        const cum = cumDist(res.coords), len = cum[cum.length - 1];
-        if (!best || Math.abs(len - L0) < Math.abs(best.len - L0)) best = { res, len, pts };
-        if (Math.abs(len - L0) / L0 <= 0.12) break;
-        r *= Math.max(0.5, Math.min(1.8, L0 / len));
+        let res; req++; try { res = noSpurs(await routeVia(pts, o, { quiet: true }), pts.slice(1, 4)); } catch (e) { break; }   // no way there (sea, closed area): another direction; v161: no tails
+        const cum = cumDist(res.coords), x = { res, len: cum[cum.length - 1], pts, rep: repShare(res.coords) };
+        x.cost = loopCost({ ...res, len: x.len, rep: x.rep }, L0, o); x.good = lenOK(x.len, L0) && x.rep <= REP_OK;
+        if (!best || x.cost < best.cost) best = x;
+        if (lenOK(x.len, L0)) break;
+        r = nextR(R, r, x.len, L0);
       }
     }
     if (!best) throw new Error('не нашёл дорог вокруг — попробуйте другое направление или длину');
@@ -7140,7 +7161,10 @@ async function buildLoop() {
     if (!$('#pl-fromgps').checked) Plan.wps.unshift({ ll: start, name: 'Старт' });
     renderWps();
     await buildPlan({ r: best.res, name: `Кольцо ${fmtKm(best.len)} км`, loop: true });
-    if (Math.abs(best.len - L0) / L0 > 0.12) toast(PR3(`Ближе всего к ${km} км получилось ${fmtKm(best.len)} км — дороги вокруг не дают точнее`, `The closest to ${km} km is ${fmtKm(best.len)} km — the roads around allow no closer`, `הכי קרוב ל-${km} ק״מ יצא ${fmtKm(best.len)} ק״מ — הדרכים מסביב לא מאפשרות יותר`), 5000);
+    const warn = [best.res.sub ? SUB_WARN(best.res.sub) : '', best.rep >= .15 ? REP_WARN(best.rep) : ''].filter(Boolean).join(' · ');
+    if (warn) $('#r-eng').textContent += ' · ⚠ ' + warn;   // stays on the card
+    if (Math.abs(best.len - L0) / L0 > 0.12) toast(PR3(`Ближе всего к ${km} км получилось ${fmtKm(best.len)} км — дороги вокруг не дают точнее`, `The closest to ${km} km is ${fmtKm(best.len)} km — the roads around allow no closer`, `הכי קרוב ל-${km} ק״מ יצא ${fmtKm(best.len)} ק״מ — הדרכים מסביב לא מאפשרות יותר`) + (warn ? ' · ' + warn : ''), 6000);
+    else if (warn) toast(warn, 5000);
   } catch (e) { toast('Кольцо не построено: ' + (e.name === 'AbortError' ? 'нет ответа сервера' : e.message), 5000); }
   finally { btn.disabled = false; btn.innerHTML = t0; }
 }
@@ -7190,8 +7214,8 @@ const AB = { an: '', bn: '', a: null, b: null, ma: null, mb: null, kind: 'one', 
 // BRouter profile by surface × difficulty (first that answers is used)
 const AB_PROF = {
   road:  { easy: ['safety', 'trekking'], medium: ['trekking', 'fastbike-lowtraffic'], hard: ['fastbike', 'trekking'] },
-  mixed: { easy: ['trekking'], medium: ['mtb', 'mtb-zossebart', 'trekking'], hard: ['mtb', 'mtb-zossebart', 'trekking'] },
-  off:   { easy: ['trekking', 'mtb'], medium: ['mtb', 'mtb-zossebart', 'trekking'], hard: ['mtb', 'mtb-zossebart', 'trekking'] }
+  mixed: { easy: ['trekking'], medium: ['mtb', 'trekking'], hard: ['mtb', 'trekking'] },
+  off:   { easy: ['trekking', 'mtb'], medium: ['mtb', 'trekking'], hard: ['mtb', 'trekking'] }
 };
 const AB_BIKE = { easy: 'gravel', medium: 'xc', hard: 'trail' }; // built-in engine fallback
 const AB_COL = ['#ff5fae', '#4aa3ff', '#3fd0c9', '#ffb547', '#a77bff', '#7ed957', '#ff7a59', '#5ad1ff', '#e6d84a', '#c56cf0'];   // v196: «Ещё варианты» — the colours go round
@@ -7261,7 +7285,7 @@ async function abLeg(a, b, profs, alt) {
   let err;
   for (const prof of profs) {
     try {
-      const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${a[1].toFixed(6)},${a[0].toFixed(6)}|${b[1].toFixed(6)},${b[0].toFixed(6)}&profile=${encodeURIComponent(prof)}&alternativeidx=${alt}&format=geojson`, {}, 45000);
+      const j = await brFetch(`https://brouter.de/brouter?lonlats=${a[1].toFixed(6)},${a[0].toFixed(6)}|${b[1].toFixed(6)},${b[0].toFixed(6)}&profile=${encodeURIComponent(prof)}&alternativeidx=${alt}&format=geojson`, 45000);
       const f = j.features[0], pr = f.properties || {};
       return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null, ascent: brAscent(f, pr), mix: brMix(pr), scale: brScale(pr), prof };
     } catch (e) { err = e; if (e.name === 'AbortError') break; }
@@ -10161,7 +10185,8 @@ function genItem(it, me) {
   const hasAlt = c.filter(x => x[2] != null).length > c.length * 0.5;
   const step = Math.max(1, Math.floor(c.length / 200)); let la = 0, lo = 0, n = 0;
   for (let i = 0; i < c.length; i += step) { la += c[i][0]; lo += c[i][1]; n++; }
-  return { ...it, len, loop: hav(a, z) < 300 && len > 400, start: [a[0], a[1]], mid: [la / n, lo / n],
+  const loop = hav(a, z) < 300 && len > 400;
+  return { ...it, len, loop, rep: it.kind === 'gen' && loop ? repShare(c) : 0, start: [a[0], a[1]], mid: [la / n, lo / n],
     asc: it.asc != null ? it.asc : hasAlt ? ascentOf(c) : null, d: me ? amin((it.parts || [c]).map(l => lineDist(me, l))) : 0 };
 }
 // Lower is better; null — does not fit at all.
@@ -10177,6 +10202,7 @@ function genScore(q, it, me) {
     const c = it.mid || it.start, dc = hav(me, c);
     if (dc > 1500) { const diff = Math.abs(norm180(bearing(me, c) - q.dir)); if (diff > 75) return null; s += diff / 2.5; }
   }
+  if (it.kind === 'gen' && !q.short) s += repCost(it.rep || 0) + asphCost(it.mix, it.opts || {}) + (it.sub ? 12 : 0);   // v216: ridden twice, asphalt on a dirt bike, another profile — lower in the list
   if (it.d != null) s += it.d / 1000 * 4;   // getting to its start
   if (it.ow && it.ow.length) s += 60 + 20 * it.ow.length;   // v177: against a one-way way — the last choice
   const rate = it.asc != null ? it.asc / (len / 1000) : null;   // metres of climb per km
@@ -10277,32 +10303,99 @@ function cutSpurs(c) {
   }
   return { coords: cs, cut: n };
 }
-// a routed loop without its tails: climb counted again, the router's turn list dropped (it named turns on the cut stretches)
-function noSpurs(res) {
-  const r = cutSpurs(res.coords); if (!r.cut) return res;
-  const old = cumDist(res.coords).pop() || 1, len = cumDist(r.coords).pop(), hasZ = r.coords.filter(q => q[2] != null).length > r.coords.length * .5;
-  return { ...res, coords: r.coords, distance: len, ascent: hasZ ? ascentOf(r.coords) : res.ascent != null ? res.ascent * len / old : res.ascent, osrmSteps: undefined, spurs: r.cut };
+// v216: the same tails when the way back is not the very same line: turned round at a roundabout, or back on the other side of a
+// divided road (8–20 m aside) — kilometres there and back were left in the loops. Two legs side by side in opposite directions are
+// also what a real switchback looks like, so only a stretch holding one of the loop's own points (vias: they are what sends the
+// router there) is cut, and never one that leads to a place the rider asked for (keep). Cut where the legs come together (≤ 12 m).
+function cutTails(c, vias, keep = []) {
+  let cs = c, n = 0; const ST = 10;
+  for (let pass = 0; pass < 8 && vias && vias.length && cs.length >= 5; pass++) {
+    const cum = cumDist(cs), T = cum[cum.length - 1], N = Math.floor(T / ST); if (T < 600) break;
+    const P = []; for (let i = 0, k = 1; i <= N; i++) { const d = i * ST; while (k < cs.length - 1 && cum[k] < d) k++; const A = cs[k - 1], B = cs[k], f = Math.max(0, Math.min(1, (d - cum[k - 1]) / Math.max(cum[k] - cum[k - 1], 1e-9))); P.push([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]); }
+    const H = P.map((_, i) => bearing(P[Math.max(0, i - 1)], P[Math.min(N, i + 1)]));
+    const near = v => { let b = 0, bd = Infinity; for (let i = 0; i <= N; i++) { const d = hav(v, P[i]); if (d < bd) { bd = d; b = i; } } return b; };
+    const V = vias.map(near), K = keep.map(near); let best = null;
+    for (let i = 1; i < N; i++) {
+      let hit = null;
+      for (let j = i + 2; j <= Math.min(N - 1, i + 20) && !hit; j++) if (hav(P[i], P[j]) <= 25 && Math.abs(norm180(H[i] + 180 - H[j])) <= 40) hit = j;
+      if (!hit) continue;
+      // both legs followed back from the turn; up to 150 m wider apart (a roundabout on the way) is stepped over
+      let p = i, q = hit, miss = 0, cut = null, score = -Infinity;
+      for (let k = 1; p > 0 && q < N; k++) {
+        const o = [[p - 1, q + 1], [p - 1, q], [p, q + 1]].map(([a, b]) => [a, b, hav(P[a], P[b])]).reduce((a, b) => b[2] < a[2] ? b : a);
+        p = o[0]; q = o[1];
+        if (o[2] > 60) break;
+        if (o[2] > 25) { if (++miss > 15) break; } else miss = 0;
+        const sc = (q - p) * ST / 2 - o[2] * 1.5; if (o[2] <= 12 && sc > score) { score = sc; cut = [p, q]; }
+      }
+      if (cut) {
+        const [a, b] = cut, len = (b - a) * ST;
+        if (len >= (hit - i) * ST + 160 && len <= T * .6 && V.some(v => v >= a - 3 && v <= b + 3) && !K.some(v => v > a + 3 && v < b - 3) && (!best || b - a > best[1] - best[0])) best = [a, b];
+      }
+      if (q - p > 40) i = Math.max(i, hit);   // this pair of legs is done
+    }
+    if (!best) break;
+    const [a, b] = best, i0 = cum.findIndex(d => d >= a * ST), x = cum.findIndex(d => d > b * ST), i1 = x < 0 ? cs.length : x, z = k => (cs[k] && cs[k][2] != null ? cs[k][2] : null);
+    cs = cs.slice(0, i0).concat([[...P[a], z(Math.max(0, i0 - 1))], [...P[b], z(Math.min(cs.length - 1, i1))]], cs.slice(i1)); n++;
+  }
+  return { coords: cs, cut: n };
 }
+// v216: surfaces of what is left after the cut (the card said 22.9 km of surfaces for a 17.9 km loop)
+function mixAfterCut(res, c, k) {
+  if (!res.mix) return res.mix;
+  const seg = BR_SEG.get(res.coords); if (!seg) return res.mix.map(m => m * k);
+  const cum = cumDist(res.coords), f = seg[seg.length - 1][0] / (cum[cum.length - 1] || 1), at = new Map(); let j = 0;
+  for (let i = 1; i < res.coords.length; i++) { const m = (cum[i - 1] + cum[i]) / 2 * f; while (j < seg.length - 1 && seg[j][0] < m) j++; at.set(res.coords[i], seg[j][1]); }
+  const mix = [0, 0, 0, 0]; let cl = at.get(c[1]) ?? 3;
+  for (let i = 1; i < c.length; i++) { const x = at.get(c[i]); if (x != null) cl = x; mix[cl] += hav(c[i - 1], c[i]); }
+  return mix;
+}
+// a routed loop without its tails: climb and surfaces counted again, the router's turn list dropped (it named turns on the cut stretches)
+function noSpurs(res, vias, keep) {
+  const r0 = cutSpurs(res.coords), r1 = cutTails(r0.coords, vias, keep), r = { coords: r1.coords, cut: r0.cut + r1.cut }; if (!r.cut) return res;
+  const old = cumDist(res.coords).pop() || 1, len = cumDist(r.coords).pop(), hasZ = r.coords.filter(q => q[2] != null).length > r.coords.length * .5;
+  return { ...res, coords: r.coords, distance: len, ascent: hasZ ? ascentOf(r.coords) : res.ascent != null ? res.ascent * len / old : res.ascent, mix: mixAfterCut(res, r.coords, len / old), osrmSteps: undefined, spurs: r.cut };
+}
+// v216: how good a built loop is — not its length alone: the share ridden twice (the same road there and back) and, for a dirt bike
+// off the roads, the share of asphalt
+function repShare(c) {
+  const cum = cumDist(c), T = cum[cum.length - 1], ST = 25, N = Math.floor(T / ST); if (N < 12) return 0;
+  const P = [], G = new Map(), kx = Math.cos(c[0][0] * D2R), key = (a, b) => a + ':' + b, cell = p => [Math.floor(p[0] / .0002), Math.floor(p[1] * kx / .0002)];
+  for (let i = 0, k = 1; i <= N; i++) { const d = i * ST; while (k < c.length - 1 && cum[k] < d) k++; const A = c[k - 1], B = c[k], f = Math.max(0, Math.min(1, (d - cum[k - 1]) / Math.max(cum[k] - cum[k - 1], 1e-9))), p = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f], [x, y] = cell(p); P.push(p); const g = key(x, y); if (!G.has(g)) G.set(g, []); G.get(g).push(i); }
+  let n = 0;
+  P.forEach((p, i) => { const [x, y] = cell(p); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of G.get(key(x + a, y + b)) || []) if (Math.abs(i - j) * ST > 150 && hav(p, P[j]) < 18) { n++; return; } });
+  return n / P.length;
+}
+const dirtBike = o => (o.mode || 'bike') === 'bike' && o.terrain !== 'road' && !(BIKES[o.bike] || BIKES.xc).paved;
+function asphCost(mix, o) { if (!mix || !dirtBike(o)) return 0; const t = mix[0] + mix[1] + mix[2] + (mix[3] || 0); return t > 0 ? mix[0] / t * (o.terrain === 'off' ? 40 : 15) : 0; }
+const SUB_WARN = p => PR3(`сервер не дал «${p}» — построено по «trekking»`, `no answer for “${p}” — built with “trekking”`, `אין תשובה ל-${p} — נבנה לפי trekking`);
+const REP_WARN = rep => PR3(`${Math.round(rep * 100)}% дважды по одной дороге`, `${Math.round(rep * 100)}% on the same road twice`, `${Math.round(rep * 100)}% פעמיים באותה דרך`);
+const repCost = rep => Math.max(0, rep - .04) * 150;
+const loopCost = (r, L, o) => Math.abs(Math.log(r.len / L)) * 120 + repCost(r.rep) + asphCost(r.mix, o) + (r.sub ? 12 : 0);
+const lenOK = (len, L) => Math.abs(len - L) / L <= 0.12, REP_OK = .1;
+// the next size of the circle: between a too short and a too long one when both are known (it jumped to and fro between them)
+function nextR(R, r, len, L) { if (len < L) R.lo = Math.max(R.lo || 0, r); else R.hi = Math.min(R.hi || Infinity, r); return R.lo && R.hi < Infinity && R.lo < R.hi ? (R.lo + R.hi) / 2 : r * Math.max(0.5, Math.min(1.8, L / len)); }
 // a loop's points moved onto the line (the fork of a cut tail), so that building it again through them makes no tail
 const ontoLine = (pts, c) => pts.map(p => { let b = null, bd = Infinity; for (const q of c) { const d = hav(p, q); if (d < bd) { bd = d; b = q; } } return b ? [b[0], b[1]] : p; });
 // Built here: loops through three points on a circle (resized until the length is within ~12 %, as «Кольцо от меня»)
 // and one-way rides towards a point in the chosen direction; three at a time.
 const genAt = (c, b, d) => [c[0] + Math.cos(b * D2R) * d / 110540, c[1] + Math.sin(b * D2R) * d / (111320 * Math.cos(c[0] * D2R))];
 async function genLoopAt(me, th, L, o, sp = 90) {   // sp: how far round the circle the side points are (v184: other shapes)
-  let r = L / (2 * Math.PI) * 0.8, best = null;
+  let r = L / (2 * Math.PI) * 0.8, best = null, t = th, R = {};
   for (let k = 0; k < 3; k++) {
-    const C = genAt(me, th, r), pts = [me, genAt(C, th - sp, r), genAt(C, th, r), genAt(C, th + sp, r), me];
-    const res = noSpurs(await routeVia(pts, o, { quiet: true, timeout: 20000 })), len = cumDist(res.coords).pop();   // v161: no tails
-    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len };
-    if (Math.abs(len - L) / L <= 0.12) break;
-    r *= Math.max(0.5, Math.min(1.8, L / len));
+    const C = genAt(me, t, r), pts = [me, genAt(C, t - sp, r), genAt(C, t, r), genAt(C, t + sp, r), me];
+    let res; try { res = noSpurs(await routeVia(pts, o, { quiet: true, timeout: 30000 }), pts.slice(1, 4)); } catch (e) { if (best) break; throw e; }   // v161: no tails; v216: a loop already found is kept
+    const len = cumDist(res.coords).pop(), x = { ...res, len, rep: repShare(res.coords) }; x.cost = loopCost(x, L, o);
+    if (!best || x.cost < best.cost) best = x;
+    if (lenOK(len, L)) { if (x.rep <= REP_OK) break; t += 15; }   // v216: the length is right but much is ridden twice — turned a little
+    else r = nextR(R, r, len, L);
   }
   return best;
 }
 async function genOneAt(me, th, L, o) {
   let d = L * 0.72, best = null;
   for (let k = 0; k < 2; k++) {
-    const res = noSpurs(await routeVia([me, genAt(me, th, d)], o, { quiet: true, timeout: 20000 })), len = cumDist(res.coords).pop();
+    const res = noSpurs(await routeVia([me, genAt(me, th, d)], o, { quiet: true, timeout: 30000 })), len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len };
     if (Math.abs(len - L) / L <= 0.15) break;
     d *= Math.max(0.5, Math.min(1.8, L / len));
@@ -10328,7 +10421,7 @@ async function genBuilt(q, me, my) {
         if (!r || !genLive(my)) continue;
         let name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
         const same = out.filter(x => x.name === name || x.name.startsWith(name + ' · ')).length; if (same) name += ' · ' + (same + 1);   // v184: several the same way
-        const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
+        const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
         if (out.some(x => x.loop === it.loop && Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 300)) continue;   // v184: the same roads twice — kept once
         out.push(it); genAdd(my, 'built', out); genRenderList();
         // v177: wrong-way stretches from OpenStreetMap; v184: checked after the route is shown — its queue waits behind the
@@ -10359,7 +10452,7 @@ function genRenderList() {
   if (Gen.st.rk !== 'skip') { const s = rkStats(); if (RK.err) parts.push('Rochvim Kavuh — ' + RK.err); else if (s.total && s.done < s.total) parts.push(`${tr('каталог Rochvim Kavuh загружается')}: ${s.done} ${tr('из')} ${s.total}`); }
   $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
   $('#gen-more').disabled = false;   // v184: never off — a press while routes are being built starts a new batch at once
-  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
+  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.sub ? ' · ⚠ ' + SUB_WARN(it.sub) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
     || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
   const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
   $$('#gen-list [data-gg]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.gg]); });
@@ -10409,7 +10502,7 @@ async function genHomeVia(me, H, L, phi, o) {
     const b = Math.sqrt(Math.max(1, a * a - c * c)), x = a * Math.cos(phi * D2R), y = b * Math.sin(phi * D2R);
     const P = genAt(genAt(C, th, x), th + 90, y);
     let res;
-    try { res = noSpurs(await routeVia([me, P, H], o, { quiet: true, timeout: 30000 })); }
+    try { res = noSpurs(await routeVia([me, P, H], o, { quiet: true, timeout: 30000 }), [P]); }
     catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }   // no way near the point: a little closer to the straight line
     const len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, P };
@@ -10429,7 +10522,7 @@ async function genViaLoop(me, P, L, p1, p2, o) {
   for (let k = 0; k < 4; k++) {
     const A = at(a, p1), B = at(a, p2);
     let res;
-    try { res = noSpurs(await routeVia([me, A, P, B, me], o, { quiet: true, timeout: 30000 })); }
+    try { res = noSpurs(await routeVia([me, A, P, B, me], o, { quiet: true, timeout: 30000 }), [A, B], [P]); }
     catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }
     const len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, A, B };
@@ -10448,7 +10541,7 @@ async function genBuiltVia(q, me, my) {
       const [p1, p2] = V[i++]; if (!genLive(my)) return;
       try {
         const r = await genViaLoop(me, P, L, p1, p2, o); if (!r || !genLive(my)) continue;
-        const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me);
+        const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same roads twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }
         out.push(it); genAdd(my, 'built', out); genRenderList();
@@ -10465,7 +10558,7 @@ async function genBuiltHome(q, me, my) {
   if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await routeVia([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
   if (!genLive(my)) return out;
   const toPt = q.type === 'topt', W = toPt ? PR3('Туда', 'There', 'לשם') : tr('Домой');   // v186: to the place of «Маршрут сюда»
-  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
+  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, sub: direct.sub, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
   const dl = direct ? cumDist(direct.coords).pop() : hav(me, H) * 1.3;
   const L = q.short ? dl * 1.3 : q.km * 1000;
   if (L < hav(me, H) * 1.15) return out;   // asked shorter than the way home: the shortest is the answer
@@ -10477,7 +10570,7 @@ async function genBuiltHome(q, me, my) {
       const phi = V[i++]; if (!genLive(my)) return;
       try {
         const r = await genHomeVia(me, H, L, phi, o); if (!r || !genLive(my)) continue;
-        const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps }, me);
+        const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same way twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }   // two detours the same way round: told apart
         out.push(it); genAdd(my, 'built', out); genRenderList();
@@ -10548,8 +10641,8 @@ async function genAreaLoop(me, th, L, o, poly, cen, loop) {
     let pts;
     if (loop) { const C = genAt(me, th, r); pts = [me, genAt(C, th - 90, r), genAt(C, th, r), genAt(C, th + 90, r), me].map((p, i) => i === 0 || i === 4 ? p : intoArea(p, poly, cen)); }
     else pts = [me, intoArea(genAt(me, th, r), poly, cen)];
-    const res = noSpurs(await routeVia(pts, o, { quiet: true, timeout: 20000 })), len = cumDist(res.coords).pop(), ins = insideFrac(res.coords, poly);
-    const sc = Math.abs(len - L) / L + (1 - ins) * 2;
+    const res = noSpurs(await routeVia(pts, o, { quiet: true, timeout: 30000 }), loop ? pts.slice(1, 4) : null), len = cumDist(res.coords).pop(), ins = insideFrac(res.coords, poly);
+    const sc = Math.abs(len - L) / L + (1 - ins) * 2 + (loop ? repShare(res.coords) : 0);   // v216: ridden twice counts too
     if (!best || sc < best.sc) best = { ...res, len, ins, sc };
     if (Math.abs(len - L) / L <= 0.12 && ins >= .85) break;
     r *= Math.max(0.5, Math.min(1.8, L / len));
@@ -10562,7 +10655,7 @@ async function genEdgeLoop(me, poly, cen, o, back) {
   const along = d => { let acc = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], s = hav(a, b); if (acc + s >= d) { const k = s ? (d - acc) / s : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; } acc += s; } return poly[0]; };
   let d0 = 0, bd = Infinity; for (let d = 0; d < per; d += per / 60) { const q = along(d), x = hav(q, me); if (x < bd) { bd = x; d0 = d; } }
   for (let i = 1; i <= n; i++) { const q = along((d0 + (back ? -1 : 1) * per * i / (n + 1) + per * 2) % per); pts.push(intoArea([q[0] + (cen[0] - q[0]) * .15, q[1] + (cen[1] - q[1]) * .15], poly, cen)); }
-  const res = noSpurs(await routeVia([me, ...pts, me], o, { quiet: true, timeout: 25000 }));
+  const res = noSpurs(await routeVia([me, ...pts, me], o, { quiet: true, timeout: 30000 }), pts);
   return { ...res, len: cumDist(res.coords).pop(), ins: insideFrac(res.coords, poly) };
 }
 async function genBuiltArea(q, me, my) {
@@ -10582,7 +10675,7 @@ async function genBuiltArea(q, me, my) {
         // the same way twice (a small area gives few): kept once
         if (out.some(x => Math.abs(x.len - r.len) < r.len * .03 && hav(x.mid, genItem({ line: r.coords }, me).mid) < 150)) continue;
         const name = v.edge ? tr('Кольцо по краю участка') + (v.edge === 2 ? ' · ' + tr('в другую сторону') : '') : (v.loop ? tr('Кольцо в участке') : tr('В участке')) + ' · ' + tr(genDirWord(v.th));
-        out.push(genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, opts: o, osrmSteps: r.osrmSteps, inA: r.ins }, me));
+        out.push(genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, inA: r.ins }, me));
         genAdd(my, 'built', out); genRenderList();
       } catch (e) { err = e; }
     }
@@ -10963,7 +11056,7 @@ async function routesFromInput(raw) {
     if (pts.length < 2) throw new Error('в ссылке нет точек маршрута (lonlats)');
     const prof = ((src.match(/profile=([^&]+)/) || [])[1] || 'trekking').replace(/^mtb-zossebart(-hard)?$/, 'mtb');   // v215: the server no longer has these two
     const lonlats = pts.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join('|');
-    const j = await fetchJSON(`https://brouter.de/brouter?lonlats=${lonlats}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, {}, 45000);
+    const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, 45000);
     return [{ name: `bikerouter · ${prof}`, coords: j.features[0].geometry.coordinates.map(c => [c[1], c[0], c[2] ?? null]) }];
   }
   if (/(^|\.)komoot\.(com|de)$/.test(h) && (m = u.pathname.match(/\/tour\/(\d+)/))) {
@@ -12145,12 +12238,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '215';
+const APP_BUILD = '216';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-22', APP_NEWS = "Маршруты MTB снова строятся по грунту и тропам. Полоска пройденного пути — и в новой крупной панели. На паузе — крупная кнопка «Продолжить». На iPhone приложение открывается до самого низа экрана.";
+const APP_DATE = '2026-12-23', APP_NEWS = "Кольца без «туда и обратно» по одной дороге: хвосты срезаются и на кругах, и на разделённых дорогах. Когда сервер маршрутов перегружен, запрос повторяется, а не заменяется туристическим. Покрытие считается после срезания.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
