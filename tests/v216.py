@@ -122,12 +122,9 @@ async def main():
         r = await pg.evaluate("({ n: document.querySelectorAll('#pl-ready-l .item').length, vis: !!document.getElementById('pl-ready').offsetHeight, toast: window.__lastToasts })"); check('6.7 no answer from the routing server: ready loops are offered all the same', r['n'] >= 3 and r['vis'] and 'не построено' in r['toast'], r)
         await pg.evaluate("routeVia = window.__rv; document.getElementById('pl-clear').click(); 0"); check('6.8 «Очистить» takes the list away', await pg.evaluate("document.getElementById('pl-ready').hidden"))
         r = await pg.evaluate("genSrcTxt({ kind: 'rk', diff: 'בינוני' })"); check('6.8 the Hebrew difficulty does not mix up the numbers after it', '\u2068' in r and '\u2069' in r)
-        # 7 — Komoot: its own search page, and a clear word about links it gives as a file only
-        r = await pg.evaluate("""(async () => {
-          const as = [...document.querySelectorAll('a.kmt')]; const go = () => { as[0].addEventListener('click', e => e.preventDefault(), { once: true }); as[0].click(); return as[0].href; };
-          const out = { n: as.length, ids: as.map(a => (a.closest('#pl-ready,#gen-res,#r-trails') || {}).id), safe: as.every(a => a.target === '_blank' && /noopener/.test(a.rel)) };
-          out.now = go() === kmtHref(); out.mtb = kmtHref('bike', 'mixed'); out.road = kmtHref('bike', 'road'); out.foot = kmtHref('foot', 'mixed'); return out; })()""")
-        check('7.1 «Искать в Komoot» in the three lists, for the kind of riding chosen, no position in the link', r['ids'] == ['gen-res', 'pl-ready', 'r-trails'] and r['safe'] and r['now'] and [r[k].split('sport=')[1] for k in ('mtb', 'road', 'foot')] == ['mtb', 'racebike', 'hike'] and '@' not in r['mtb'], r)
+        # 7 — Komoot: its own search page (what it is asked for — v217.py), and a clear word about links it gives as a file only
+        r = await pg.evaluate("[...document.querySelectorAll('a.kmt')].map(a => ({ id: (a.closest('#pl-ready,#gen-res,#r-trails') || {}).id, safe: a.target === '_blank' && /noopener/.test(a.rel), k: a.href.startsWith('https://www.komoot.com/discover/') }))")
+        check('7.1 «Искать в Komoot» in the three lists', [x['id'] for x in r] == ['gen-res', 'pl-ready', 'r-trails'] and all(x['safe'] and x['k'] for x in r), r)
         await pg.evaluate("window.__lastToasts = ''; importInput('https://www.komoot.com/smarttour/34091681')"); await pg.wait_for_timeout(500)
         r = await pg.evaluate("document.body.innerText.includes('отдаёт только файлом') || (window.__lastToasts || '').includes('отдаёт только файлом') || [...document.querySelectorAll('.note')].some(x => x.textContent.includes('отдаёт только файлом'))"); check('7.2 a «smarttour» link: told to take the GPX', r)
         for w in (320, 430):

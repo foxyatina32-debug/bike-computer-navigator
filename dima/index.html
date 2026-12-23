@@ -1493,8 +1493,8 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
           <p class="note" id="gen-st" style="margin:2px 0 0"></p>
           <div class="list" id="gen-list" style="margin-top:8px"></div>
           <div class="row" style="margin-top:8px"><button class="btn" id="gen-more">Ещё варианты</button><button class="btn" id="gen-edit">Изменить запрос</button></div>
-          <div class="row" style="margin-top:8px"><a class="btn kmt" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
-          <p class="note" style="margin:6px 0 0">Откроется Komoot с маршрутами вокруг вас. Понравился — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
+          <div class="row" style="margin-top:8px"><a class="btn kmt" data-km="gen" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
+          <p class="note" style="margin:6px 0 0"><span class="kmtn"></span>Понравился маршрут — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
         </div>
       </div>
       <button class="btn" id="pl-ab" hidden style="justify-content:flex-start;gap:10px"><b style="color:var(--accent)">A→B</b> Из точки в точку: старт и финиш на карте, варианты</button>
@@ -1545,8 +1545,8 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
       <h3 style="margin:14px 0 0">Готовые кольца рядом</h3>
       <p class="note" id="pl-ready-s" style="margin:4px 0 0"></p>
       <div class="list" id="pl-ready-l" style="margin-top:8px"></div>
-      <div class="row" style="margin-top:8px"><a class="btn kmt" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
-      <p class="note" style="margin:6px 0 0">Откроется Komoot с маршрутами вокруг вас. Понравился — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
+      <div class="row" style="margin-top:8px"><a class="btn kmt" data-km="ready" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
+      <p class="note" style="margin:6px 0 0"><span class="kmtn"></span>Понравился маршрут — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
     </div>
     <div id="nav-ctl" hidden>
       <h3>Активная навигация</h3>
@@ -1573,8 +1573,8 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
     <p class="note" id="nr-status" style="margin:8px 0 0"></p>
     <div class="list" id="nr-list" style="margin-top:8px"></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="nr-load">Обновить</button></div>
-    <div class="row" style="margin-top:8px"><a class="btn kmt" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
-    <p class="note" style="margin:6px 0 0">Откроется Komoot с маршрутами вокруг вас. Понравился — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
+    <div class="row" style="margin-top:8px"><a class="btn kmt" data-km="near" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
+    <p class="note" style="margin:6px 0 0"><span class="kmtn"></span>Понравился маршрут — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
     <p class="note">MTB- и веломаршруты, отмеченные в OpenStreetMap (на этих данных рисует карту и Israel Hiking Map), и ваши сохранённые маршруты — до 15 ближайших. Сколько найдётся, зависит от данных OSM. Маршруты, опубликованные пользователями на сайте Israel Hiking, сюда не входят — их можно открыть по ссылке.</p>
     <p class="note">Слой трасс Israel Hiking Map — кнопка карты слева вверху.</p>
     <h3>В видимой области карты</h3>
@@ -7144,8 +7144,38 @@ const LoopUI = { turn: 0 };
 // OpenStreetMap, Rochvim Kavuh — and lists up to six under the built one. Each source answers on its own, none holds the loop back.
 const Ready = { seq: 0, q: null, me: null, items: {}, st: {}, shown: [] };
 // v216: Komoot gives other apps no search of its own (keys only from its manager) — so its own search page is opened, around the rider, for the same kind of riding
-function kmtHref(mode = curMode(), ter = effTerrain()) { const sp = mode !== 'bike' ? 'hike' : ter === 'road' ? 'racebike' : 'mtb'; return 'https://www.komoot.com/discover/start_from_current_location/tours?sport=' + sp; }
-document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.kmt'); if (a) a.href = kmtHref(); }, true);
+// v217: with what was asked for here — kind of bike, length, loop, climb, surface. The search page takes them in its address (names checked
+// on the live page: min/max_length, min/max_uphill, route_type, surface, max_distance — all in metres). It knows no direction and no A → B.
+const KMT_SPORT = { road: ['racebike', 'шоссе'], city: ['touringbicycle', 'велодорожки'], gravel: ['mtb_easy', 'гравел'] };
+function kmtAsk(w) {
+  const m = curMode(); if (m !== 'bike' && m !== 'foot') return null;
+  const q = w === 'gen' ? Gen.q : w === 'ready' ? Ready.q : null; if (q && (q.to || q.via)) return null;   // to a place: nothing to search for there
+  const ter = q ? q.terrain : effTerrain(), P = new URLSearchParams(), t = [];
+  let sp = m === 'foot' ? ['hike', 'пешком'] : KMT_SPORT[RO.bike] || ['mtb', 'MTB'];
+  if (m === 'bike' && ter === 'road' && !BIKES[RO.bike].paved) sp = ['touringbicycle', 'велосипед'];
+  P.set('sport', sp[0]); t.push(sp[1]);
+  let lo = 0, hi = 0, loop = false, dist = 30000, ll = GPS.fix ? [GPS.fix.lat, GPS.fix.lon] : null;
+  if (q) { lo = Math.max(1, Math.round(q.km * .75)); hi = Math.ceil(q.km * 1.25); loop = q.type === 'loop'; ll = (w === 'gen' ? Gen.me : Ready.me) || ll; }
+  else { [lo, hi] = [[0, 0], [0, 20], [20, 40], [40, 0]][Near.len] || [0, 0]; loop = Near.loop; dist = Near.r || dist; }
+  if (loop) { P.set('route_type', 'loop'); t.push('кольцо'); }
+  if (lo) P.set('min_length', lo * 1000); if (hi) P.set('max_length', hi * 1000);
+  if (lo || hi) t.push(lo && hi ? `${lo}–${hi} км` : lo ? `от ${lo} км` : `до ${hi} км`);
+  if (q && q.climb && q.climb !== 'any') {   // the same metres per km as in genScore
+    const c = { flat: [0, 7], mod: [6, 18], hill: [15, 0] }[q.climb], a = c[0] * lo, b = c[1] * hi;
+    if (a) P.set('min_uphill', a); if (b) P.set('max_uphill', b); t.push('подъём ' + (a && b ? `${a}–${b} м` : a ? `от ${a} м` : `до ${b} м`));
+  }
+  if (m === 'bike' && !BIKES[RO.bike].paved && ter !== 'mixed') { P.set('surface', ter === 'road' ? 'prefer_paved' : 'prefer_unpaved'); t.push(ter === 'road' ? 'по дорогам' : 'бездорожье'); }
+  P.set('max_distance', dist);
+  // the place — to about a kilometre (enough for a search around it); without one, the page asks the phone itself
+  const at = ll ? `Current_location/@${ll[0].toFixed(2)}00000,${ll[1].toFixed(2)}00000` : 'start_from_current_location';
+  return { url: `https://www.komoot.com/discover/${at}/tours?${P}`, txt: t.join(' · '), dir: !!(q && q.dir != null) };
+}
+function kmtRender(w) {
+  const a = $(`a.kmt[data-km="${w}"]`), k = kmtAsk(w), box = a.parentElement, note = box.nextElementSibling;
+  box.hidden = note.hidden = !k; if (!k) return;
+  a.href = k.url; note.querySelector('.kmtn').textContent = `Komoot подберёт по вашему выбору: ${k.txt}.${k.dir ? ' Направление он не учитывает.' : ''} `;
+}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.kmt'); if (a) kmtRender(a.dataset.km); }, true);   // the bike may have been changed since
 function readyHide() { Ready.seq++; Ready.q = null; Ready.shown = []; $('#pl-ready').hidden = $('#r-ready').hidden = true; }
 function readyFind(me, km, dir) {
   const my = ++Ready.seq, q = { type: 'loop', km, dir, terrain: effTerrain(), climb: 'any' }, bike = curMode() === 'bike';
@@ -7157,7 +7187,7 @@ function readyFind(me, km, dir) {
   readyRender();
 }
 function readyRender() {
-  const { q, me, st } = Ready; if (!q) return;
+  const { q, me, st } = Ready; if (!q) return; kmtRender('ready');
   const all = Object.values(Ready.items).flat(), saved = new Set(all.filter(x => x.kind === 'mine').map(x => (String(x.src || '').match(/(relation\/\d+)/) || [])[1]).filter(Boolean));
   const fit = all.filter(x => x.loop && !(x.osm && saved.has(x.osm))).map(x => ({ x, s: genScore(q, x, me) })).filter(y => y.s != null).sort((a, b) => a.s - b.s).map(y => y.x);
   const L0 = Ready.shown = fit.slice(0, 6), run = Object.values(st).includes('run'), src = x => x.kind === 'mine' || x.kind === 'rk' ? x.kind : 'osm';
@@ -9971,6 +10001,7 @@ async function loadNear() {
   if (!RK.busy) rkSync(() => { if (my !== Near.seq || $('#sheet-routes').hidden) return; Near.items = Near.items.filter(x => x.kind !== 'rk').concat(rkNear(p, R)).sort((a, b) => a.d - b.d); renderNear(); });
 }
 function renderNear() {
+  kmtRender('near');
   // v151 (R17): MTB apart from ordinary bike routes; the 15 nearest of the chosen kind
   const okK = it => Near.kind === 'all' || (Near.kind === 'mine' ? it.kind === 'mine' : Near.kind === 'mtb' ? it.kind === 'mtb' : Near.kind === 'rk' ? it.kind === 'rk' : it.kind !== 'mine' && it.kind !== 'mtb' && it.kind !== 'rk');
   // v169: by length and loops only (the separate «poisk» page had them; the list here did not)
@@ -10511,7 +10542,7 @@ async function genMore() {
 const genSrcTxt = it => it.kind === 'gen' ? tr('Построен') + (it.loop ? ' · ' + tr('кольцо') : '') : it.kind === 'mine' ? (it.ride ? PR3('Моя поездка', 'My ride', 'הרכיבה שלי') : tr('Мой'))
   : it.kind === 'mtb' ? 'MTB · OSM' : it.kind === 'bicycle' ? tr('Вело') + ' · OSM' : 'Rochvim Kavuh' + (it.diff ? ' · \u2068' + it.diff + '\u2069' : '');
 function genRenderList() {
-  const q = Gen.q, me = Gen.me; if (!q || !me) return;
+  const q = Gen.q, me = Gen.me; if (!q || !me) return; kmtRender('gen');
   const L0 = genPick(q, me), km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м'; Gen.shown = L0;
   const run = Object.values(Gen.st).includes('run');
   const parts = [], cnt = k => Gen.items.filter(x => x.gsrc === k).length;
@@ -12307,12 +12338,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '216';
+const APP_BUILD = '217';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-23', APP_NEWS = "Кольца без «туда и обратно» по одной дороге: хвосты срезаются и на кругах, и на разделённых дорогах. Когда сервер маршрутов перегружен, запрос повторяется, а не заменяется туристическим. Под «Кольцо от меня» — готовые кольца рядом: ваши, из истории поездок, OpenStreetMap и Rochvim Kavuh. Кнопка «Искать в Komoot» открывает маршруты Komoot вокруг вас.";
+const APP_DATE = '2026-12-23', APP_NEWS = "«Искать в Komoot» передаёт ваш выбор: велосипед, длину, кольцо, подъём и покрытие — Komoot сразу показывает подходящие маршруты рядом.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
