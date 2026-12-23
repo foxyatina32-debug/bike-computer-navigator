@@ -4946,7 +4946,7 @@ async function brouterRoute0(points, bk, terrain, x = {}) {
       const f = j.features[0], pr = f.properties || {};
       if (prof !== cands[0] && !x.quiet && !x.single) toast(`Профиль «${cands[0]}» недоступен — построено по «${prof}»`, 4000);
       const cs = f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), sub = !x.single && prof !== cands[0] ? cands[0] : null;
-      return { coords: cs, distance: +pr['track-length'] || null, ascent: brAscent(f, pr), mix: brMix(pr, cs), ...(sub ? { sub } : {}),
+      return { coords: cs, distance: +pr['track-length'] || null, ascent: brAscent(f, pr), mix: brMix(pr, cs), scale: brScale(pr), ...(sub ? { sub } : {}),
         engine: `BRouter · ${prof}${sub ? ' ' + subTxt(sub) : ''} · ${BIKES[bk].name}` };
     } catch (e) { lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
   }
@@ -7165,6 +7165,7 @@ function kmtAsk(w) {
     if (a) P.set('min_uphill', a); if (b) P.set('max_uphill', b); t.push('подъём ' + (a && b ? `${a}–${b} м` : a ? `от ${a} м` : `до ${b} м`));
   }
   if (m === 'bike' && !BIKES[RO.bike].paved && ter !== 'mixed') { P.set('surface', ter === 'road' ? 'prefer_paved' : 'prefer_unpaved'); t.push(ter === 'road' ? 'по дорогам' : 'бездорожье'); }
+  if (q && DIFFS.includes(q.diff)) { P.set('difficulties', { easy: 'easy', medium: 'moderate', hard: 'difficult' }[q.diff]); t.push(DIFF_N()[DIFFS.indexOf(q.diff)]); }   // v218
   P.set('max_distance', dist);
   // the place — to about a kilometre (enough for a search around it); without one, the page asks the phone itself
   const at = ll ? `Current_location/@${ll[0].toFixed(2)}00000,${ll[1].toFixed(2)}00000` : 'start_from_current_location';
@@ -10158,7 +10159,21 @@ const genR = q => q.area ? Math.max(2000, amax(q.area.map(p => hav(Gen.me || p, 
 const GEN_WIND = ['на север', 'на северо-восток', 'на восток', 'на юго-восток', 'на юг', 'на юго-запад', 'на запад', 'на северо-запад'];
 const genDirWord = th => GEN_WIND[Math.round((((th % 360) + 360) % 360) / 45) % 8];
 const genUp = s => s.charAt(0).toUpperCase() + s.slice(1);
-function genSteps() { return ['type', 'km', ...(Gen.ans && (Gen.ans.area || Gen.ans.dest || Gen.ans.type === 'tohome') ? [] : ['dir']), ...(BIKES[RO.bike] && BIKES[RO.bike].paved ? [] : ['terrain']), 'climb']; }
+function genSteps() { return ['type', 'km', ...(Gen.ans && (Gen.ans.area || Gen.ans.dest || Gen.ans.type === 'tohome') ? [] : ['dir']), ...(BIKES[RO.bike] && BIKES[RO.bike].paved ? [] : ['terrain']), 'climb', ...(genAsksDiff() ? ['diff'] : [])]; }
+// v218: «Какая сложность?» — not for a road or city bike and not for «По дорогам»: on asphalt it would only repeat the question about climbs
+function genAsksDiff() { return !(BIKES[RO.bike] && BIKES[RO.bike].paved) && !(Gen.ans && Gen.ans.terrain === 'road'); }
+const DIFFS = ['easy', 'medium', 'hard'], DIFF_N = () => [PR3('лёгкий', 'easy', 'קל'), PR3('средний', 'moderate', 'בינוני'), PR3('сложный', 'hard', 'קשה')];
+// How hard a route is, 0–2, or null when nothing says: a built one — by its trails, surfaces and climb (the same scale as in A→B);
+// Rochvim Kavuh — its own grade; OpenStreetMap — mtb:scale; any other — only a really steep one is known to be hard
+const rkLevel = t => /קשה|אתגרי/.test(t || '') ? 2 : /בינוני/.test(t || '') ? 1 : /(?:^|[^א-ת])קלה?(?![א-ת])/.test(t || '') ? 0 : null;
+function genLevel(it) {
+  if (it.kind === 'rk') return rkLevel(it.diff);
+  const cpk = it.asc != null && it.len > 0 ? it.asc / (it.len / 1000) : null, m = it.mix;
+  if (m && m[0] + m[1] + m[2] > (m[3] || 0) * .5) return DIFFS.indexOf(abRate({ distance: it.len, ascent: it.asc, mix: m, scale: it.scale }));
+  const sc = it.tags && it.tags['mtb:scale'] != null ? parseInt(it.tags['mtb:scale']) : NaN;
+  if (sc >= 3 || cpk > 30) return 2;
+  return isNaN(sc) ? null : sc === 2 || cpk >= 15 ? 1 : 0;
+}
 function genSpd() { const b = BIKES[RO.bike] || BIKES.xc; return RO.mode === 'foot' ? 1.3 : b.spd[1] * 0.9; }
 function genOpen(pre, noSkip) {
   Gen.ans = Object.assign({}, pre || {}); const st = genSteps(); startGPS();
@@ -10207,6 +10222,8 @@ function genStep() {
   else if (k === 'dir') { t = 'В какую сторону?'; h = GEN_DIRS.map(([d, n, ar]) => opt(d, ar + ' ' + n)).join('') + opt('', 'В любую сторону', 'Варианты в разные стороны'); }
   else if (k === 'terrain') { t = 'Какое покрытие?'; h = opt('road', 'По дорогам', 'Асфальт и велодорожки') + opt('mixed', 'Смешанный', 'Грунтовки и немного троп') + opt('off', 'Бездорожье', 'Тропы и синглы'); }
   else if (k === 'climb') { t = 'Сколько подъёмов?'; h = opt('flat', 'Ровно', 'Почти без подъёмов') + opt('mod', 'Умеренно', 'Холмы без долгих подъёмов') + opt('hill', 'В горы', 'Побольше набора высоты') + opt('any', 'Неважно'); }
+  else if (k === 'diff') { t = PR3('Какая сложность?', 'How hard?', 'איזו רמת קושי?'); h = opt('easy', PR3('Лёгкая', 'Easy', 'קלה'), PR3('Широкие дорожки, почти без троп', 'Wide tracks, hardly any trails', 'דרכים רחבות, כמעט בלי שבילים'))
+    + opt('medium', PR3('Средняя', 'Moderate', 'בינונית'), PR3('Есть тропы, без трудных мест', 'Some trails, nothing tricky', 'יש שבילים, בלי קטעים קשים')) + opt('hard', PR3('Сложная', 'Hard', 'קשה'), PR3('Много троп, трудные места или крутые подъёмы', 'Many trails, tricky places or steep climbs', 'הרבה שבילים, קטעים קשים או עליות תלולות')) + opt('any', PR3('Неважно', 'Any', 'לא משנה')); }
   // v166 (audit 2): no position — said on the first question (not after the last), with a start on the map instead
   if (!a.area && a.from !== 'home' && (a.start || !planStartQuiet()))
     h = (a.start ? `<div class="gq-nogps"><p class="note" style="margin:0 0 6px">📍 ${tr('Старт — выбранная точка на карте')}</p><button class="btn sm" id="gq-mapstart">${tr('Другая точка')}</button></div>`
@@ -10227,7 +10244,7 @@ function genStep() {
     // v158: «🏠 Кольцо от дома» — a loop with its start and finish at the saved home
     if (k === 'type') { if ((v === 'home' || v === 'tohome') && !genHome()) { toast(GEN_NOHOME(), 6000); return; }
       if (v === 'tohome') { const m0 = planStartQuiet(); if (m0 && hav(m0, genHome().ll) < 300) { toast(tr('Вы уже у дома — для прогулки выберите «Кольцо от дома»'), 4500); return; } } Gen.ans.from = v === 'home' ? 'home' : undefined; if (v === 'home') v = 'loop'; }
-    Gen.ans[k] = v; let j = Gen.step + 1; while (j < st.length && Gen.skip && Gen.skip.has(st[j])) j++;
+    Gen.ans[k] = v; const st = genSteps(); let j = Gen.step + 1; while (j < st.length && Gen.skip && Gen.skip.has(st[j])) j++;
     if (j >= st.length) { $('#ask-gen').hidden = true; genRun(Gen.ans); } else { Gen.step = j; genStep(); } };
   $$('#gq-body [data-v]').forEach(b => b.onclick = () => next(k === 'dir' ? (b.dataset.v === '' ? null : +b.dataset.v) : b.dataset.v));
   $$('#gq-body [data-km]').forEach(b => b.onclick = () => next(+b.dataset.km));
@@ -10255,14 +10272,18 @@ function genSummary(q) {
   const ty = { loop: 'Кольцо', one: 'В одну сторону', any: 'Кольцо или в одну сторону' }[q.type];
   const te = { road: 'по дорогам', mixed: 'смешанный', off: 'бездорожье' }[q.terrain];
   const cl = { flat: 'ровно', mod: 'умеренные подъёмы', hill: 'в горы', any: '' }[q.climb];
+  const df = q.diff && q.diff !== 'any' ? DIFF_N()[DIFFS.indexOf(q.diff)] : '';
   if (q.type === 'topt' || q.type === 'viapt') return [q.type === 'topt' ? PR3('→ Туда — разными дорогами', '→ There — different ways', '→ לשם — בדרכים שונות') : PR3('🔁 Туда и обратно — кольцом', '🔁 There and back — a loop', '🔁 הלוך וחזור — מעגלי'),
-    '📍 ' + (q.destName || tr('Точка на карте')), q.short ? (q.type === 'topt' ? tr('самая короткая и похожие') : PR3('самое короткое и похожие', 'the shortest and similar', 'הקצר ביותר ודומים')) : q.km + ' км', tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
-  if (q.type === 'tohome') return [PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), q.short ? tr('самая короткая и похожие') : q.km + ' км', tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
-  return [q.area ? '✏️ ' + tr('В участке') : '', q.from === 'home' ? PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית') : tr(ty), q.km + ' км', q.area ? '' : tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : ''].filter(Boolean).join(' · ');
+    '📍 ' + (q.destName || tr('Точка на карте')), q.short ? (q.type === 'topt' ? tr('самая короткая и похожие') : PR3('самое короткое и похожие', 'the shortest and similar', 'הקצר ביותר ודומים')) : q.km + ' км', tr(te), cl ? tr(cl) : '', df].filter(Boolean).join(' · ');
+  if (q.type === 'tohome') return [PR3('🏠 Домой — разными дорогами', '🏠 Home — different ways', '🏠 הביתה — בדרכים שונות'), q.short ? tr('самая короткая и похожие') : q.km + ' км', tr(te), cl ? tr(cl) : '', df].filter(Boolean).join(' · ');
+  return [q.area ? '✏️ ' + tr('В участке') : '', q.from === 'home' ? PR3('🏠 Кольцо от дома', '🏠 Loop from home', '🏠 מעגלי מהבית') : tr(ty), q.km + ' км', q.area ? '' : tr(q.dir == null ? 'в любую сторону' : genDirWord(q.dir)), tr(te), cl ? tr(cl) : '', df].filter(Boolean).join(' · ');
 }
 // v165: the options the generator builds with — Google's bicycle routes know no trails: off road and mixed it builds with
 // BRouter (and the built-in engine as its backup) even when Google is the chosen engine
-function genOpts(q) { const o = { ...curOpts(), terrain: q.terrain }; if (o.engine === 'google' && q.terrain !== 'road') o.engine = 'auto'; return o; }
+function genOpts(q) { const o = { ...curOpts(), terrain: q.terrain }; if (o.engine === 'google' && q.terrain !== 'road') o.engine = 'auto';
+  // v218: «Лёгкая» off the roads — a mountain bike is led by the gravel profile: fewer trails and less climbing (compared on the live server)
+  if (q.diff === 'easy' && q.terrain !== 'road' && (o.mode || 'bike') === 'bike' && !(BIKES[o.bike] || BIKES.xc).paved) o.bike = 'gravel';
+  return o; }
 // One candidate: its length, loop or not, start, middle (for the direction), climb and how far it is from you.
 function genItem(it, me) {
   const c = it.line, len = it.len || cumDist(c).pop(), a = c[0], z = c[c.length - 1];
@@ -10294,6 +10315,11 @@ function genScore(q, it, me) {
     if (rate == null) s += 8;
     else { const w = { flat: [0, 7], mod: [6, 18], hill: [15, 999] }[q.climb]; if (rate < w[0]) s += (w[0] - rate) * 3; else if (rate > w[1]) s += (rate - w[1]) * 3; }
   }
+  if (q.diff && q.diff !== 'any') {   // v218: a ready route two steps away is left out; unknown — below the fitting ones
+    const lv = genLevel(it), dl = lv == null ? null : Math.abs(lv - DIFFS.indexOf(q.diff));
+    if (dl === 2 && it.kind !== 'gen') return null;
+    s += dl == null ? 12 : dl * 35;
+  }
   if (it.kind === 'rk' && q.terrain === 'road') return null;
   if (it.kind === 'mtb' && q.terrain === 'road') s += 40;
   if (it.kind === 'bicycle' && q.terrain === 'off') s += 15;
@@ -10318,6 +10344,7 @@ async function genRun(a) {
   const q = { type: a.type || 'any', km: Math.max(3, Math.min(200, Math.round(+a.km || 20))), dir: a.dir == null || a.dir === '' ? null : +a.dir,
     terrain: a.terrain || effTerrain(), climb: a.climb || 'any' };
   if (BIKES[RO.bike] && BIKES[RO.bike].paved) q.terrain = 'road';
+  q.diff = q.terrain !== 'road' && DIFFS.includes(a.diff) ? a.diff : 'any';
   // v158: «Кольцо от дома» — built from the saved home (no GPS needed); only loops, start and finish at home
   if (a.from === 'home' && !a.area) { const h = genHome(); if (!h) { toast(GEN_NOHOME(), 6000); return; } q.from = 'home'; q.type = 'loop'; }
   if (a.area) { q.area = a.area; q.dir = null; }   // v162: routes inside a drawn area
@@ -10520,7 +10547,7 @@ async function genBuilt(q, me, my) {
         if (!r || !genLive(my)) continue;
         let name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
         const same = out.filter(x => x.name === name || x.name.startsWith(name + ' · ')).length; if (same) name += ' · ' + (same + 1);   // v184: several the same way
-        const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
+        const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
         if (out.some(x => x.loop === it.loop && Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 300)) continue;   // v184: the same roads twice — kept once
         out.push(it); genAdd(my, 'built', out); genRenderList();
         // v177: wrong-way stretches from OpenStreetMap; v184: checked after the route is shown — its queue waits behind the
@@ -10551,7 +10578,8 @@ function genRenderList() {
   if (Gen.st.rk !== 'skip') { const s = rkStats(); if (RK.err) parts.push('Rochvim Kavuh — ' + RK.err); else if (s.total && s.done < s.total) parts.push(`${tr('каталог Rochvim Kavuh загружается')}: ${s.done} ${tr('из')} ${s.total}`); }
   $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
   $('#gen-more').disabled = false;   // v184: never off — a press while routes are being built starts a new batch at once
-  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.sub ? ' · ⚠ ' + SUB_WARN(it.sub) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
+  const lvT = it => { if (!q.diff || q.diff === 'any' || it.kind === 'rk' && it.diff) return ''; const l = genLevel(it); return ' · ' + (l == null ? PR3('сложность неизвестна', 'difficulty unknown', 'רמת קושי לא ידועה') : DIFF_N()[l]); };
+  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${lvT(it)}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.sub ? ' · ⚠ ' + SUB_WARN(it.sub) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
     || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
   const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
   $$('#gen-list [data-gg]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.gg]); });
@@ -10640,7 +10668,7 @@ async function genBuiltVia(q, me, my) {
       const [p1, p2] = V[i++]; if (!genLive(my)) return;
       try {
         const r = await genViaLoop(me, P, L, p1, p2, o); if (!r || !genLive(my)) continue;
-        const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
+        const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same roads twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }
         out.push(it); genAdd(my, 'built', out); genRenderList();
@@ -10657,7 +10685,7 @@ async function genBuiltHome(q, me, my) {
   if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await routeVia([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
   if (!genLive(my)) return out;
   const toPt = q.type === 'topt', W = toPt ? PR3('Туда', 'There', 'לשם') : tr('Домой');   // v186: to the place of «Маршрут сюда»
-  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, sub: direct.sub, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
+  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, scale: direct.scale, sub: direct.sub, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
   const dl = direct ? cumDist(direct.coords).pop() : hav(me, H) * 1.3;
   const L = q.short ? dl * 1.3 : q.km * 1000;
   if (L < hav(me, H) * 1.15) return out;   // asked shorter than the way home: the shortest is the answer
@@ -10669,7 +10697,7 @@ async function genBuiltHome(q, me, my) {
       const phi = V[i++]; if (!genLive(my)) return;
       try {
         const r = await genHomeVia(me, H, L, phi, o); if (!r || !genLive(my)) continue;
-        const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
+        const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same way twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }   // two detours the same way round: told apart
         out.push(it); genAdd(my, 'built', out); genRenderList();
@@ -10774,7 +10802,7 @@ async function genBuiltArea(q, me, my) {
         // the same way twice (a small area gives few): kept once
         if (out.some(x => Math.abs(x.len - r.len) < r.len * .03 && hav(x.mid, genItem({ line: r.coords }, me).mid) < 150)) continue;
         const name = v.edge ? tr('Кольцо по краю участка') + (v.edge === 2 ? ' · ' + tr('в другую сторону') : '') : (v.loop ? tr('Кольцо в участке') : tr('В участке')) + ' · ' + tr(genDirWord(v.th));
-        out.push(genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, inA: r.ins }, me));
+        out.push(genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, inA: r.ins }, me));
         genAdd(my, 'built', out); genRenderList();
       } catch (e) { err = e; }
     }
@@ -10895,7 +10923,7 @@ function rkParse(html, u) {
   const h1 = doc.querySelector('h1'), n = ((h1 && h1.textContent) || title.split(/\s+[—–-]\s+/)[0] || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   const km = +((title.match(/(\d+(?:\.\d+)?)\s*ק["״׳']{1,2}מ/) || txt.match(/(\d+(?:\.\d+)?)\s*ק["״׳']{1,2}מ/) || [])[1]) || 0;
   const c = (txt.match(/(\d[\d,]*)\s*מ['׳]\s*טיפוס/) || [])[1];
-  const df = ((title.match(/\(([^)]{2,24})\)/) || [])[1] || '').trim();
+  const br = [...title.matchAll(/\(([^)]{2,24})\)/g)].map(x => x[1].trim()), df = br.find(x => rkLevel(x) != null) || br[0] || '';   // v218: «דרך הסוכר (קלאסי) — 20 ק״מ (בינוני)»: the grade, not the brackets of the name
   const t = /נקודה לנקודה|אינו חוזר לנקודת ההתחלה/.test(txt) ? 'one' : /הלוך ושוב/.test(txt) ? 'outback' : /מעגלי|לולאה|חוזר לנקודת ההתחלה/.test(txt) ? 'loop' : '';
   return { u, n, km, c: c != null ? +c.replace(/,/g, '') : null, t, df, s };
 }
@@ -12338,12 +12366,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '217';
+const APP_BUILD = '218';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-23', APP_NEWS = "«Искать в Komoot» передаёт ваш выбор: велосипед, длину, кольцо, подъём и покрытие — Komoot сразу показывает подходящие маршруты рядом.";
+const APP_DATE = '2026-12-23', APP_NEWS = "В «Куда поедем?» новый вопрос — «Какая сложность?»: лёгкая, средняя или сложная. Ответ учитывают построенные и готовые маршруты и поиск в Komoot.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

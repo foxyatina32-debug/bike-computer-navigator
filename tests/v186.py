@@ -28,8 +28,8 @@ async def main():
         # ---- there, different ways
         await ans('[data-v="topt"]')
         s = await pg.evaluate("({t: document.getElementById('gq-t').textContent, km: [...document.querySelectorAll('#gq-body [data-km]')].map(x => x.textContent), n: document.getElementById('gq-n').textContent})")
-        check('2. then the length: «Самая короткая» or longer (no «which direction» — the place sets it); 4 questions', s['t'] == 'Какой длины?' and s['km'][0] == 'Самая короткая' and len(s['km']) >= 3 and 'из 4' in s['n'], s)
-        await ans('[data-km="0"]'); await ans('[data-v="mixed"]'); await ans('[data-v="any"]')
+        check('2. then the length: «Самая короткая» or longer (no «which direction» — the place sets it); 5 questions', s['t'] == 'Какой длины?' and s['km'][0] == 'Самая короткая' and len(s['km']) >= 3 and 'из 5' in s['n'], s)
+        await ans('[data-km="0"]'); await ans('[data-v="mixed"]'); await ans('[data-v="any"]'); await ans('[data-v="any"]')
         await pg.wait_for_function("Gen.q && Gen.st.built !== 'run'", timeout=40000); await pg.wait_for_timeout(200)
         r = await pg.evaluate(ITEMS); sm = await pg.evaluate("document.getElementById('gen-sum').textContent")
         check('3. several ways there (≥ 6 of up to 10), each from here to the place', 6 <= len(r) <= 10 and all(d(x['a'], ME) < 60 and d(x['z'], P) < 60 for x in r), [(x['n'], x['len']) for x in r])
@@ -41,7 +41,7 @@ async def main():
         # ---- a loop through the place
         await here(); await ans('[data-v="viapt"]')
         km = await pg.evaluate("[...document.querySelectorAll('#gq-body [data-km]')].map(x => +x.dataset.km)")
-        await ans(f'[data-km="{km[1]}"]'); await ans('[data-v="mixed"]'); await ans('[data-v="any"]')
+        await ans(f'[data-km="{km[1]}"]'); await ans('[data-v="mixed"]'); await ans('[data-v="any"]'); await ans('[data-v="any"]')
         await pg.wait_for_function("Gen.q && Gen.q.type === 'viapt' && Gen.st.built !== 'run'", timeout=60000); await pg.wait_for_timeout(200)
         r = await pg.evaluate(ITEMS)
         check('5. loops through the place (≥ 6 of up to 10): start and finish here, through the place', 6 <= len(r) <= 10 and all(x['loop'] and d(x['a'], ME) < 60 and x['near'] < 60 for x in r), [(x['n'], x['len'], x['near']) for x in r])
