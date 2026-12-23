@@ -1493,6 +1493,8 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
           <p class="note" id="gen-st" style="margin:2px 0 0"></p>
           <div class="list" id="gen-list" style="margin-top:8px"></div>
           <div class="row" style="margin-top:8px"><button class="btn" id="gen-more">Ещё варианты</button><button class="btn" id="gen-edit">Изменить запрос</button></div>
+          <div class="row" style="margin-top:8px"><a class="btn kmt" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
+          <p class="note" style="margin:6px 0 0">Откроется Komoot с маршрутами вокруг вас. Понравился — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
         </div>
       </div>
       <button class="btn" id="pl-ab" hidden style="justify-content:flex-start;gap:10px"><b style="color:var(--accent)">A→B</b> Из точки в точку: старт и финиш на карте, варианты</button>
@@ -1543,6 +1545,8 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
       <h3 style="margin:14px 0 0">Готовые кольца рядом</h3>
       <p class="note" id="pl-ready-s" style="margin:4px 0 0"></p>
       <div class="list" id="pl-ready-l" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px"><a class="btn kmt" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
+      <p class="note" style="margin:6px 0 0">Откроется Komoot с маршрутами вокруг вас. Понравился — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
     </div>
     <div id="nav-ctl" hidden>
       <h3>Активная навигация</h3>
@@ -1569,6 +1573,8 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
     <p class="note" id="nr-status" style="margin:8px 0 0"></p>
     <div class="list" id="nr-list" style="margin-top:8px"></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="nr-load">Обновить</button></div>
+    <div class="row" style="margin-top:8px"><a class="btn kmt" href="https://www.komoot.com/discover/start_from_current_location/tours?sport=mtb" target="_blank" rel="noopener noreferrer">🔎 Искать в Komoot ↗</a></div>
+    <p class="note" style="margin:6px 0 0">Откроется Komoot с маршрутами вокруг вас. Понравился — скачайте там GPX (нужен вход) и добавьте: Маршруты → Файл GPX.</p>
     <p class="note">MTB- и веломаршруты, отмеченные в OpenStreetMap (на этих данных рисует карту и Israel Hiking Map), и ваши сохранённые маршруты — до 15 ближайших. Сколько найдётся, зависит от данных OSM. Маршруты, опубликованные пользователями на сайте Israel Hiking, сюда не входят — их можно открыть по ссылке.</p>
     <p class="note">Слой трасс Israel Hiking Map — кнопка карты слева вверху.</p>
     <h3>В видимой области карты</h3>
@@ -7137,6 +7143,9 @@ const LoopUI = { turn: 0 };
 // v216: «Кольцо от меня» also looks for ready loops of about this length in what the app knows — «Мои», the ridden ones (History),
 // OpenStreetMap, Rochvim Kavuh — and lists up to six under the built one. Each source answers on its own, none holds the loop back.
 const Ready = { seq: 0, q: null, me: null, items: {}, st: {}, shown: [] };
+// v216: Komoot gives other apps no search of its own (keys only from its manager) — so its own search page is opened, around the rider, for the same kind of riding
+function kmtHref(mode = curMode(), ter = effTerrain()) { const sp = mode !== 'bike' ? 'hike' : ter === 'road' ? 'racebike' : 'mtb'; return 'https://www.komoot.com/discover/start_from_current_location/tours?sport=' + sp; }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.kmt'); if (a) a.href = kmtHref(); }, true);
 function readyHide() { Ready.seq++; Ready.q = null; Ready.shown = []; $('#pl-ready').hidden = $('#r-ready').hidden = true; }
 function readyFind(me, km, dir) {
   const my = ++Ready.seq, q = { type: 'loop', km, dir, terrain: effTerrain(), climb: 'any' }, bike = curMode() === 'bike';
@@ -11118,6 +11127,7 @@ async function routesFromInput(raw) {
     const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, 45000);
     return [{ name: `bikerouter · ${prof}`, coords: j.features[0].geometry.coordinates.map(c => [c[1], c[0], c[2] ?? null]) }];
   }
+  if (/(^|\.)komoot\.(com|de)$/.test(h) && /\/smarttour\//.test(u.pathname)) throw new Error('этот маршрут Komoot отдаёт только файлом. Скачайте на его странице GPX и добавьте: Маршруты → Файл GPX');
   if (/(^|\.)komoot\.(com|de)$/.test(h) && (m = u.pathname.match(/\/tour\/(\d+)/))) {
     const st = u.searchParams.get('share_token');
     const j = JSON.parse(await fetchText(`https://api.komoot.de/v007/tours/${m[1]}?_embedded=coordinates&format=coordinate_array${st ? '&share_token=' + encodeURIComponent(st) : ''}`));
@@ -12302,7 +12312,7 @@ Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-23', APP_NEWS = "Кольца без «туда и обратно» по одной дороге: хвосты срезаются и на кругах, и на разделённых дорогах. Когда сервер маршрутов перегружен, запрос повторяется, а не заменяется туристическим. Под «Кольцо от меня» — готовые кольца рядом: ваши, из истории поездок, OpenStreetMap и Rochvim Kavuh.";
+const APP_DATE = '2026-12-23', APP_NEWS = "Кольца без «туда и обратно» по одной дороге: хвосты срезаются и на кругах, и на разделённых дорогах. Когда сервер маршрутов перегружен, запрос повторяется, а не заменяется туристическим. Под «Кольцо от меня» — готовые кольца рядом: ваши, из истории поездок, OpenStreetMap и Rochvim Kavuh. Кнопка «Искать в Komoot» открывает маршруты Komoot вокруг вас.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
