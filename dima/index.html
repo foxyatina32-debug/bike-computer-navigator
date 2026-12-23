@@ -10500,7 +10500,7 @@ async function genMore() {
   await genJob(my, 'built', Gen.q.to ? genBuiltHome(Gen.q, Gen.me, my) : Gen.q.via ? genBuiltVia(Gen.q, Gen.me, my) : Gen.q.area ? genBuiltArea(Gen.q, Gen.me, my) : genBuilt(Gen.q, Gen.me, my));
 }
 const genSrcTxt = it => it.kind === 'gen' ? tr('Построен') + (it.loop ? ' · ' + tr('кольцо') : '') : it.kind === 'mine' ? (it.ride ? PR3('Моя поездка', 'My ride', 'הרכיבה שלי') : tr('Мой'))
-  : it.kind === 'mtb' ? 'MTB · OSM' : it.kind === 'bicycle' ? tr('Вело') + ' · OSM' : 'Rochvim Kavuh' + (it.diff ? ' · ' + it.diff : '');
+  : it.kind === 'mtb' ? 'MTB · OSM' : it.kind === 'bicycle' ? tr('Вело') + ' · OSM' : 'Rochvim Kavuh' + (it.diff ? ' · \u2068' + it.diff + '\u2069' : '');
 function genRenderList() {
   const q = Gen.q, me = Gen.me; if (!q || !me) return;
   const L0 = genPick(q, me), km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м'; Gen.shown = L0;
@@ -10903,7 +10903,7 @@ function rkPreview(it, back) { setTimeout(() => { try { $('#nr-pv-more').hidden 
   const g = L.featureGroup([L.marker(it.start, { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div class="rte-st" aria-label="Старт"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5Z" fill="#fff"/></svg></div>' }), interactive: false })]);
   NPV.layer = g.addTo(map);
   const km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м', v = (BIKES[RO.bike] || BIKES.xc).spd[2];
-  $('#nr-pv-t').textContent = it.name; $('#nr-pv-s').textContent = 'Rochvim Kavuh' + (it.diff ? ' · ' + it.diff : '');
+  $('#nr-pv-t').textContent = it.name; $('#nr-pv-s').textContent = 'Rochvim Kavuh' + (it.diff ? ' · \u2068' + it.diff + '\u2069' : '');
   $('#nr-pv-km').textContent = fmtKm(it.len); $('#nr-pv-time').textContent = '~' + fmtHM(it.len / v + (it.asc || 0) / (500 / 3600));
   $('#nr-pv-asc').textContent = it.asc != null ? Math.round(it.asc) : '—'; $('#nr-pv-ascw').hidden = it.asc == null;
   const shape = { loop: tr('Кольцо'), outback: tr('Туда и обратно'), one: tr('Из точки в точку') }[it.rtype] || '';

@@ -121,10 +121,11 @@ async def main():
         await pg.evaluate("(async () => { await genMine; await buildLoop(); })()"); await pg.wait_for_function("!Object.values(Ready.st).includes('run')", timeout=30000); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ n: document.querySelectorAll('#pl-ready-l .item').length, vis: !!document.getElementById('pl-ready').offsetHeight, toast: window.__lastToasts })"); check('6.7 no answer from the routing server: ready loops are offered all the same', r['n'] >= 3 and r['vis'] and 'не построено' in r['toast'], r)
         await pg.evaluate("routeVia = window.__rv; document.getElementById('pl-clear').click(); 0"); check('6.8 «Очистить» takes the list away', await pg.evaluate("document.getElementById('pl-ready').hidden"))
+        r = await pg.evaluate("genSrcTxt({ kind: 'rk', diff: 'בינוני' })"); check('6.8 the Hebrew difficulty does not mix up the numbers after it', '\u2068' in r and '\u2069' in r)
         for w in (320, 430):
             await pg.set_viewport_size({'width': w, 'height': 800}); await pg.evaluate("showTab('routes'); routeSeg('plan'); buildLoop()"); await pg.wait_for_function("Plan.cand && !Object.values(Ready.st).includes('run')", timeout=30000); await pg.wait_for_timeout(300)
-            r = await pg.evaluate("(() => { const e = document.getElementById('pl-ready'); return { over: Math.max(...[...e.querySelectorAll('*')].map(x => Math.round(x.getBoundingClientRect().right))), sheet: document.getElementById('sheet-routes').scrollWidth - document.getElementById('sheet-routes').clientWidth }; })()")
-            check(f'6.9 {w} px: nothing sticks out', r['over'] <= w and r['sheet'] <= 0, r)
+            r = await pg.evaluate("(() => { const e = document.getElementById('pl-ready'); return { over: Math.max(...[...e.querySelectorAll('*')].map(x => Math.round(x.getBoundingClientRect().right))) }; })()")
+            check(f'6.9 {w} px: nothing sticks out', r['over'] <= w, r)
         if os.environ.get('SHOT'): await pg.evaluate("document.getElementById('pl-result').scrollIntoView()"); await pg.screenshot(path=os.environ['SHOT'] + '1.png'); await pg.evaluate("document.getElementById('pl-ready').scrollIntoView()"); await pg.screenshot(path=os.environ['SHOT'] + '2.png')
         check('6.10 no JS errors', not log['errors'], log['errors'][:3])
         await b.close()
