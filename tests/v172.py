@@ -34,6 +34,8 @@ async def main():
         await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.evaluate("setBase('ihm_mtb_he'); map.setView([32.09, 34.88], 13, { animate: false })")
         await pg.wait_for_timeout(3500)
         r = await pg.evaluate("(() => { const t = [...document.querySelectorAll('img.leaflet-tile')]; return { n: t.length, blob: t.filter(i => i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0).length }; })()")
+        if r['blob'] < len(tiles) * 0.8:   # what each tile got, and whether it is in the store
+            r['why'] = await pg.evaluate("(async () => { const c = tileCache, t = [...document.querySelectorAll('img.leaflet-tile')].slice(0, 3), o = { store: !!c, keys: c ? (await c.keys()).length : -1, k0: c && (await c.keys()).map(x => x.url)[0], ms: Math.round(performance.now()), z: map.getZoom(), sw: !!navigator.serviceWorker && !!navigator.serviceWorker.controller, t: t.map(i => [i.src.slice(0, 70), i.complete, i.naturalWidth]) }; return o; })()"); r['log'] = log['errors'][:3]
         check('1. offline map: the store slow to open, no tile server → the saved tiles are shown (not blank)', len(tiles) >= 4 and r['blob'] >= len(tiles) * 0.8, [len(tiles), r])
         await b.close()
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks())

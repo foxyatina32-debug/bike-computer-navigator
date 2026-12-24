@@ -69,7 +69,7 @@ D = "(id, name, x, routeId) => ({ id, name, start: 1000, end: 2000 + Math.round(
 async def b_(p):
     b, ctx, pg, log = await open_app(p, serve(8463) + '?lang=ru', Mocks()); await pg.evaluate(MK); await pg.evaluate(f"window.__R = {R}; window.__D = {D}; 0")
     ALL = """async () => ({ t: (await DB.allStrict('routes')).map(r => [r.id, r.name]).sort(), d: (await DB.allStrict('rides')).map(r => [r.id, r.name, r.routeId]).sort() })"""
-    clear = "DB.write(['routes', 'rides'], async s => { s('routes').clear(); s('rides').clear(); })"
+    clear = "(async () => { for (const s of ['routes', 'rides']) await DB.tx(s, 'readwrite', o => o.clear()); })()"
     def ok(r, extra=0):   # both routes and both rides are there, each ride names its own route
         t = {n: i for i, n in r['t']}; d = {x[1]: x for x in r['d']}
         return len(r['t']) == 2 + extra and len(r['d']) == 2 and {'Число', 'Текст'} <= set(t) and set(d) == {'По числу', 'По тексту'} and d['По числу'][2] == t['Число'] and d['По тексту'][2] == t['Текст']
@@ -96,7 +96,7 @@ async def b_(p):
     await pg.evaluate("DB.raw.put('routes', __R('5', 'Переименован', 0))"); await pg.evaluate("async () => restoreFile(__file({ routes: [__R('5', 'Тот же', 0)] }))"); s2 = await pg.evaluate(ALL)
     check('B one record twice in the file: once in the phone; the copy brings back the old name, not a double', r['nt'] == 1 and s['t'] == [['5', 'Тот же']] == s2['t'], (r, s, s2))
     # the same rule for the ids of an older build at the start
-    await pg.evaluate(clear); await pg.evaluate("DB.write(['routes', 'rides'], async s => { s('routes').put(__R(5, 'Число', 0)); s('routes').put(__R('5', 'Текст', .2)); s('rides').put(__D(9, 'По числу', 0, 5)); s('rides').put(__D('9', 'По тексту', .2, '5')); })")
+    await pg.evaluate(clear); await pg.evaluate("(async () => { for (const r of [__R(5, 'Число', 0), __R('5', 'Текст', .2)]) await DB.raw.put('routes', r); for (const r of [__D(9, 'По числу', 0, 5), __D('9', 'По тексту', .2, '5')]) await DB.raw.put('rides', r); })()")
     await again(pg); s = await pg.evaluate(ALL); check('B ids of an older build at the start: by the same rule, the rides follow their routes', ok(s), s); await pg.evaluate(MK); await pg.evaluate(f"window.__R = {R}; window.__D = {D}; 0")
     await pg.evaluate("async () => restoreFile(__file({ rides: [__D(9, 'По числу', 0, 5), __D('9', 'По тексту', .2, '5')], routes: [__R(5, 'Число', 0), __R('5', 'Текст', .2)] }))"); check('B … and the old copy after it adds nothing', await pg.evaluate(ALL) == s, await pg.evaluate(ALL))
     check('B no JS errors', not errs(log), errs(log)[:3]); await b.close()
