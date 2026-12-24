@@ -89,7 +89,7 @@ async def r02(p, part):
         r = await search(pg, q)
         check(f'R02.1 {name}: every substituted route is marked, the list says so', r['n'] >= 1 and r['warn'] == r['n'] and r['txt'].count(W) == r['shown'], r)
         i = await pg.evaluate("Gen.shown.findIndex(x => x.kind === 'gen')")
-        s = await pg.evaluate("i => { document.querySelector(`#gen-list [data-gv=\"${i}\"]`).click(); return new Promise(r => setTimeout(() => r(document.getElementById('nr-pv-s').textContent), 500)); }", i)
+        s = await pg.evaluate("i => { document.querySelector(`#gen-list [data-gv=\"${i}\"]`).click(); return new Promise(r => setTimeout(() => r(document.getElementById('nr-pv-w').textContent), 500)); }", i)
         check(f'R02.2 {name}: the preview says so', W in s, s)
         await pg.evaluate("window.__lastToasts = ''; document.getElementById('nr-pv-go').click()"); await pg.wait_for_timeout(1500)
         s = await pg.evaluate("({ nav: !!Nav.route, src: (Nav.route && Nav.route.source) || Nav.source || '', saved: JSON.stringify(lsGet('activeNav', null) || {}).includes('⚠'), t: window.__lastToasts })")
@@ -101,7 +101,7 @@ async def r02(p, part):
         eng = await pg.evaluate("buildPlan().then(() => document.getElementById('r-eng').textContent)")
         check('R02.4 the planner: «построено встроенным движком» by the route', 'построено встроенным движком' in eng, eng)
         await pg.evaluate("document.getElementById('r-save').onclick()"); await pg.wait_for_timeout(500)
-        src = await pg.evaluate("DB.all('routes').then(l => l.map(r => r.source))"); check('R02.5 the saved route keeps the mark', len(src) == 1 and '⚠' in src[0], src)
+        src = await pg.evaluate("DB.all('routes').then(l => l.map(r => r.eng))"); check('R02.5 the saved route keeps the mark', src == [{'spare': True}], src)
         # there and back another way: the substituted piece marks the whole
         eng = await pg.evaluate("(async () => { const f = returnRoute; returnRoute = async c => ({ coords: c.concat(c.slice(0, -1).reverse()), note: '', back: { roads: true } }); Plan.base.r = { ...Plan.base.r, spare: undefined }; Plan.ret = 'one'; const b = document.querySelector('#r-ret [data-k=loop]'); b.disabled = false; await b.onclick(); returnRoute = f; return document.getElementById('r-eng').textContent; })()")
         check('R02.7 «кольцом»: the way back built by another server marks the route', W in eng, eng)

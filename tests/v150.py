@@ -67,10 +67,10 @@ async def main():
         # ---- 3. restore: all or nothing ----
         base = await pg.evaluate("""(async () => {
           await DB.put('rides', { id: 'keep1', name: 'Было', start: 1, end: 2, type: 'bike', dist: 10, movingMs: 1, track: [[32,34,0,1],[32.001,34,0,2]] });
-          lsSet('marker', 'old');
+          lsSet('tfkey', 'old');
           return { rides: (await DB.all('rides')).map(r => r.id).sort(), routes: (await DB.all('routes')).length };
         })()""")
-        bk = {'app': 'velokomp', 'ver': 2, 'ls': {'marker': '"new"'},
+        bk = {'app': 'velokomp', 'ver': 2, 'ls': {'tfkey': '"new"'},
               'rides': [{'id': f'r{i}', 'name': f'R{i}', 'start': 10 + i, 'end': 20 + i, 'type': 'bike', 'dist': 100, 'movingMs': 1, 'track': [[32, 34, 0, 1], [32.001, 34, 0, 2]]} for i in range(5)],
               'routes': [{'id': f't{i}', 'name': f'T{i}', 'coords': [[32, 34, 0], [32.01, 34, 0]], 'dist': 1000, 'created': i} for i in range(3)]}
         # the phone's storage fails on the 4th write
@@ -81,17 +81,17 @@ async def main():
         await pg.set_input_files('#bk-file', files=[{'name': 'velocomp-backup.json', 'mimeType': 'application/json', 'buffer': json.dumps(bk).encode()}])
         await pg.wait_for_timeout(700)
         await pg.evaluate("__unpatch()")
-        aft = await pg.evaluate("""(async () => ({ rides: (await DB.all('rides')).map(r => r.id).sort(), routes: (await DB.all('routes')).length, marker: lsGet('marker', null), toast: window.__lastToasts }))()""")
+        aft = await pg.evaluate("""(async () => ({ rides: (await DB.all('rides')).map(r => r.id).sort(), routes: (await DB.all('routes')).length, marker: lsGet('tfkey', null), toast: window.__lastToasts }))()""")
         check('failure in the middle: no ride or route of the backup written', aft['rides'] == base['rides'] and aft['routes'] == base['routes'], (aft['rides'], aft['routes']))
         check('failure in the middle: settings untouched', aft['marker'] == 'old', aft['marker'])
         check('failure in the middle: the phone says nothing changed', 'ничего не изменилось' in aft['toast'] and 'места' in aft['toast'], aft['toast'][-160:])
         # settings refused by full storage: the old ones come back
         r3 = await pg.evaluate("""(async () => {
-          lsSet('marker', 'old'); lsSet('marker2', 'old2');
+          lsSet('tfkey', 'old'); lsSet('mapykey', 'old2');
           const S0 = Storage.prototype.setItem; let n = 0;
-          Storage.prototype.setItem = function (k, v) { if (String(k).startsWith('velo:marker') && ++n === 2) throw new DOMException('full', 'QuotaExceededError'); return S0.call(this, k, v); };
-          let res; try { res = await restoreBackup({ app: 'velokomp', ls: { marker: '"new"', marker2: '"new2"' }, rides: [], routes: [] }); } finally { Storage.prototype.setItem = S0; }
-          return { res, m1: lsGet('marker', null), m2: lsGet('marker2', null) };
+          Storage.prototype.setItem = function (k, v) { if (String(k).match(/^velo:(tfkey|mapykey)$/) && ++n === 2) throw new DOMException('full', 'QuotaExceededError'); return S0.call(this, k, v); };
+          let res; try { res = await restoreBackup({ app: 'velokomp', ls: { tfkey: '"new"', mapykey: '"new2"' }, rides: [], routes: [] }); } finally { Storage.prototype.setItem = S0; }
+          return { res, m1: lsGet('tfkey', null), m2: lsGet('mapykey', null) };
         })()""")
         check('settings refused half-way: the previous ones are put back', r3['res']['ns'] == -1 and r3['m1'] == 'old' and r3['m2'] == 'old2', r3)
         # and a good restore writes everything

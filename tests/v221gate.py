@@ -36,8 +36,8 @@ async def r03(p):
       for (const k of ['rec', 'paused']) { Ride.status = k; out[k] = ['update', 'manual', 'sync', 'restore'].map(w); } Ride.status = 'idle';
       const end = Busy.on('job', 'проба'); out.job = ['update', 'manual', 'sync', 'restore'].map(w); end();
       DL.running = true; out.dl = w('update'); DL.running = false; Sync.busy = true; out.sync = w('update'); Sync.busy = false;
-      Busy.on('job', 'зависло', -1); out.hung = w('update'); out.after = w('update'); return out; })()""")
-    check('R03.4 a ride (and its pause), a file, a download, a sync hold it; a job that hung does not hold it for ever', r['free'] is None and r['rec'] == r['paused'] == ['ride'] * 4 and r['job'] == ['job'] * 4 and r['dl'] == r['sync'] == 'job' and r['hung'] is None and r['after'] is None, r)
+      const e2 = Busy.on('job', 'зависло', -1); out.hung = w('update'); out.said = ErrLog.list().some(e => e.m.includes('зависло')); e2(); out.after = w('update'); return out; })()""")
+    check('R03.4 a ride (and its pause), a file, a download, a sync hold it; a job longer than usual still holds it (v222), said in the journal, until it ends', r['free'] is None and r['rec'] == r['paused'] == ['ride'] * 4 and r['job'] == ['job'] * 4 and r['dl'] == r['sync'] == 'job' and r['hung'] == 'job' and r['said'] and r['after'] is None, r)
     # real work: an import and a backup
     r = await pg.evaluate("""async g => { const seen = {}, put = DB.put; DB.put = async (...a) => { seen.imp = ReloadGate.why('update'); return put.apply(DB, a); };
       await document.getElementById('act-file').onchange({ target: { files: [new File([g], 'a.gpx')], value: '' } }); DB.put = put; const each = DB.eachRide; DB.eachRide = async function (...a) { seen.bk = ReloadGate.why('sync'); return each.apply(DB, a); };
@@ -86,8 +86,8 @@ async def r09(p):
         pg = t4
     else: pg = t2
     # no lock support (an old iPhone): works as before, from the last record
-    r = await pg.evaluate("(async () => { Life.clear(); const q = navigator.locks.query; navigator.locks.query = undefined; Life.prev = { id: 'x1', t: Date.now() - 3000, vis: 'visible', closed: false, ctx: 'карта', build: APP_BUILD }; const w = Life.record(APP_BUILD); navigator.locks.query = q; return [w, Life.list().length]; })()")
-    check('R09.7 a browser without locks: judged by the last record', r == ['crash', 1], r)
+    r = await pg.evaluate("(async () => { Life.clear(); const q = navigator.locks.query; navigator.locks.query = undefined; Life.prev = { id: 'x1', t: Date.now() - 3000, vis: 'visible', closed: false, ctx: 'карта', build: APP_BUILD }; Life.save({}); const m = Life.all(); m.x1 = Life.prev; localStorage.setItem(Life.K, JSON.stringify(m)); Life.record(APP_BUILD); await new Promise(z => setTimeout(z, 8500)); navigator.locks.query = q; return Life.list().map(e => e.why); })()")
+    check('R09.7 a browser without locks: a record that nobody answers for — «not known», not «fell over» (v222)', r == ['unknown'], r)
     c = await pg.evaluate("(() => { const k = Gen.st; Gen.st = { ...k, built: 'run' }; const c = Life.ctx(); Gen.st = k; return c; })()")
     check('R09.8 the log names the phase of the search and the number of requests, no coordinates', 'построение' in c and 'запросов' in c and '32.' not in c and '34.' not in c, c)
     check('R09.9 no JS errors', not errs(log), errs(log)[:3]); await b.close()

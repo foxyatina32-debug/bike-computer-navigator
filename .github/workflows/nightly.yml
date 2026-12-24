@@ -44,9 +44,9 @@ jobs:
       - name: Playwright и Chromium
         run: |
           pip install playwright==1.63.0 pillow   # pillow: rideshare.py reads the shared picture
-          # a failed install is retried once; the runner's own Microsoft apt source (not needed for the browser)
+          # a failed (or hanging: 7 min) install is retried once; the runner's own Microsoft apt source (not needed for the browser)
           # sometimes answers 403 and breaks apt-get update, so it is dropped before the retry
-          python -m playwright install --with-deps chromium || { sleep 20; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps chromium; }
+          timeout 420 python -m playwright install --with-deps chromium || { sleep 20; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps chromium; }
       - name: Исходники Leaflet для тестов (кэш)
         uses: actions/cache@v4
         with:
@@ -56,14 +56,49 @@ jobs:
         run: |
           if python3 tests/${{ matrix.t }}.py; then exit 0; fi
           echo "::warning title=Нестабильный тест::${{ matrix.t }} упал с первого раза, повторяю"
+          echo "⚠ ${{ matrix.t }}: с первого раза упал, выше в журнале — на чём" >> "$GITHUB_STEP_SUMMARY"
+          python3 tests/${{ matrix.t }}.py
+
+  # WebKit — the engine of Safari on iPhone. The same list as in tests.yml.
+  webkit:
+    name: WebKit · ${{ matrix.t }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        t: [regression, startup153, update, v166, v172, newdev, splash, stopbtn, v175, v182, v183, generator, backup, v195, v219, v220, v221net, v221gate, v221data, v222]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Playwright и WebKit
+        run: |
+          pip install playwright==1.63.0
+          # a failed (or hanging: 7 min) install is retried once; the runner's own Microsoft apt source (not needed for the browser)
+          # sometimes answers 403 and breaks apt-get update, so it is dropped before the retry
+          timeout 420 python -m playwright install --with-deps webkit || { sleep 20; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps webkit; }
+      - name: Исходники Leaflet для тестов (кэш)
+        uses: actions/cache@v4
+        with:
+          path: tests/.cache/libs
+          key: leaflet-1.9.4-rotate-0.2.8
+      - name: Тест ${{ matrix.t }} в WebKit
+        env:
+          VELO_BROWSER: webkit
+        run: |
+          if python3 tests/${{ matrix.t }}.py; then exit 0; fi
+          echo "::warning title=Нестабильный тест::${{ matrix.t }} упал с первого раза, повторяю"
+          echo "⚠ ${{ matrix.t }}: с первого раза упал, выше в журнале — на чём" >> "$GITHUB_STEP_SUMMARY"
           python3 tests/${{ matrix.t }}.py
 
   all:
     name: Итог ночной проверки
     if: always()
-    needs: test
+    needs: [test, webkit]
     runs-on: ubuntu-24.04
     steps:
       - name: Итог
         run: |
-          if [ "${{ needs.test.result }}" = "success" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi
+          if [ "${{ needs.test.result }}" = "success" ] && [ "${{ needs.webkit.result }}" = "success" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi
