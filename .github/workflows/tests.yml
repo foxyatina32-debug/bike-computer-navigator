@@ -33,9 +33,9 @@ jobs:
       - name: Playwright и Chromium
         run: |
           pip install playwright==1.63.0
-          # a failed (or hanging: 7 min) install is retried once; the runner's own Microsoft apt source (not needed for the browser)
+          # a failed (or hanging: 7 min) install is retried once (the hanging apt-get is ended first: it holds the lock); the runner's own Microsoft apt source (not needed for the browser)
           # sometimes answers 403 and breaks apt-get update, so it is dropped before the retry
-          timeout 420 python -m playwright install --with-deps chromium || { sleep 20; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps chromium; }
+          timeout 420 python -m playwright install --with-deps chromium || { sudo pkill -9 -x "apt-get|dpkg" || true; sleep 20; sudo dpkg --configure -a; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps chromium; }
       - name: Исходники Leaflet для тестов (кэш)
         uses: actions/cache@v4
         with:
@@ -65,9 +65,9 @@ jobs:
       - name: Playwright и WebKit
         run: |
           pip install playwright==1.63.0
-          # a failed (or hanging: 7 min) install is retried once; the runner's own Microsoft apt source (not needed for the browser)
+          # a failed (or hanging: 7 min) install is retried once (the hanging apt-get is ended first: it holds the lock); the runner's own Microsoft apt source (not needed for the browser)
           # sometimes answers 403 and breaks apt-get update, so it is dropped before the retry
-          timeout 420 python -m playwright install --with-deps webkit || { sleep 20; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps webkit; }
+          timeout 420 python -m playwright install --with-deps webkit || { sudo pkill -9 -x "apt-get|dpkg" || true; sleep 20; sudo dpkg --configure -a; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps webkit; }
       - name: Исходники Leaflet для тестов (кэш)
         uses: actions/cache@v4
         with:
