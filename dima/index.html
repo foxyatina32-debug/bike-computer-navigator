@@ -2404,7 +2404,9 @@ function dbTidy(d) {
   return new Promise((res, rej) => {
     const t = d.transaction(['rides', 'routes', 'kv'], 'readwrite'); t.oncomplete = res; t.onabort = t.onerror = () => rej(t.error || new Error('отменено'));
     for (const st of ['rides', 'routes']) { const s = t.objectStore(st);
-      const k = s.getAllKeys(IDBKeyRange.upperBound(Infinity)); k.onsuccess = () => { for (const id of k.result) { const g = s.get(id); g.onsuccess = () => { const v = g.result, h = s.count(String(id)); h.onsuccess = () => { if (!h.result) s.put({ ...v, id: String(id) }); s.delete(id); }; }; } }; }
+      const k = s.getAllKeys(IDBKeyRange.upperBound(Infinity)); k.onsuccess = () => { for (const id of k.result) { const g = s.get(id); g.onsuccess = () => { const v = { ...g.result, id: String(id) }, h = s.get(v.id); h.onsuccess = () => {
+        if (!h.result) s.put(v); else if (JSON.stringify(h.result) !== JSON.stringify(v)) s.put({ ...v, id: v.id + '-' + uid() });   // 5 and '5' are two different records: both stay, the second under an id of its own
+        s.delete(id); }; }; } }; }
     t.objectStore('kv').delete(RS_STAGE());
   });
 }
@@ -2505,7 +2507,8 @@ function fixRec(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return r;
   let o = r; if (typeof r.id === 'number' && Number.isFinite(r.id)) o = { ...o, id: String(r.id) };
   if (typeof r.routeId === 'number') o = { ...o, routeId: String(r.routeId) };
-  if (Array.isArray(r.wpts) && !r.wpts.every(okWpt)) o = { ...o, wpts: r.wpts.map(w => w && typeof w === 'object' && Array.isArray(w.ll) && w.ll.slice(0, 2).every(v => typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)) ? { ...w, ll: [+w.ll[0], +w.ll[1]] } : w).filter(okWpt) };
+  if (Array.isArray(r.wpts) && !r.wpts.every(okWpt)) o = { ...o, wpts: r.wpts.map(w => w && typeof w === 'object' && Array.isArray(w.ll) && w.ll.slice(0, 2).every(v => typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)) ? { ...w, ll: [+w.ll[0], +w.ll[1]] } : w)
+    .map(w => w && typeof w === 'object' && w.name != null && typeof w.name !== 'string' ? { ...w, name: typeof w.name === 'number' ? String(w.name) : '' } : w).filter(okWpt) };
   return o;
 }
 function validRoute(r) {
@@ -5369,16 +5372,16 @@ async function routeVia(points, o = curOpts(), x = {}) {
   const { bike, terrain, engine } = o, mode = o.mode || 'bike';
   if (engine === 'google') return googleRoute(points, o, x);
   if (mode !== 'bike') {
-    const osrmP = mode === 'car' ? 'car' : 'foot';
+    const osrmP = mode === 'car' ? 'car' : 'foot'; let gerr = null;
     if (engine === 'osrm') { if (x.avoid) throw new Error('OSRM не умеет объезды'); return osrmRoute(points, osrmP, x.sig); }
     if (engine === 'brouter') return brouterMode(points, mode, x);
     // Auto: car — Google's driving route when there is a key and a Google map on the screen (v146), else OSRM (street
     // names in the prompts, travel time), BRouter as backup; on foot — BRouter (trails, heights), OSRM as backup.
     if (mode === 'car' && !x.avoid && gKey() && navigator.onLine && /^google/.test(baseKey) && points.length <= 27) {
-      try { return await googleRoute(points, o, x); } catch (e) { console.warn('Google car route:', e && e.message); }
+      try { return await googleRoute(points, o, x); } catch (e) { if (isCancel(e)) throw e; gerr = e; console.warn('Google car route:', e && e.message); }
     }
     const order = mode === 'car' && !x.avoid ? [() => osrmRoute(points, osrmP, x.sig), () => brouterMode(points, mode, x)] : [() => brouterMode(points, mode, x), () => x.avoid ? Promise.reject(new Error('OSRM не умеет объезды')) : osrmRoute(points, osrmP, x.sig)];
-    let err; for (const f of order) { try { return await f(); } catch (e) { if (isCancel(e)) throw e; err = e; } }
+    let err = gerr; for (const f of order) { try { const r = await f(); return err ? { ...r, other: r.engine || true } : r; } catch (e) { if (isCancel(e)) throw e; err = e; } }   // v221 (R02): not the engine that was to build it — marked
     throw err;
   }
   if (engine === 'osrm') { if (x.avoid) throw new Error('OSRM не умеет объезды'); return osrmRoute(points, 'bike', x.sig); }
@@ -7000,7 +7003,7 @@ async function navReturn(kind) {
     const x = await returnRoute(main, kind, r.opts);
     if (Nav.route !== r) return;
     const coords = ap ? r.coords.slice(0, ap).map(c => [c[0], c[1], c[2] ?? null]).concat(x.coords) : x.coords;
-    Nav.set({ name: r.name + (kind === 'loop' ? PR3(' · кольцом', ' · loop', ' · מעגלי') : PR3(' · туда и обратно', ' · there and back', ' · הלוך ושוב')), coords, opts: r.opts, wpts: Nav.wpts, rid: Nav.rid, keepView: true, noAsk: true, startLL: Nav.startLL, rr: !!r.rr, ap, apTo: ap ? r.apTo : null });
+    Nav.set({ name: r.name + (kind === 'loop' ? PR3(' · кольцом', ' · loop', ' · מעגלי') : PR3(' · туда и обратно', ' · there and back', ' · הלוך ושוב')), coords, opts: r.opts, wpts: Nav.wpts, rid: Nav.rid, keepView: true, noAsk: true, startLL: Nav.startLL, rr: !!r.rr, ap, apTo: ap ? r.apTo : null, source: r.source, ...engMark(x.back) }); engSay(x.back);
     toast((kind === 'loop' ? '🔁 Обратно другой дорогой' : '⇄ Туда и обратно') + ` · ${fmtKm(Nav.route.total - Nav.route.cum[ap])} км` + (x.note ? ' · ' + x.note : ''), 5000);
     say(kind === 'loop' ? 'Маршрут: туда и обратно другой дорогой' : 'Маршрут: туда и обратно');
   } catch (e) { toast('Не получилось построить обратный путь: ' + e.message, 5000); }
@@ -7439,7 +7442,7 @@ $$('#r-ret button').forEach(b => b.onclick = async () => {
     Plan.ret = k;
     if (k === 'one') { $('#r-ret-note').hidden = true; await buildPlan({ r: B.r, name: B.name, ret: 'one' }); return; }
     const x = await returnRoute(B.r.coords, k, B.o), cum = cumDist(x.coords);
-    const r = { ...B.r, coords: x.coords, distance: cum[cum.length - 1], ascent: x.coords.some(c => c[2] != null) ? ascentOf(x.coords) : null, mix: null, osrmSteps: null, gdur: null,
+    const r = { ...B.r, ...engFlags(B.r, x.back), coords: x.coords, distance: cum[cum.length - 1], ascent: x.coords.some(c => c[2] != null) ? ascentOf(x.coords) : null, mix: null, osrmSteps: null, gdur: null,
       engine: B.r.engine + (k === 'loop' ? PR3(' · назад другой дорогой', ' · back another way', ' · חזרה בדרך אחרת') : PR3(' · туда и обратно', ' · there and back', ' · הלוך ושוב')) };
     await buildPlan({ r, name: B.name + (k === 'loop' ? PR3(' · кольцом', ' · loop', ' · מעגלי') : PR3(' · туда и обратно', ' · there and back', ' · הלוך ושוב')), loop: true, ret: k });
     $('#r-ret-note').hidden = !x.note; $('#r-ret-note').textContent = x.note;
@@ -7569,7 +7572,7 @@ function abJoin(legs) {
   const coords = []; let asc = 0, mix = [0, 0, 0, 0], scale = [0, 0, 0], hasMix = true, hasAsc = true, hasSc = true;
   legs.forEach((l, i) => { coords.push(...(i ? l.coords.slice(1) : l.coords)); if (l.ascent == null) hasAsc = false; else asc += l.ascent; if (!l.mix) hasMix = false; else l.mix.forEach((m, k) => mix[k] += m || 0); if (!l.scale) hasSc = false; else l.scale.forEach((m, k) => scale[k] += m); });
   const distance = cumDist(coords).pop();
-  return { coords, distance, ascent: hasAsc ? asc : ascentOf(coords), mix: hasMix ? mix : null, scale: hasSc ? scale : null, prof: legs[0].prof };
+  return { coords, distance, ascent: hasAsc ? asc : ascentOf(coords), mix: hasMix ? mix : null, scale: hasSc ? scale : null, prof: legs[0].prof, ...engFlags(...legs) };
 }
 // How hard a variant really is: share of trails, share of dirt, climb per km.
 function abRate(v) {
@@ -7634,11 +7637,11 @@ $('#ab-go').onclick = async () => {
       // No BRouter (no internet / server down): one variant from the built-in engine.
       const o = { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: 'builtin' };
       const out = await routeVia([AB.a, AB.b], o, { quiet: true });
-      let legs = [{ ...out, prof: 'встроенный движок' }];
+      let legs = [{ ...out, prof: 'встроенный движок', spare: true }];
       if (AB.kind === 'loop') {
         const mid = out.coords[Math.floor(out.coords.length / 2)];
         const back = await routeVia([AB.b, AB.a], o, { quiet: true, avoid: [[mid[0], mid[1], 120]] }).catch(() => routeVia([AB.b, AB.a], o, { quiet: true }));
-        legs.push({ ...back, prof: 'встроенный движок' });
+        legs.push({ ...back, prof: 'встроенный движок', spare: true });
       }
       legs = legs.map(l => ({ ...l, distance: l.distance || cumDist(l.coords).pop() }));
       if (stale()) return;
@@ -7673,7 +7676,7 @@ async function abViaRoute(via) {
     return { ...r, distance: r.distance || cumDist(c).pop(), ascent: r.ascent ?? (c.some(p => p[2] != null) ? ascentOf(c) : null), prof: r.engine, scale: null }; }
   try { return abJoin(await Promise.all(pts.slice(1).map((p, i) => abLeg(pts[i], p, AB_PROF[AB.terr][AB.diff], 0)))); }
   catch (e) { const r = await routeVia(pts, { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: 'builtin' }, { quiet: true });
-    return abJoin([{ ...r, distance: r.distance || cumDist(r.coords).pop(), prof: 'встроенный движок' }]); }
+    return abJoin([{ ...r, distance: r.distance || cumDist(r.coords).pop(), prof: 'встроенный движок', spare: true }]); }
 }
 async function abMore() {
   if (!AB.vars.length || AB.moreBusy || AB.busy) return;
@@ -7735,7 +7738,7 @@ function abShow() {
   const bk = RO.bike;
   $('#ab-res').innerHTML = '<h3>Варианты</h3>' + AB.vars.map((v, i) => { const r = abRate(v);
     const cmp = abWords(AB.vars, i, AB.sel, bk);
-    return `<div class="abv${i === AB.sel ? ' on' : ''}" data-v="${i}"><i class="sw" style="background:${AB_COL[i % AB_COL.length]}"></i><span class="t">Вариант ${i + 1} · ${fmtKm(v.distance)} км</span><span class="dg ${r}">${DIFF_TXT[r]}</span><span class="s">${v.google ? 'Google · ' : ''}${curMode() !== 'bike' ? MODES[curMode()].ic + ' ' : ''}↑${Math.round(v.ascent || 0)} м · ~${fmtHM(v.gdur || rideTime(v, bk, curMode()))}${AB.kind === 'loop' ? ' · кольцо' : ''}${r !== AB.diff ? ' · вы просили: ' + DIFF_TXT[AB.diff] : ''}</span>${mixHtml(v.mix).replace(/<div class="mixleg">.*$/s, '')}${cmp.badges.length ? `<span class="bdg">${cmp.badges.map(x => `<b>${esc(x)}</b>`).join('')}</span>` : ''}${cmp.txt ? `<span class="cmp">${esc(cmp.txt)}</span>` : ''}</div>`; }).join('')
+    return `<div class="abv${i === AB.sel ? ' on' : ''}" data-v="${i}"><i class="sw" style="background:${AB_COL[i % AB_COL.length]}"></i><span class="t">Вариант ${i + 1} · ${fmtKm(v.distance)} км</span><span class="dg ${r}">${DIFF_TXT[r]}</span><span class="s">${v.google ? 'Google · ' : ''}${curMode() !== 'bike' ? MODES[curMode()].ic + ' ' : ''}↑${Math.round(v.ascent || 0)} м · ~${fmtHM(v.gdur || rideTime(v, bk, curMode()))}${AB.kind === 'loop' ? ' · кольцо' : ''}${r !== AB.diff ? ' · вы просили: ' + DIFF_TXT[AB.diff] : ''}${engWarn(v) ? ' · ⚠ ' + esc(engWarn(v)) : ''}</span>${mixHtml(v.mix).replace(/<div class="mixleg">.*$/s, '')}${cmp.badges.length ? `<span class="bdg">${cmp.badges.map(x => `<b>${esc(x)}</b>`).join('')}</span>` : ''}${cmp.txt ? `<span class="cmp">${esc(cmp.txt)}</span>` : ''}</div>`; }).join('')
     + '<button class="btn" id="ab-more" style="width:100%;margin-top:8px">➕ Ещё варианты</button>'
     + `<div class="mixleg" style="margin-top:6px">${CLS.map((n, i) => `<span><b class="c${i}"></b>${n}</span>`).join('')}</div>`
     + '<div class="row" style="margin-top:10px"><button class="btn" id="ab-see">Смотреть</button><button class="btn pri" id="ab-ride">Ехать</button><button class="btn" id="ab-save">Сохранить</button><button class="btn" id="ab-gpx">GPX</button><button class="btn" id="ab-share">📤 Поделиться</button></div>';
@@ -7743,9 +7746,9 @@ function abShow() {
   $('#ab-more').onclick = abMore; abMoreBtn();
   const name = () => (AB.kind === 'loop' ? 'Кольцо A→B→A' : 'A → B') + (curMode() !== 'bike' ? ` · ${MODES[curMode()].n.toLowerCase()}` : ` · ${TERRAINS[AB.terr]} · ${DIFF_TXT[AB.diff]}`);
   $('#ab-see').onclick = () => { const v = AB.vars[AB.sel]; if (!v) return; abHide();   // v180: the variant on the map first; «Назад» — the variants again
-    routeView({ kind: 'ab', kindTxt: tr('Из точки в точку') + ' · ' + tr('Вариант') + ' ' + (AB.sel + 1), name: name(), line: v.coords, opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() } }, () => { showTab('ab'); try { abRender(); } catch {} try { abShow(); } catch {} }, () => { showTab('ab'); $('#ab-ride').click(); }); };
-  $('#ab-ride').onclick = () => { const v = AB.vars[AB.sel]; abHide(); showTab('rec'); Nav.set({ name: name(), coords: v.coords, osrmSteps: v.osrmSteps, opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() } }); setFollow(true); if (GPS.fix) centerOn([GPS.fix.lat, GPS.fix.lon], 16); };
-  $('#ab-save').onclick = async () => { const v = AB.vars[AB.sel]; await saveRoute(name(), v.coords, 'Из точки в точку · ' + v.prof); toast('Маршрут сохранён в «Мои»'); };
+    routeView({ kind: 'ab', kindTxt: tr('Из точки в точку') + ' · ' + tr('Вариант') + ' ' + (AB.sel + 1), name: name(), line: v.coords, ...engFlags(v), opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() } }, () => { showTab('ab'); try { abRender(); } catch {} try { abShow(); } catch {} }, () => { showTab('ab'); $('#ab-ride').click(); }); };
+  $('#ab-ride').onclick = () => { const v = AB.vars[AB.sel]; abHide(); showTab('rec'); Nav.set({ name: name(), coords: v.coords, osrmSteps: v.osrmSteps, opts: { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: v.google ? 'google' : RO.engine, mode: curMode() }, ...engMark(v) }); engSay(v); setFollow(true); if (GPS.fix) centerOn([GPS.fix.lat, GPS.fix.lon], 16); };
+  $('#ab-save').onclick = async () => { const v = AB.vars[AB.sel]; await saveRoute(name(), v.coords, 'Из точки в точку · ' + v.prof + (engWarn(v) ? ' · ⚠ ' + engWarn(v) : '')); toast('Маршрут сохранён в «Мои»'); };
   $('#ab-gpx').onclick = () => { const v = AB.vars[AB.sel]; shareGpx(name(), v.coords); };
   $('#ab-share').onclick = () => { const v = AB.vars[AB.sel]; openShare({ name: name(), coords: v.coords, bike: AB_BIKE[AB.diff] }); };
   if (!abShow.keepView) {
@@ -10834,8 +10837,10 @@ const ROADS_WARN = () => PR3('сервер троп не ответил — по
 const SPARE_WARN = () => PR3('сервер троп не ответил — построено встроенным движком', 'the trail server did not answer — built by the built-in engine', 'שרת השבילים לא ענה — נבנה במנוע המובנה');
 // v221 (audit R02): the one warning about a route that did not come from the engine and the profile asked for. Every way a route is
 // built passes the marks on (genGot), every place that shows it, starts it or saves it says so (engWarn).
-const engWarn = r => !r ? '' : r.roads ? ROADS_WARN() : r.spare ? SPARE_WARN() : r.sub ? SUB_WARN(r.sub) : '';
-const genGot = r => ({ line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, roads: r.roads, spare: r.spare, osrmSteps: r.osrmSteps });
+const OTHER_WARN = n => PR3('основной сервер маршрутов не ответил — построено другим', 'the main route server did not answer — built by another one', 'שרת המסלולים הראשי לא ענה — נבנה בשרת אחר') + (typeof n === 'string' ? ': ' + n : '');
+const engWarn = r => !r ? '' : r.roads ? ROADS_WARN() : r.spare ? SPARE_WARN() : r.sub ? SUB_WARN(r.sub) : r.other ? OTHER_WARN(r.other) : '';
+const engFlags = (...L) => { const o = {}; for (const r of L) if (r) for (const k of ['roads', 'spare', 'sub', 'other']) if (r[k] && !o[k]) o[k] = r[k]; return o; };   // the marks of a route, or of several pieces put together
+const genGot = r => ({ line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, ...engFlags(r), osrmSteps: r.osrmSteps });
 async function genLoopAt(me, th, L, o, sp = 90, rt = genRoute) {   // sp: how far round the circle the side points are (v184: other shapes)
   let r = L / (2 * Math.PI) * 0.8, best = null, t = th, R = {};
   for (let k = 0; k < 3; k++) {
@@ -11333,7 +11338,7 @@ async function genToStart(it) {
     const o = curOpts(), r = await routeVia([me, it.start], o, { quiet: true });
     try { clearCandidate(); } catch {}
     const start = () => { Nav.set({ name: tr('До старта') + ': ' + it.name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...engMark(r) }); setFollow(true); engSay(r); };
-    routeView({ kind: 'plan', kindTxt: tr('Путь до старта') + ' · ' + it.name, name: tr('До старта') + ': ' + it.name, line: r.coords, roads: r.roads, spare: r.spare, sub: r.sub }, () => rkPreview(it, null), start);   // v180
+    routeView({ kind: 'plan', kindTxt: tr('Путь до старта') + ' · ' + it.name, name: tr('До старта') + ': ' + it.name, line: r.coords, ...engFlags(r) }, () => rkPreview(it, null), start);   // v180
   } catch (e) { toast(tr('Не удалось построить путь до старта') + ': ' + e.message, 5000); }
 }
 function rkOpenSite(it) { const a = document.createElement('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
@@ -11837,7 +11842,7 @@ $('#dl-go').onclick = async () => {
 };
 $('#dl-cancel').onclick = () => DL.cancel = true;
 // v180: the built route is drawn on the map behind this panel — it was only seen after «На карту», and few found that
-$('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ kind: 'plan', kindTxt: c.engine || tr('Построенный маршрут'), name: c.name, line: c.coords, opts: c.opts, roads: c.roads, spare: c.spare, sub: c.sub }, () => { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-result').scrollIntoView({ block: 'start' }); } catch {} }, 60); }, () => navHere()); };
+$('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ kind: 'plan', kindTxt: c.engine || tr('Построенный маршрут'), name: c.name, line: c.coords, opts: c.opts, ...engFlags(c) }, () => { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-result').scrollIntoView({ block: 'start' }); } catch {} }, 60); }, () => navHere()); };
 $('#r-off').onclick = () => { const c = Plan.cand && Plan.cand.coords; if (c) dlCorridor(c, $('#r-off')); };
 $('#nav-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#nav-off')); };
 $('#pre-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#pre-off')); };
@@ -13706,7 +13711,7 @@ const Voice = (() => {
     const r = await routeVia([me, ...via.map(v => v.ll), dest], o, { quiet: true }); if (g !== gen) return;
     if (r.google) ensureGoogleBase();
     try { clearCandidate(); } catch {}
-    if (previewNext) { previewNext = false; close(); routeView({ kind: 'plan', kindTxt: tr('Путь') + ' · ' + name, name, line: r.coords, roads: r.roads, spare: r.spare, sub: r.sub }, () => { showTab('routes'); routeSeg('plan'); },
+    if (previewNext) { previewNext = false; close(); routeView({ kind: 'plan', kindTxt: tr('Путь') + ' · ' + name, name, line: r.coords, ...engFlags(r) }, () => { showTab('routes'); routeSeg('plan'); },
       () => { Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp, ...engMark(r) }); engSay(r); showTab('rec'); setFollow(true); centerOn(me, 16); }); return; }
     Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp, ...engMark(r) }); engSay(r);
     if (!Nav.route) throw new Error(T3('в маршруте нет точек', 'the route has no points', 'אין נקודות במסלול'));

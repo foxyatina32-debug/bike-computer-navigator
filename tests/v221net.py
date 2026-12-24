@@ -7,6 +7,8 @@ from harness import *
 from playwright.async_api import async_playwright
 
 RES = []
+# WebKit reports a request cut off by the page's own reload as a page error «… due to access control checks»: not an error of the app
+def errs(log): return [e for e in log['errors'] if not (WEBKIT and 'due to access control checks' in e)]
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + ('' if ok else f' — {info}'), flush=True)
 CORS = {'Access-Control-Allow-Origin': '*'}
 O = "{ bike: 'xc', terrain: 'mixed', engine: '%s', mode: 'bike' }"
@@ -75,7 +77,7 @@ async def r01s(p):
     r = await search(pg, LOOP); await ctx.set_offline(False)
     check('R01.7 no network at all: finished, a clear reason', r['st'].startswith('err:') and not RAW.search(r['st'] + r['all']), r)
     r = await search(pg, LOOP); check('R01.8 the network is back: trails again, no warning', r['st'] == 'ok' and r['n'] >= 3 and r['warn'] == 0, r)
-    check('R01.9 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check('R01.9 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 W = 'построено только по дорогам'
 DEST = "dest: { name: 'Лес', ll: [31.99, 35.0] }"
@@ -100,7 +102,18 @@ async def r02(p, part):
         check('R02.4 the planner: «построено встроенным движком» by the route', 'построено встроенным движком' in eng, eng)
         await pg.evaluate("document.getElementById('r-save').onclick()"); await pg.wait_for_timeout(500)
         src = await pg.evaluate("DB.all('routes').then(l => l.map(r => r.source))"); check('R02.5 the saved route keeps the mark', len(src) == 1 and '⚠' in src[0], src)
-    check('R02.6 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+        # there and back another way: the substituted piece marks the whole
+        eng = await pg.evaluate("(async () => { const f = returnRoute; returnRoute = async c => ({ coords: c.concat(c.slice(0, -1).reverse()), note: '', back: { roads: true } }); Plan.base.r = { ...Plan.base.r, spare: undefined }; Plan.ret = 'one'; const b = document.querySelector('#r-ret [data-k=loop]'); b.disabled = false; await b.onclick(); returnRoute = f; return document.getElementById('r-eng').textContent; })()")
+        check('R02.7 «кольцом»: the way back built by another server marks the route', W in eng, eng)
+        # point to point: the sheet, the start, the saved copy
+        await pg.evaluate("(async () => { openAB(); AB.a = [31.95, 34.95]; AB.b = [31.97, 35.0]; AB.kind = 'one'; await document.getElementById('ab-go').onclick(); })()")
+        t = await pg.evaluate("document.getElementById('ab-res').innerText"); check('R02.8 «Из точки в точку»: the variant is marked', 'построено встроенным движком' in t, t[:300])
+        await pg.evaluate("window.__lastToasts = ''; document.getElementById('ab-ride').onclick(); 0"); await pg.wait_for_timeout(800); t = await pg.evaluate("window.__lastToasts"); check('R02.9 … and said at the start', 'построено встроенным движком' in t, t); await pg.evaluate("Nav.stop()")
+        # on foot and by car: the other server
+        n.os = 'ok'; r = await pg.evaluate("(async () => { const w = async m => engWarn(await routeVia([[31.95, 34.95], [31.97, 35.0]], { bike: 'xc', terrain: 'mixed', engine: 'auto', mode: m }, { quiet: true, timeout: 3000 })); return [await w('foot'), await w('car')]; })()")
+        n.br, n.os = 'ok', '503'; r += await pg.evaluate("(async () => { const w = async m => engWarn(await routeVia([[31.95, 34.95], [31.97, 35.0]], { bike: 'xc', terrain: 'mixed', engine: 'auto', mode: m }, { quiet: true, timeout: 3000 })); return [await w('foot'), await w('car')]; })()")
+        check('R02.10 on foot and by car: marked when the other server built it, not marked when the usual one did', 'другим' in r[0] and r[1] == '' and r[2] == '' and 'другим' in r[3], r)
+    check('R02.6 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 async def r04(p):
     n, b, ctx, pg, log = await page(p, 8436); n.slow = .25
@@ -122,7 +135,7 @@ async def r04(p):
       const L = [1, 2, 3, 4, 5, 6].map(i => overpass('[out:json];node(' + i + ');out;', false, '', c.signal).then(() => 'ok', e => isCancel(e) ? 'cancel' : 'err ' + e.message)); await new Promise(z => setTimeout(z, 300)); c.abort();
       const out = await Promise.race([Promise.all(L), new Promise(z => setTimeout(() => z('hangs'), 4000))]); fetchJSON = f0; return { out, run: OVQ.run, q: OVQ.q.length, hung }; })()""")
     check('R04.5 OpenStreetMap requests of a stopped search end at once and free their places', r['out'] == ['cancel'] * 6 and r['run'] == 0 and r['q'] == 0, r)
-    check('R04.6 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check('R04.6 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 async def main():
     async with async_playwright() as p:
@@ -132,6 +145,7 @@ async def main():
             async with gate:
                 try: await f
                 except Exception as e: check(f'{f.__name__}: ran to the end', False, str(e)[:400])
-        await asyncio.gather(*map(run, (r01(p), r01s(p), r02(p, 0), r02(p, 1), r04(p))))
+        parts = {'r01': lambda: r01(p), 'r01s': lambda: r01s(p), 'r02/0': lambda: r02(p, 0), 'r02/1': lambda: r02(p, 1), 'r04': lambda: r04(p)}
+        await asyncio.gather(*[run(f()) for k, f in parts.items() if not sys.argv[1:] or k in sys.argv[1:]])
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)
 if __name__ == '__main__': asyncio.run(main())

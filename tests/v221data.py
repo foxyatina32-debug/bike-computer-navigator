@@ -6,6 +6,8 @@ from harness import *
 from playwright.async_api import async_playwright
 
 RES = []
+# WebKit reports a request cut off by the page's own reload as a page error «… due to access control checks»: not an error of the app
+def errs(log): return [e for e in log['errors'] if not (WEBKIT and 'due to access control checks' in e)]
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + ('' if ok else f' — {info}'), flush=True)
 READY = 'window.__appReady === true'
 async def again(pg, ms=1500): await pg.reload(); await pg.wait_for_function(READY, timeout=30000); await pg.wait_for_timeout(ms)
@@ -41,7 +43,7 @@ async def r05(p, n):
       const J = JSON.parse; let top = 0; JSON.parse = function (s, ...a) { if (s.length > top) top = s.length; return J.call(JSON, s, ...a); };
       const res = await restoreFile(window.__f); JSON.parse = J; return { a, empty, b: await sum(), res, top: top / 1e6, left: await DB.tx('kv', 'readonly', s => s.count(RS_STAGE())) }; })()""")
     check(f'R05 {n} rides · restored: the same rides, points and values; nothing left aside', r['a'] == r['b'] and r['empty'].startswith('0,0') and r['res']['nr'] == total + 1 and r['res']['nt'] == 1 and r['res']['bad'] == 0 and r['left'] == 0 and r['top'] < 4, r)
-    check(f'R05 {n} rides · no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check(f'R05 {n} rides · no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 async def r05b(p):
     b, ctx, pg, log = await open_app(p, serve(8452) + '?lang=ru', Mocks()); await pg.evaluate(SEED, [12, 300, 0])
@@ -57,7 +59,7 @@ async def r05b(p):
     # a restore cut off by the system leaves pieces: thrown away at the next start
     await pg.evaluate("DB.put('kv', { id: 'restore~000000', list: [] })"); await again(pg)
     check('R05 pieces of a restore that was cut off are thrown away at the start', await pg.evaluate("DB.tx('kv', 'readonly', s => s.count(RS_STAGE()))") == 0)
-    check('R05 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check('R05 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 async def r06(p):
     b, ctx, pg, log = await open_app(p, serve(8453) + '?lang=ru', Mocks()); await pg.evaluate(SEED, [3, 200, 0])
@@ -75,15 +77,17 @@ async def r06(p):
     check('R06.6 the opening failed once: the next request opens it', r == ['err', 3], r)
     t2 = await ctx.new_page(); await t2.goto('about:blank')
     r = await pg.evaluate("(async () => { DB.db.onversionchange && DB.db.onversionchange(); const a = !!DB.db; return [a, (await DB.allStrict('routes')).length]; })()"); check('R06.7 another copy asks for the storage: given up, then opened again', r == [False, 1], r)
-    check('R06.8 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check('R06.8 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 LINE = [[32 + i * .001, 34.9 + i * .001, 10] for i in range(20)]
 async def r078(p):
     b, ctx, pg, log = await open_app(p, serve(8454) + '?lang=ru', Mocks())
-    bad = [{'ll': ['bad', 'bad']}, {'ll': None}, None, {'ll': [320, 34]}, {'name': 'x'}, 5, {'ll': [32.004, 34.904], 'name': {}}]; good = {'ll': [32.005, 34.905], 'name': 'Вода'}
+    bad = [{'ll': ['bad', 'bad']}, {'ll': None}, None, {'ll': [320, 34]}, {'name': 'x'}, 5, {'ll': ['', '']}]; good = {'ll': [32.005, 34.905], 'name': 'Вода'}
     r = await pg.evaluate("""([c, w, g]) => { const base = { id: 'a', name: 'A', coords: c, dist: 1, created: 1 }; return { bad: w.map(x => validRoute({ ...base, wpts: [x] })), good: validRoute({ ...base, wpts: [g] }), none: validRoute(base), notArr: validRoute({ ...base, wpts: 'x' }),
       fixed: fixRec({ ...base, wpts: [...w, g] }).wpts, ok: validRoute(fixRec({ ...base, wpts: [...w, g] })) }; }""", [LINE, bad, good])
     check('R07.1 the check sees every broken point; the good ones stay', not any(r['bad']) and r['good'] and r['none'] and not r['notArr'] and r['fixed'] == [good] and r['ok'], r)
+    r = await pg.evaluate("fixRec({ id: 7, coords: [], wpts: [{ ll: ['32.1', '34.9'], name: 12 }, { ll: [32, 34], name: {} }] })")
+    check('R07.1b what can be put right is kept: coordinates written as text, a name that is a number', r['id'] == '7' and r['wpts'] == [{'ll': [32.1, 34.9], 'name': '12'}, {'ll': [32, 34], 'name': ''}], r)
     # the navigation: started with broken points, and refused without touching the one that is on
     r = await pg.evaluate("""([c, w, g]) => { const out = {}; Nav.set({ name: 'Новый', coords: c, wpts: [...w, g], noAsk: true }); out.n = Nav.wpts.length; out.nav = Nav.route.name || Nav.name; out.vis = !!Nav.route;
       Nav.stop(); return out; }""", [LINE, bad, good]); check('R07.2 the navigation starts, the broken points are left out', r['vis'] and r['n'] == 1, r)
@@ -98,15 +102,16 @@ async def r078(p):
     check('R07.4 from a backup and from the account: the line and the good points kept, what cannot be used is counted', r['res']['nt'] == 2 and r['res']['bad'] == 2 and r['got'].get('bad') == 1 and sorted(r['L']) == sorted([['string', 'b1', 1], ['string', '777', 1], ['string', 's1', 1], ['string', '999', 1]]), r)
     check('R08.1 numeric ids from outside become text, the ride keeps its route', r['rd'] == [['888', '777']], r['rd'])
     # numeric ids already on the phone (written by an older build): put right at the start, one record for 5 and '5'
-    await pg.evaluate("""async c => { const R = (id, name) => ({ id, name, coords: c, dist: 1, created: 2, wpts: [] }); await DB.tx('routes', 'readwrite', s => { s.clear(); s.put(R(123456, 'Числовой')); s.put(R(5, 'Копия')); s.put(R('5', 'Главный')); });
+    await pg.evaluate("""async c => { const R = (id, name) => ({ id, name, coords: c, dist: 1, created: 2, wpts: [] }); await DB.tx('routes', 'readwrite', s => { s.clear(); s.put(R(123456, 'Числовой')); s.put(R(5, 'Другой')); s.put(R('5', 'Главный')); s.put(R(6, 'Тот же')); s.put(R('6', 'Тот же')); });
       await DB.tx('rides', 'readwrite', s => { s.put({ id: 42, name: 'Р', start: 5, end: 9, type: 'bike', dist: 5, movingMs: 4, track: [[32, 34, 0, 5], [32.001, 34, 0, 9]] }); }); }""", LINE)
     await again(pg); r = await pg.evaluate("(async () => ({ t: (await DB.all('routes')).map(r => [r.id, r.name]).sort(), d: (await DB.all('rides')).map(r => r.id).sort() }))()")
-    check('R08.2 numeric ids of older records: text after the start, no two records of one id', r['t'] == [['123456', 'Числовой'], ['5', 'Главный']] and r['d'] == ['42', '888'], r)
+    new = [x for x in r['t'] if x[1] == 'Другой']
+    check('R08.2 numeric ids of older records: text after the start; a copy once, two different records both kept', len(r['t']) == 4 and ['123456', 'Числовой'] in r['t'] and ['5', 'Главный'] in r['t'] and ['6', 'Тот же'] in r['t'] and len(new) == 1 and new[0][0].startswith('5-') and r['d'] == ['42', '888'], r)
     await pg.evaluate("showTab('routes'); routeSeg('mine'); renderRoutes()"); await pg.wait_for_timeout(500)
     r = await pg.evaluate("""(async () => { const b = document.querySelector('#rt-list [data-nav="123456"]'); if (!b) return 'no button'; b.click(); await new Promise(z => setTimeout(z, 800)); const n = Nav.route && Nav.rid; Nav.stop();
       await DB.del('routes', 123456); return [n, (await DB.all('routes')).length, !!(await DB.get('routes', 5))]; })()""")
-    check('R08.3 its «Поехали» works, deletion and reading by a number too', r == ['123456', 1, True], r)
-    check('R07.5 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check('R08.3 its «Поехали» works, deletion and reading by a number too', r == ['123456', 3, True], r)
+    check('R07.5 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 # every stored setting × values of the wrong kind
 HOSTILE = [('empty records', '[{}]'), ('a number', '7'), ('text', '"x"'), ('an object', '{"a":{"b":1}}'), ('true', 'true'), ('broken JSON', '{"a":'), ('lists of nulls', '[null,[null],"",-1]'), ('null', 'null')]
@@ -117,12 +122,12 @@ async def r10(p, part):
         for name, v in HOSTILE:
             log['errors'].clear(); await pg.evaluate("([K, v]) => { ReloadGate.go = async () => null; Life.gone = true; window.saveS = () => {}; for (const k of K) if (k !== 'acct') localStorage.setItem('velo:' + k, v); }", [keys, v]); await again(pg, 1200)
             r = await pg.evaluate("(async () => { const o = { b: typeof APP_BUILD, sites: sites().length, rides: (await DB.all('rides')).length }; for (const t of ['routes', 'history', 'profile', 'rec']) { showTab(t); await new Promise(z => setTimeout(z, 80)); } renderSites(); saveS(); o.map = !!map.getCenter(); return o; })()")
-            check(f'R10.1 every setting replaced by {name}: the app starts, every tab opens, the rides are there', r['b'] == 'string' and r['sites'] >= 1 and r['rides'] == 2 and r['map'] and not log['errors'], (r, log['errors'][:3]))
+            check(f'R10.1 every setting replaced by {name}: the app starts, every tab opens, the rides are there', r['b'] == 'string' and r['sites'] >= 1 and r['rides'] == 2 and r['map'] and not errs(log), (r, errs(log)[:3]))
     if part == 1:
         for name, v in [('empty records', [{}]), ('text', 'x'), ('numbers', 7), ('objects', {'a': 1}), ('null', None), ('lists', [None])]:
             log['errors'].clear(); o = {k: v for k in S}; o.update(preRide=False, gsearch=False); await pg.evaluate("v => { ReloadGate.go = async () => null; localStorage.setItem('velo:settings', v); }", json.dumps(o)); await again(pg, 1200)
             r = await pg.evaluate("(async () => { const o = { b: typeof APP_BUILD }; for (const t of ['routes', 'history', 'profile', 'rec']) { showTab(t); await new Promise(z => setTimeout(z, 80)); } Nav.set({ name: 'п', coords: [[32.09, 34.88], [32.1, 34.89]], noAsk: true }); o.nav = !!Nav.route; Nav.stop(); return o; })()")
-            check(f'R10.2 every field of the settings is {name}: starts, opens, navigates', r['b'] == 'string' and r['nav'] and not log['errors'], (r, log['errors'][:3]))
+            check(f'R10.2 every field of the settings is {name}: starts, opens, navigates', r['b'] == 'string' and r['nav'] and not errs(log), (r, errs(log)[:3]))
         await pg.evaluate("localStorage.removeItem('velo:settings')"); await again(pg)
         # a backup: the audit's own case and others — said, the good ones kept, the start works
         bk = {'app': 'velokomp', 'ver': 2, 'rides': [], 'routes': [], 'ls': {'sites': '[{},{"name":"Мой","url":"https://example.com/"},{"name":"зло","url":"javascript:alert(1)"}]', 'sitesV2': 'true', 'sitesV3': 'true', 'home': '{"ll":["a",1]}', 'base': '5', 'genQ': '[]', 'zoom': '"x"',
@@ -131,7 +136,7 @@ async def r10(p, part):
         await pg.set_input_files('#bk-file', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': json.dumps(bk).encode()}]); await pg.wait_for_timeout(4200); t = await pg.evaluate("window.__lastToasts")
         check('R10.3 a backup with damaged settings: said how many', 'овреждённых настроек' in t, t)
         await again(pg); r = await pg.evaluate("({ b: typeof APP_BUILD, s: sites().map(x => x.name), w: S.weight, home: lsGet('home', null), near: lsGet('nearR', 0) })")
-        check('R10.4 the next start works, the good values of the copy are in, the damaged ones changed nothing', r['b'] == 'string' and r['s'] == ['Мой'] and r['w'] == 77 and r['home'] == {'name': 'Дом', 'll': [31.95, 34.95]} and r['near'] == 20000 and not log['errors'], (r, log['errors'][:3]))
+        check('R10.4 the next start works, the good values of the copy are in, the damaged ones changed nothing', r['b'] == 'string' and r['s'] == ['Мой'] and r['w'] == 77 and r['home'] == {'name': 'Дом', 'll': [31.95, 34.95]} and r['near'] == 20000 and not errs(log), (r, errs(log)[:3]))
         # the same from the account
         r = await pg.evaluate("(async () => { const got = {}; await Sync.apply('ls~all', { sites: '[{}]', home: '7', nearR: '10000', nearLen: '\"x\"' }, new Map(), got); return [got.badLs, sites().map(x => x.name), lsGet('home', null).name, lsGet('nearR', 0)]; })()")
         check('R10.5 damaged settings of the account: not taken over, the good one is', r == [3, ['Мой'], 'Дом', 10000], r)

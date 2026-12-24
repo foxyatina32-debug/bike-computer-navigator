@@ -6,6 +6,8 @@ from harness import *
 from playwright.async_api import async_playwright
 
 RES = []
+# WebKit reports a request cut off by the page's own reload as a page error «… due to access control checks»: not an error of the app
+def errs(log): return [e for e in log['errors'] if not (WEBKIT and 'due to access control checks' in e)]
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + ('' if ok else f' — {info}'), flush=True)
 READY = 'window.__appReady === true'
 GPX = '<?xml version="1.0"?><gpx version="1.1"><trk><name>Т</name><trkseg>' + ''.join(f'<trkpt lat="{32 + i * .0002:.5f}" lon="34.9"><ele>10</ele><time>2026-05-01T06:{i // 60:02d}:{i % 60:02d}Z</time></trkpt>' for i in range(300)) + '</trkseg></trk></gpx>'
@@ -57,7 +59,7 @@ async def r03(p):
     for _ in range(4): await pg.evaluate("checkUpdate(true)"); await pg.wait_for_timeout(700)
     check('R03.9 nothing in the way: updated by itself, once — no loop when the page is still the old one', len(navs) == 1 and await pg.evaluate("window.__mark === undefined && !Upd.pending"), navs)
     check('R03.10 the ride log: «обновление»', await pg.evaluate("Life.list()[0] && Life.list()[0].why") == 'update', await pg.evaluate("Life.list()"))
-    check('R03.11 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check('R03.11 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 async def r09(p):
     url = serve(8442) + '?lang=ru'; b, ctx, pg, log = await open_app(p, url, Mocks())
@@ -88,7 +90,7 @@ async def r09(p):
     check('R09.7 a browser without locks: judged by the last record', r == ['crash', 1], r)
     c = await pg.evaluate("(() => { const k = Gen.st; Gen.st = { ...k, built: 'run' }; const c = Life.ctx(); Gen.st = k; return c; })()")
     check('R09.8 the log names the phase of the search and the number of requests, no coordinates', 'построение' in c and 'запросов' in c and '32.' not in c and '34.' not in c, c)
-    check('R09.9 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
+    check('R09.9 no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 async def main():
     async with async_playwright() as p:
