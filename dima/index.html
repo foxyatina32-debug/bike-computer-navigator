@@ -2227,6 +2227,7 @@ const Life = {
     try { if (Ride.status !== 'idle') p.push(Ride.status === 'rec' ? 'запись поездки' : 'поездка на паузе'); } catch {}
     try { if (Nav.route) p.push('навигация'); } catch {}
     try { if (!document.getElementById('v3d').hidden) p.push('3D'); } catch {}
+    try { if (Object.values(Gen.st || {}).includes('run') || Object.values(Ready.st).includes('run')) p.push('поиск маршрута'); } catch {}   // v219
     try { const t = document.querySelector('.tabs button.on'); if (t && t.dataset.tab !== 'rec') p.push({ routes: 'Маршруты', history: 'История', profile: 'Настройки' }[t.dataset.tab] || t.dataset.tab); } catch {}
     return p.join(' · ') || 'карта'; },
   beat() { if (this.gone) return; this.save({ t: Date.now(), vis: document.visibilityState, ctx: this.ctx(), closed: false, build: this.build }); },
@@ -2249,7 +2250,7 @@ const Life = {
   WHY: { update: 'Обновление до новой сборки', sync: 'Перезапуск после настроек из аккаунта', restore: 'Перезапуск после восстановления из копии', off: 'Выключено кнопкой «Выключить»',
     bg: 'iPhone закрыл приложение в фоне', reload: 'Страница открыта заново (обновили или закрыли и открыли)', crash: 'Закрылось, когда было на экране (сбой страницы или телефон выключился)' },
   line(e) { const d = new Date(e.t), dt = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    const m = Math.round(e.gap / 60000), gap = e.why === 'bg' ? (m < 1 ? ' · вернулись меньше чем через минуту' : ` · в фоне ~${m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}`) : '';
+    const m = Math.round(e.gap / 60000), gap = e.why === 'bg' ? (m < 1 ? ' · вернулись меньше чем через минуту' : ` · в фоне ~${m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}`) : e.why === 'crash' ? ` · снова открылось через ${e.gap < 120000 ? Math.round(e.gap / 1000) + ' с' : m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}` : '';
     return `${dt} — ${this.WHY[e.why] || e.why}${e.why === 'update' && e.from && e.from !== e.build ? ` (${e.from} → ${e.build})` : ''} · было: ${e.ctx || 'карта'}${gap}${e.err ? ` · последняя ошибка: ${e.err}` : ''}`; }
 };
 Life.prev = Life.get();
@@ -2326,19 +2327,21 @@ const DB = {
   // v153 audit: the rides for the History list, one at a time, each without its track (a thinned copy of ≤ 150 points draws
   // its small map). Reading them all whole kept every track in memory: 300 rides of 2 000 points held 234 MB — a year of
   // riding could take the iPhone's tab down. A read error is an error (not «no rides»), as with allStrict.
-  async ridesLight() {
+  async ridesLight() { const out = []; await this.eachRide(v => { out.push(lightRide(v)); }, 25); return out; },
+  // v219: every ride shown to a function one by one, a few in memory at a time. The route search (v216), the greeting and the
+  // end of a ride read them all whole: +165 MB at once for 300 rides — the page restarted on the iPhone during a search
+  async eachRide(fn, n = 5) {
     if (!this.db && !this.opening && window.indexedDB) this.open().catch(e => errLog('хранилище: открытие', e));
     if (!this.db && this.opening) await this.opening.catch(() => {});
     if (!this.db) throw new Error('хранилище недоступно');
-    const out = []; let after = null;
-    for (;;) {   // 25 at a time (a cursor over big records took the tab down in Chromium)
-      const batch = await this.tx('rides', 'readonly', st => st.getAll(after == null ? null : IDBKeyRange.lowerBound(after, true), 25));
+    let after = null;
+    for (;;) {   // a few at a time (a cursor over big records took the tab down in Chromium)
+      const batch = await this.tx('rides', 'readonly', st => st.getAll(after == null ? null : IDBKeyRange.lowerBound(after, true), n));
       if (!batch || !batch.length) break;
-      for (const v of batch) if (v && !foreignItem('rides', v.id)) out.push(lightRide(v));
+      for (const v of batch) if (v && !foreignItem('rides', v.id)) fn(v);
       after = batch[batch.length - 1].id;
-      if (batch.length < 25) break;
+      if (batch.length < n) break;
     }
-    return out;
   }
 };
 // a ride without its track: a thinned copy (≤ 150 points) keeps the shape, the pieces' starts (brk) and the stretches
@@ -7182,7 +7185,7 @@ function readyFind(me, km, dir) {
   const my = ++Ready.seq, q = { type: 'loop', km, dir, terrain: effTerrain(), climb: 'any' }, bike = curMode() === 'bike';
   Object.assign(Ready, { q, me, items: {}, st: {}, shown: [] });
   const run = (k, p) => { Ready.st[k] = 'run'; p.then(a => { if (my === Ready.seq) { Ready.items[k] = a; Ready.st[k] = 'ok'; } }, () => { if (my === Ready.seq) Ready.st[k] = 'err'; }).finally(() => { if (my === Ready.seq) readyRender(); }); };
-  run('mine', genMine(q, me));
+  run('mine', genMine(q, me)); Life.beat();
   if (bike) run('osm', genOsm(q, me));
   if (bike && q.terrain !== 'road') run('rk', rkLoad().then(() => { rkSync(() => { if (my === Ready.seq) { Ready.items.rk = rkItems(q, me); readyRender(); } }); return rkItems(q, me); }));
   readyRender();
@@ -10362,6 +10365,7 @@ async function genRun(a) {
   showTab('routes'); routeSeg('plan'); $('#gen-res').hidden = false; $('#gen-sum').textContent = genSummary(q);
   // from home: OSM routes and the Rochvim Kavuh catalog start elsewhere — not asked for
   Gen.st = { built: 'run', osm: q.from === 'home' || q.to || q.via ? 'skip' : 'run', mine: q.to || q.via ? 'skip' : 'run', rk: q.terrain === 'road' || q.from === 'home' || q.to || q.via ? 'skip' : 'run' };
+  Life.beat();   // v219: the restart log names the search even when the page falls over in its first seconds
   genRenderList(); setTimeout(() => { try { $('#gen-box').scrollIntoView({ block: 'start' }); } catch {} }, 60);
   const bt = { s: my, b: ++Gen.bt };
   const jobs = [genJob(bt, 'built', q.to ? genBuiltHome(q, me, bt) : q.via ? genBuiltVia(q, me, bt) : q.area ? genBuiltArea(q, me, bt) : genBuilt(q, me, bt))];
@@ -10385,14 +10389,17 @@ async function genMine(q, me) {
 // the same way ridden many times, or already kept in «Мои», is offered once (the latest ride)
 async function genRidden(q, me, mine) {
   const R = genR(q), out = [], m = curMode(), same = (a, b) => a.loop === b.loop && Math.abs(a.len - b.len) < a.len * .06 && hav(a.mid, b.mid) < 400 && hav(a.start, b.start) < 400;
-  let rides = []; try { rides = await DB.all('rides'); } catch { return out; }
-  for (const r of rides.filter(r => r && r.track && r.track.length > 10 && r.dist >= 2000 && modeOfAct(actOf(r)) === m).sort((a, b) => b.start - a.start).slice(0, 300)) {
-    const p = r.track[0]; if (!p || hav(me, p) > R + r.dist) continue;   // far away: not even opened
-    let c = null; try { c = rideRouteCoords(r); } catch {} if (!c || c.length < 2) continue;
-    const it = genItem({ kind: 'mine', ride: true, name: rideTitle(r) + ' · ' + fmtShortDay(r.start), line: c, src: '' }, me);
-    if (it.d > R || (mine || []).concat(out).some(x => same(x, it))) continue;
-    out.push(it);
-  }
+  // v219: a few rides in memory at a time, and only those of about the length asked for are opened (genScore takes 60–160 %)
+  const add = r => {
+    if (!(r.track && r.track.length > 10 && r.dist >= 2000 && modeOfAct(actOf(r)) === m) || r.dist < q.km * 500 || r.dist > q.km * 1800) return;
+    const p = r.track[0]; if (!p || hav(me, p) > R + r.dist) return;   // far away: not even opened
+    let c = null; try { c = rideRouteCoords(r); } catch {} if (!c || c.length < 2) return;
+    const it = genItem({ kind: 'mine', ride: true, at: r.start, name: rideTitle(r) + ' · ' + fmtShortDay(r.start), line: c, src: '' }, me);
+    if (it.d > R || (mine || []).some(x => same(x, it))) return;
+    const i = out.findIndex(x => same(x, it)); if (i < 0) out.push(it); else if (it.at > out[i].at) out[i] = it;   // the latest ride of the same way
+  };
+  try { await DB.eachRide(add); } catch {}
+  out.sort((a, b) => b.at - a.at);
   return out;
 }
 async function genOsm(q, me) {
@@ -12366,12 +12373,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '218';
+const APP_BUILD = '219';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-23', APP_NEWS = "В «Куда поедем?» новый вопрос — «Какая сложность?»: лёгкая, средняя или сложная. Ответ учитывают построенные и готовые маршруты и поиск в Komoot.";
+const APP_DATE = '2026-12-24', APP_NEWS = "Поиск маршрута больше не читает в память всю историю поездок сразу — из-за этого приложение могло перезапуститься.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -12571,7 +12578,7 @@ async function greet() {
   const hi = ['Доброе утро', 'Добрый день', 'Добрый вечер', 'Доброй ночи'][k], ic = ['☀️', '🌤️', '🌇', '🌙'][k];
   let sub = tr('Хорошей поездки!');
   try { const now = new Date(), wk = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()).getTime();
-    const d = (await DB.all('rides')).filter(r => r.start >= wk).reduce((s, r) => s + (r.dist || 0), 0);
+    let d = 0; await DB.eachRide(r => { if (r.start >= wk) d += r.dist || 0; });
     if (d >= 100) sub = `${tr('На этой неделе')}: ${fmtKm(d)} км · ${tr('Хорошей поездки!')}`; } catch {}
   if (!$('#navb').hidden || $$('.sheet').some(x => !x.hidden)) return;
   const el = $('#hello'); el.innerHTML = `<i>${ic}</i><span><b>${tr(hi)}!</b><small>${esc(sub)}</small></span>`;
@@ -13649,7 +13656,7 @@ async function u2Summary(r) {
   $('#u2-svg').innerHTML = path; $('#u2-svg').style.display = path ? '' : 'none';
   // a record against the earlier rides of the same kind
   let rec = '';
-  try { const all = ((await DB.all('rides')) || []).filter(x => x && x.id !== r.id && actOf(x) === actOf(r));
+  try { const all = []; await DB.eachRide(x => { if (x.id !== r.id && actOf(x) === actOf(r)) all.push({ dist: x.dist, movingMs: x.movingMs }); });
     if (all.length >= 2 && r.dist >= 1000) {
       if (all.every(x => (x.dist || 0) < r.dist)) rec = '🏆 Самая длинная поездка';
       else if (!pace && r.dist >= 3000 && all.filter(x => x.dist >= 3000).length >= 2 && all.filter(x => x.dist >= 3000).every(x => rideAvg(x) < rideAvg(r))) rec = '🏆 Лучшая средняя скорость';
