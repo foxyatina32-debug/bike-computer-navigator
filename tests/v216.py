@@ -117,7 +117,7 @@ async def main():
         r = await pg.evaluate("(async () => { const q = { type: 'loop', km: 20, dir: null, terrain: 'mixed', climb: 'any' }; return (await genMine(q, [GPS.fix.lat, GPS.fix.lon])).map(x => x.name); })()")
         check('6.6 «Куда поедем?» takes the ridden ones too', any(x.startswith('Проехал 2') for x in r) and 'Моё кольцо на север' in r, r)
         # the routing server is silent: the ready ones are still there
-        await pg.evaluate("window.__rv = routeVia; routeVia = async () => { throw new Error('нет связи с сервером'); }; Plan.cand = null; window.__lastToasts = ''; showTab('routes'); routeSeg('plan'); 0")
+        await pg.evaluate("window.__rv = routeVia; routeVia = async () => { throw new Error('нет связи с сервером'); }; osrmRoute = routeVia;   /* v220: the second server too */ Plan.cand = null; window.__lastToasts = ''; showTab('routes'); routeSeg('plan'); 0")
         await pg.evaluate("(async () => { await genMine; await buildLoop(); })()"); await pg.wait_for_function("!Object.values(Ready.st).includes('run')", timeout=30000); await pg.wait_for_timeout(300)
         r = await pg.evaluate("({ n: document.querySelectorAll('#pl-ready-l .item').length, vis: !!document.getElementById('pl-ready').offsetHeight, toast: window.__lastToasts })"); check('6.7 no answer from the routing server: ready loops are offered all the same', r['n'] >= 3 and r['vis'] and 'не построено' in r['toast'], r)
         await pg.evaluate("routeVia = window.__rv; document.getElementById('pl-clear').click(); 0"); check('6.8 «Очистить» takes the list away', await pg.evaluate("document.getElementById('pl-ready').hidden"))
