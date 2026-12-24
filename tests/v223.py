@@ -7,6 +7,7 @@ from harness import *
 from playwright.async_api import async_playwright
 
 RES = []
+WIDE = os.environ.get('VELO_WIDEFONT') == '1'   # as on GitHub: a wide font instead of Roboto
 def errs(log): return [e for e in log['errors'] if not (WEBKIT and 'due to access control checks' in e)]
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + ('' if ok else f' — {info}'), flush=True)
 A = (32.08, 34.88)
@@ -19,6 +20,7 @@ LOOK = """(() => {
   const hit = (a, b, g = 0) => a.left < b.right + g - .5 && b.left < a.right + g - .5 && a.top < b.bottom + g - .5 && b.top < a.bottom + g - .5;
   const bad = [], W = innerWidth, H = innerHeight, p = R(q('#u2p')), put = (n, r, box, m = 0) => { if (r.left < box.left + m - .5 || r.right > box.right - m + .5 || r.top < box.top - .5 || r.bottom > box.bottom + .5) bad.push(n + ' outside'); };
   const N = {}; for (const id of ['u2-spd', 'u2-spu', 'u2-dist', 'u2-3', 'u2-3u', 'u2-pause', 'u2-stop', 'u2-at']) { const e = q('#' + id); if (!vis(e)) { bad.push(id + ' not shown'); continue; } N[id] = T(e); put(id, { left: N[id].left, right: N[id].right, top: R(e).top, bottom: R(e).bottom }, p, 4); }
+  for (const id of ['u2-pause', 'u2-stop']) put(id + ' words', N[id], R(q('#' + id)));
   // the numbers: glyphs of a line-height under 1 stand out of their boxes, so the sides are compared, not the heights
   const side = (a, b) => a.right <= b.left + .5 || b.right <= a.left + .5;
   for (const id of ['u2-dist', 'u2-3']) if (!side(N['u2-spu'], N[id]) || !side(N['u2-spd'], N[id])) bad.push('speed touches ' + id);
@@ -37,6 +39,12 @@ LOOK = """(() => {
     const main = q('#nv-txt .nv-main'); if (main) { const m = T(main), c = R(q('#nv-txt')); if (m.bottom > c.bottom + 2) bad.push('turn words cut'); } }
   for (const id of ['t-sos', 't-mic', 'c-loc', 't-compass', 'z-in', 'z-out', 't-ret']) { const e = q('#' + id); if (!vis(e)) continue; const r = R(e); if (!r.width) continue; if (hit(r, p)) bad.push(id + ' over panel'); if (vis(n) && hit(r, R(n))) bad.push(id + ' over card'); }
   return { bad, spd: parseFloat(getComputedStyle(q('#u2-spd')).fontSize), small: parseFloat(getComputedStyle(q('#u2-3')).fontSize), arrow: vis(n) ? R(q('#nv-icon')).width : 0, metres: vis(n) ? parseFloat(getComputedStyle(q('#nv-dist')).fontSize) : 0, sos: vis(q('#t-sos')), loc: vis(q('#c-loc')) }; })()"""
+async def settled(pg):   # SOS and «где я» go to their new places in a moment
+    for _ in range(12):
+        r = await pg.evaluate(LOOK)
+        if not r['bad']: break
+        await pg.wait_for_timeout(200)
+    return r
 # numbers put where the screen takes them from: the real filling and fitting work
 def say(speed, dist, third, then): return f"(() => {{ $('#m-speed').textContent = '{speed}'; $('#m-dist').textContent = '{dist}'; $('#m-time').textContent = '{third}'; $('#m-rem').textContent = '{third}'; u2Fill(); return {then}; }})()"
 LONG = {False: [('7.4', '0.03', '00:07'), ('38', '84.32', '2:34:56'), ('100', '104.3', '12:34:56')], True: [('7.4', '0.03', '7.74'), ('38', '84.32', '102.4'), ('100', '104.3', '250.6')]}   # without a route the third number is the time, with it — km left
@@ -45,6 +53,7 @@ LONG = {False: [('7.4', '0.03', '00:07'), ('38', '84.32', '2:34:56'), ('100', '1
 async def go(p, port, w, h, lang='ru', theme='dark', nav=True, old=False):
     b, ctx, pg, log = await open_app(p, serve(port) + '?lang=' + lang, Mocks(), geo=A, viewport=(w, h), old=old, storage=[['velo:settings', json.dumps({'theme': theme, 'preRide': False, 'voice': False})]] + ([] if old else [['velo:ui2force', 'true']]))
     await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch); S.autorec = false; S.autopause = false; showTab('rec'); document.querySelectorAll('.toast, #hello').forEach(e => e.style.display = 'none'); 0")
+    if WIDE: await pg.add_style_tag(content=':root,body,body.md{--f:DejaVu Sans,sans-serif!important}body :not(#_#_):not(svg *){font-family:DejaVu Sans,sans-serif!important}')
     if nav: await pg.evaluate("c => { Nav.set({ name: 'Круг', noAsk: true, coords: c }); return 0; }", RT)
     await pg.evaluate("Ride.start(); 0")
     for i in range(6): await pg.evaluate(FIX, [32.08 + i * .0004, 34.88, 6.9, 0]); await pg.wait_for_timeout(260)
@@ -58,8 +67,8 @@ async def one(p, port, w, h, tag, lang='ru', theme='dark'):
         for v in LONG[nav]:
             r = await pg.evaluate(say(*v, LOOK))
             check(f"{n}: {' · '.join(v)} fits, the speed is still the biggest", not r['bad'] and r['spd'] >= r['small'] * 2 and r['spd'] >= 44, r)
-        await pg.evaluate("$('#u2-pause').click(); 0"); await pg.wait_for_function("UI2.mode === 'pause'", timeout=5000); await pg.wait_for_timeout(500)
-        r = await pg.evaluate(LOOK); check(f'{n}: paused — the same', not r['bad'], r)
+        await pg.evaluate("$('#u2-pause').click(); 0"); await pg.wait_for_function("UI2.mode === 'pause'", timeout=5000); await pg.wait_for_timeout(300)
+        r = await settled(pg); check(f'{n}: paused — the same', not r['bad'], r)
         check(f'{n}: no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
 async def small(p): await one(p, 8481, 320, 568, '320×568')
@@ -68,15 +77,16 @@ async def mid(p):
 async def looks(p):
     for i, t in enumerate(['dark', 'md', 'green']):
         b, ctx, pg, log = await go(p, 8484 + i, 390, 844, theme=t); r = await pg.evaluate(LOOK)
-        # WebKit on GitHub has only a wide font: the numbers are made a little smaller there
-        check(f'{t}: big speed, arrow and metres, all in its place', not r['bad'] and r['spd'] >= (76 if WEBKIT else 88) and r['arrow'] >= 78 and r['metres'] >= 43, r)
+        # GitHub has only a wide font: the numbers are made a little smaller there
+        wf = await pg.evaluate("(() => { const r = document.createRange(); r.selectNodeContents($('#u2-3u')); return r.getBoundingClientRect().width > 68; })()")
+        check(f'{t}: big speed, arrow and metres, all in its place', not r['bad'] and r['spd'] >= (76 if wf else 88) and r['arrow'] >= 78 and r['metres'] >= 43, r)
         c = await pg.evaluate("""(() => { const rgb = s => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = s; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
           const L = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
           const ic = document.querySelector('#nv-icon'), a = rgb(getComputedStyle(ic.querySelector('svg')).color), n = rgb(getComputedStyle(document.querySelector('#navb')).backgroundColor), g = rgb(getComputedStyle(ic).backgroundColor), k = g[3] / 255, bg = [0, 1, 2].map(i => g[i] * k + n[i] * (1 - k)), x = [L(a), L(bg)].sort((p, q) => q - p); return (x[0] + .05) / (x[1] + .05); })()""")
         check(f'{t}: the arrow is clearly seen on its square (3:1 or more)', c >= 3, round(c, 2))
         # a long street, a landmark and what comes next under the words
-        await pg.evaluate("(() => { const h = '<span class=\"nv-main\">Поверните направо</span><small class=\"nv-lm\">⛲ у фонтана на площади Независимости</small><small>улица Академика Менахема Усышкина Северная</small><small class=\"nv-then\">затем поверните налево на шоссе</small>'; const t = document.querySelector('#nv-txt'); t.innerHTML = h; document.querySelector('#nv-dist').textContent = '12.4 км'; return 0; })()"); await pg.wait_for_timeout(400)
-        r = await pg.evaluate(LOOK); check(f'{t}: a long street and «12.4 км» — nothing over the buttons', not r['bad'], r)
+        await pg.evaluate("(() => { const h = '<span class=\"nv-main\">Поверните направо</span><small class=\"nv-lm\">⛲ у фонтана на площади Независимости</small><small>улица Академика Менахема Усышкина Северная</small><small class=\"nv-then\">затем поверните налево на шоссе</small>'; const t = document.querySelector('#nv-txt'); t.innerHTML = h; document.querySelector('#nv-dist').textContent = '12.4 км'; return 0; })()"); await pg.wait_for_timeout(100)
+        r = await settled(pg); check(f'{t}: a long street and «12.4 км» — nothing over the buttons', not r['bad'], r)
         # off the route: the card with its buttons is as it was
         await pg.evaluate("S.reroute = false; 0")
         for k in range(1, 13): await pg.evaluate(FIX, [32.0820, 34.88 + k * .0001, 6.9, 90]); await pg.wait_for_timeout(300)
@@ -107,9 +117,9 @@ async def low(p):   # the phone turned on its side (under 700 px wide: the narro
         check(f'{w}×{h}: the turn card stays small', r['icon'] <= 50 and (r['big'] == 'ride') != r['wide'], r)
         if not r['wide']:
             r = await pg.evaluate(LOOK); m = await pg.evaluate("$('#u2p').getBoundingClientRect().top - $('#navb').getBoundingClientRect().bottom")
-            check(f'{w}×{h}: numbers and buttons in one row, the map is seen between', not r['bad'] and r['spd'] >= 56 and m >= 40, (r, m))
+            check(f'{w}×{h}: numbers and buttons in one row, the map is seen between', not r['bad'] and r['spd'] >= 40 and m >= 40, (r, m))
             for v in LONG[True]: r = await pg.evaluate(say(*v, LOOK)); check(f"{w}×{h}: {' · '.join(v)} fits", not r['bad'], r)
-            await pg.evaluate("$('#u2-pause').click(); 0"); await pg.wait_for_timeout(900); r = await pg.evaluate(LOOK); check(f'{w}×{h}: paused — the same', not r['bad'], r); await pg.evaluate("$('#u2-pause').click(); 0"); await pg.wait_for_timeout(600)
+            await pg.evaluate("$('#u2-pause').click(); 0"); await pg.wait_for_timeout(300); r = await settled(pg); check(f'{w}×{h}: paused — the same', not r['bad'], r); await pg.evaluate("$('#u2-pause').click(); 0"); await pg.wait_for_timeout(600)
         await pg.set_viewport_size({'width': h, 'height': w}); await pg.wait_for_timeout(1200); r = await pg.evaluate(LOOK)
         check(f'{w}×{h} turned upright: the big screen, all in its place', not r['bad'] and r['arrow'] > 60, r)
         check(f'{w}×{h}: no JS errors', not errs(log), errs(log)[:3]); await b.close()

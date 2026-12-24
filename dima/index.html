@@ -1326,7 +1326,7 @@ body:is(.u2r,.u2g) #navb .nv-btns{flex-direction:row}
 .u2p[data-m=ride] [data-on=ride],.u2p[data-m=pause] [data-on=ride]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:center}
 .u2p{padding:10px 14px 8px}.u2p .bar,.u2p .at{grid-column:1/-1}.u2p .bt{grid-row:1;grid-column:2}.u2p .bar{margin:8px 2px 4px}.u2p .at{margin-top:2px}
 .u2p .rw{row-gap:4px;padding:0}.u2p .v.big b{font-size:calc(66px*var(--k,1))}.u2p .v b{font-size:calc(25px*var(--k,1))}
-.u2p .bt button{min-height:56px;font-size:18px}.u2p .up{top:-30px}.u2p .up::after{inset:-11px -2px -1px}   /* the grip clear of ❚❚ */
+.u2p .bt button{min-height:56px;min-width:0;font-size:18px;line-height:1.05}.u2p #u2-pause.go{font-size:clamp(12px,2.2vw,17px)}.u2p .up{top:-30px}.u2p .up::after{inset:-11px -2px -1px}   /* the grip clear of ❚❚ */
 }
 @media (max-height:340px){.u2p[data-m=pause] .bar{display:none}}   /* the tabs are out in a pause: room for «где я» */
 body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)}   /* white on yellow was hard to see */
