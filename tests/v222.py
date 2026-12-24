@@ -159,7 +159,7 @@ async def de(p):
 
 async def f(p):
     L = "Life.list().map(e => e.why)"
-    for i, (nm, init) in enumerate([('no locks', NOLOCKS), ('locks.query refuses', "if (navigator.locks) navigator.locks.query = () => Promise.reject(new Error('нет'));"), ('locks.query never answers', "if (navigator.locks) navigator.locks.query = () => new Promise(() => {});")]):
+    for i, (nm, init) in enumerate([('no locks', NOLOCKS), ('locks.query refuses', "if (window.LockManager) LockManager.prototype.query = () => Promise.reject(new Error('нет'));"), ('locks.query never answers', "if (window.LockManager) LockManager.prototype.query = () => new Promise(() => {});")]):
         url = serve(8466 + i) + '?lang=ru'; b, ctx, pg, log = await open_app(p, url, Mocks()); await ctx.add_init_script(init); await again(pg, 4500); await pg.evaluate("Life.clear(); Life.beat()")
         t2 = await tab(ctx, url, 10500); r = await t2.evaluate("({ w: Life.list().map(e => e.why), n: Object.keys(Life.all()).length })"); check(f'F {nm}: a second copy next to a living one writes nothing about it', r == {'w': [], 'n': 2}, r)
         await t2.evaluate("Life.clear()"); await t2.reload(); await t2.wait_for_function(READY, timeout=30000); await t2.wait_for_timeout(10500); r = await t2.evaluate(L); check(f'F {nm}: a copy opened again says so itself', r in (['reload'], ['bg']), r)
@@ -181,7 +181,7 @@ async def g(p):
     r = await pg.evaluate("(async () => { const got = {}; await Sync.apply('ls~all', { auditUnknown: '1', settings: '{\"weight\":1,\"auditUnknown\":2,\"dayKm\":50}' }, new Map(), got); const s = JSON.parse(localStorage.getItem('velo:settings')); return [localStorage.getItem('velo:auditUnknown'), s.weight, s.dayKm, 'auditUnknown' in s]; })()")
     check('G the same from the account', r == [None, 80, 50, False], r)
     r = await pg.evaluate("""(async () => { const bad = [], F = { type: 'loop', km: 30, dir: null, terrain: 'mixed', climb: 'any', diff: 'any' }; for (const t of ['any', 'loop', 'one', 'tohome', 'topt', 'viapt']) if (lsClean('genQ', JSON.stringify({ ...F, type: t, to: [32, 34], dest: { ll: [32, 34], name: 'x' }, destName: 'x', short: true })).bad) bad.push(t);
-      const x = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i).replace(/^velo:/, ''); if (BK_SKIP.includes(k) || !localStorage.key(i).startsWith('velo:')) continue; const c = lsClean(k, localStorage.getItem('velo:' + k)); if (c.bad || c.unk) x[k] = c; } return { bad, x }; })()""")
+      const x = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i).replace(/^velo:/, ''); if (BK_SKIP.includes(k) || !localStorage.key(i).startsWith('velo:')) continue; const c = lsClean(k, localStorage.getItem('velo:' + k)); if (c.bad || c.unk) x[k] = c; } for (const [k, v] of [['base', 'mb:моя карта'], ['settings', { mdVariant: 'b', theme: 'md' }]]) { const c = lsClean(k, JSON.stringify(v)); if (c.bad || c.unk) x['*' + k] = c; } return { bad, x }; })()""")
     check('G everything the app itself writes passes', r == {'bad': [], 'x': {}}, r)
     # a storage that is taken by another copy: said, and it goes on by itself
     r = await pg.evaluate("""(async () => { window.__lastToasts = ''; const open = indexedDB.open.bind(indexedDB); let real; const fake = {}; IDBFactory.prototype.open = function (...a) { const r = {}; real = () => { const q = open(...a); q.onsuccess = () => { r.result = q.result; r.onsuccess(); }; q.onerror = () => { r.error = q.error; r.onerror(); }; }; setTimeout(() => r.onblocked(), 10); return r; };
