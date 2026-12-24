@@ -14046,6 +14046,7 @@ function u2Fit() {
   w.style.setProperty('--k', f); while (f > .5 && over()) { f = +(f - .04).toFixed(2); w.style.setProperty('--k', f); }
   sp.textContent = was; UI2.fit = k;
 }
+try { document.fonts.addEventListener('loadingdone', () => { UI2.fit = ''; }); } catch {}   // the font has come: its digits are of another width
 function u2Fill() {
   const m = UI2.mode; if (!m) return;
   if (m === 'ride' || m === 'pause') {
