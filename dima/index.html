@@ -14033,11 +14033,11 @@ function u2Sync() {
     try { placeGpxBtn(); } catch {} setTimeout(() => { try { placeGpxBtn(); legendPos(); const t = $('#toast'); if (!t.hidden) toastPos(t); } catch {} }, 80);
   } else if (m) u2Fill();
 }
-// v223: long numbers (100 km, 2:34:56, a wide fallback font) — all three get smaller together until nothing touches. Measured only
-// when their length, the width of the screen or the font has changed; room for «8.8» is always kept, so the size does not jump at 10 km/h.
+// v223: long numbers (100 km, 2:34:56, a wide fallback font) — all three get smaller together until nothing touches. Measured
+// when their length or the width of the screen has changed, and every 5 s (a font that came later has digits of another width; Safari does not tell); room for «8.8» is always kept, so the size does not jump at 10 km/h.
 function u2Fit() {
   const w = $('#u2p .rw'), sp = $('#u2-spd'), was = sp.textContent, big = +was >= 100;
-  const k = [...w.querySelectorAll('b, span')].map(e => e === sp ? big : e.id === 'u2-3u' || e.id === 'u2-spu' ? e.textContent : e.textContent.length).join() + innerWidth + (document.fonts ? document.fonts.status : '');
+  const k = [...w.querySelectorAll('b, span')].map(e => e === sp ? big : e.id === 'u2-3u' || e.id === 'u2-spu' ? e.textContent : e.textContent.length).join() + innerWidth + '/' + Math.floor(performance.now() / 5000);
   if (UI2.fit === k || !w.clientWidth) return;
   const g = sp.parentNode; let f = 1; if (!big) sp.textContent = '8.8';
   const over = () => { const a = g.getBoundingClientRect(), r = w.getBoundingClientRect(), rtl = getComputedStyle(w).direction === 'rtl';
@@ -14046,7 +14046,6 @@ function u2Fit() {
   w.style.setProperty('--k', f); while (f > .5 && over()) { f = +(f - .04).toFixed(2); w.style.setProperty('--k', f); }
   sp.textContent = was; UI2.fit = k;
 }
-try { document.fonts.addEventListener('loadingdone', () => { UI2.fit = ''; }); } catch {}   // the font has come: its digits are of another width
 function u2Fill() {
   const m = UI2.mode; if (!m) return;
   if (m === 'ride' || m === 'pause') {

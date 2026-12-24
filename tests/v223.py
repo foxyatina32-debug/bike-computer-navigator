@@ -108,8 +108,10 @@ async def old(p):   # the switch off: nothing of it
     f = "parseFloat(getComputedStyle($('#u2-spd')).fontSize)"
     z = [await pg.evaluate(say(s, '84.32', t, f)) for s, t in [('9.8', '2:34:56'), ('10', '2:34:56'), ('38', '2:34:56'), ('38', '00:07')]]
     check('the size does not jump at 10 km/h and grows back after long numbers', z[0] == z[1] == z[2] and z[3] >= z[2], z)
-    r = await pg.evaluate("(() => { const w = $('#u2p .rw'), k = w.style.getPropertyValue('--k'); w.style.setProperty('--k', .5); u2Fill(); const a = w.style.getPropertyValue('--k'); document.fonts.dispatchEvent(new Event('loadingdone')); u2Fill(); return [k, a, w.style.getPropertyValue('--k')]; })()")
-    check('a font that came later: the numbers are measured again', r[1] == '0.5' and r[2] == r[0], r); await b.close()
+    k0 = await pg.evaluate("(() => { const w = $('#u2p .rw'), k = w.style.getPropertyValue('--k'); w.style.setProperty('--k', .5); return k; })()")
+    try: await pg.wait_for_function("k => $('#u2p .rw').style.getPropertyValue('--k') === k", arg=k0, timeout=8000); r = True
+    except Exception: r = await pg.evaluate("$('#u2p .rw').style.getPropertyValue('--k')")
+    check('a font that came later: the numbers are measured again by themselves', k0 != '0.5' and r is True, (k0, r)); await b.close()
 async def low(p):   # the phone turned on its side (under 700 px wide: the narrow layout stays)
     for i, (w, h) in enumerate([(667, 375), (568, 320), (844, 390)]):
         b, ctx, pg, log = await go(p, 8491 + i, w, h)
