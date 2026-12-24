@@ -31,7 +31,7 @@ async def main():
         await pg.evaluate("async ([urls, png]) => { const c = await caches.open('velo-tiles-v1'); const b = Uint8Array.from(atob(png), x => x.charCodeAt(0)); for (const u of urls) await c.put(u, new Response(b, { headers: { 'Content-Type': 'image/png' } })); }", [tiles, PNG])
         await ctx.add_init_script("{ const o = caches.open.bind(caches); caches.open = n => new Promise(r => setTimeout(() => r(o(n)), 1500)); }")
         await ctx.route('https://israelhiking.osm.org.il/**', lambda r: r.abort())
-        await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.evaluate("setBase('ihm_mtb_he'); map.setView([32.09, 34.88], 13, { animate: false })")
+        await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.evaluate("setFollow(false); setBase('ihm_mtb_he'); map.setView([32.09, 34.88], 13, { animate: false })")
         await pg.wait_for_timeout(3500)
         r = await pg.evaluate("(() => { const t = [...document.querySelectorAll('img.leaflet-tile')]; return { n: t.length, blob: t.filter(i => i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0).length }; })()")
         if r['blob'] < len(tiles) * 0.8:   # what each tile got, and whether it is in the store
