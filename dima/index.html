@@ -2182,7 +2182,52 @@ function toastWatch() { try { const mo = new MutationObserver(() => { const t = 
   document.querySelectorAll('.ask, .sheet, #hud, #navb').forEach(el => mo.observe(el, { attributes: true, attributeFilter: ['hidden'] })); } catch {} }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', toastWatch); else toastWatch();
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.hidden = false; try { toastPos(t); } catch {} clearTimeout(toast.t); toast.t = setTimeout(() => { if (!t.dataset.wait) t.hidden = true; }, ms); }
-function lsGet(k, d) { try { const v = localStorage.getItem('velo:'+k); return v == null ? d : JSON.parse(v); } catch { return d; } }
+// v221 (audit R10): what each stored setting must look like. A setting of the wrong kind (a damaged backup file, another version, a
+// broken copy in the account) stopped the whole app at the next start: «sites» with an empty record was enough. Every read goes
+// through this list: what can be used is kept, the rest falls back to the usual value; the same list checks the settings of a
+// backup file and of the account before they are written. A function returns the usable value, or undefined — nothing usable.
+const LS_IS = {
+  obj: v => !!v && typeof v === 'object' && !Array.isArray(v), num: v => typeof v === 'number' && Number.isFinite(v), str: v => typeof v === 'string', flag: v => typeof v === 'boolean' || typeof v === 'number',
+  ll: q => Array.isArray(q) && LS_IS.num(q[0]) && LS_IS.num(q[1]) && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180,
+  url: u => { try { return LS_IS.str(u) && /^https?:$/.test(new URL(u).protocol); } catch { return false; } }
+};
+const LS_SET = (() => { const f = LS_IS.flag, n = v => v === null || LS_IS.num(v), of = (...a) => v => a.includes(v), o = {};
+  for (const k of ['compass', 'headingUp', 'autopause', 'autorec', 'autozoom', 'voice', 'reroute', 'tofinish', 'newways', 'wake', 'darkmap', 'urlProxy', 'compact', 'compactNav', 'places', 'alerts', 'mapUpdates', 'preRide', 'rideMode', 'spdBubble', 'nav3d', 'nav3dFlat', 'gsearch', 'zoomBtns', 'ui2', 'wakeword', 'compassOn2', 'orient125', 'extnavAuto', 'tofinish2']) o[k] = f;
+  return Object.assign(o, { orient: of('north', 'compass', 'course'), extnav: of('auto', 'app', 'google', 'waze'), theme: LS_IS.str, act: of('bike', 'walk', 'run', 'hike', 'car'), meIcon: LS_IS.str,
+    routeColor: v => v === null || v === '' || (LS_IS.str(v) && /^#[0-9a-f]{3,8}$/i.test(v)), weight: n, dayKm: n, fit: of(0, 1, 2), dl: v => v === null || LS_IS.obj(v) }); })();
+const LS_FIX = (() => { const { obj, num, str, ll, url } = LS_IS;
+  const as = f => v => f(v) ? v : undefined, list = f => v => Array.isArray(v) ? (v.every(f) ? v : v.filter(f)) : undefined;
+  const some = f => v => { if (!Array.isArray(v)) return undefined; const a = v.filter(f); return a.length || !v.length ? (a.length === v.length ? v : a) : undefined; };   // nothing usable in it — the usual list
+  const box = b => Array.isArray(b) && b.length === 4 && b.every(num), plain = v => !v || typeof v !== 'object';
+  const o = { settings: v => { if (!obj(v)) return undefined; const out = {}; for (const k in v) if (!LS_SET[k] || LS_SET[k](v[k])) out[k] = v[k]; return out; },
+    sites: some(x => obj(x) && str(x.name) && url(x.url)), home: as(v => obj(v) && ll(v.ll) && (v.name == null || str(v.name))), view: as(ll), zoom: as(v => num(v) && v >= 0 && v <= 24),
+    lastFix: as(v => obj(v) && ll([v.lat, v.lon]) && num(v.t)), genQ: as(v => obj(v) && num(v.km) && str(v.type)), overs: list(str), sgrp: list(str), dashSlots: as(v => Array.isArray(v) && v.every(str)),
+    routeOpts: v => { if (!obj(v)) return undefined; const E = { bike: ['road', 'city', 'gravel', 'xc', 'trail', 'emtb'], terrain: ['road', 'mixed', 'off'], engine: ['auto', 'brouter', 'osrm', 'builtin', 'google'], mode: ['bike', 'foot', 'car'] }, out = {}; for (const k in v) if (!E[k] || E[k].includes(v[k])) out[k] = v[k]; return out; },
+    offMaps: list(a => obj(a) && plain(a.id) && a.id != null && str(a.layer) && box(a.bbox) && (a.cor == null || (Array.isArray(a.cor) && a.cor.every(ll)))), offRoads: list(a => obj(a) && plain(a.id) && a.id != null && box(a.bbox)), offFiles: list(a => obj(a) && plain(a.id) && a.id != null),
+    offHave: list(plain), offSkip: list(plain), placeList: as(v => obj(v) && Array.isArray(v.list) && ll(v.at) && num(v.t) && v.list.every(obj)), placePrev: as(v => obj(v) && str(v.name) && num(v.t)),
+    activeNav: v => obj(v) && Array.isArray(v.coords) && v.coords.length > 1 && v.coords.every(ll) && (v.name == null || str(v.name)) ? { ...v, opts: obj(v.opts) ? v.opts : null, wpts: Array.isArray(v.wpts) ? v.wpts.filter(w => obj(w) && ll(w.ll)) : [], startLL: ll(v.startLL) ? v.startLL : null } : undefined,
+    navLeft: as(v => obj(v) && num(v.t) && num(v.left)), gUse: as(v => obj(v) && str(v.m)), syncOwn: as(obj), sync: as(v => obj(v) && obj(v.items) && Object.values(v.items).every(obj)), acct: as(v => obj(v) && str(v.uid)), fbcfg: as(obj), gsess2: as(obj),
+    v3style: as(v => ['sat', 'topo', 'osm', 'map', 'ihm', 'dark', 'light', 'google'].includes(v) || str(v)) };
+  for (const k of ['gkey', 'tfkey', 'mapykey', 'worker', 'base', 'vcLang', 'mapUpdLast', 'syncLast', 'updTried', 'updatedFrom']) o[k] = as(str);
+  for (const k of ['nearR', 'nearLen', 'mapUpdAt', 'lastBackup']) o[k] = as(num);
+  for (const k of ['traffic', 'pro', 'onb', 'nearLoop', 'sitesV2', 'sitesV3', 'wazeWarned', 'newdevDone']) o[k] = as(LS_IS.flag);
+  return o; })();
+const lsTold = new Set();
+function lsBad(k) { if (lsTold.has(k)) return; lsTold.add(k); try { errLog('настройки', new Error(`запись «${k}» повреждена — взято то, что можно прочитать`)); } catch {} }
+function lsGet(k, d) {
+  let v; try { const s = localStorage.getItem('velo:' + k); if (s == null) return d; v = JSON.parse(s); } catch { lsBad(k); return d; }
+  if (v === null) return d;
+  const f = LS_FIX[k]; if (!f) return v;
+  const x = f(v); if (x !== v && (x === undefined || JSON.stringify(x) !== JSON.stringify(v))) { if (k !== 'activeNav') lsBad(k); return x === undefined ? d : x; }
+  return x;
+}
+// a stored value from outside (a backup file, the account) as it may be written: {v: text, bad: something was left out}; v null — not usable
+function lsClean(k, text) {
+  let v; try { v = JSON.parse(text); } catch { return { v: null, bad: true }; }
+  const f = LS_FIX[k]; if (!f || v === null) return { v: text, bad: false };
+  const x = f(v); if (x === undefined) return { v: null, bad: true };
+  const s = JSON.stringify(x); return s === JSON.stringify(v) ? { v: text, bad: false } : { v: s, bad: true };
+}
 function lsSet(k, v) { try { localStorage.setItem('velo:'+k, JSON.stringify(v)); return true; } catch { return false; } }
 // v204: the error journal. Failures the app survives (a step that failed inside the GPS loop, a ride or route that did not
 // save, the storage that did not open, an error nobody caught) used to vanish in an empty catch; now the last 50 are kept on
@@ -2190,7 +2235,7 @@ function lsSet(k, v) { try { localStorage.setItem('velo:'+k, JSON.stringify(v));
 // (a loop that fails every second) is one line with a count, and the list is written at most every 2 s and when the app hides.
 const ErrLog = {
   K: 'velo:errlog', N: 50, buf: null, tm: 0,
-  list() { if (!this.buf) { try { this.buf = JSON.parse(localStorage.getItem(this.K) || '[]'); } catch { this.buf = []; } if (!Array.isArray(this.buf)) this.buf = []; } return this.buf; },
+  list() { if (!this.buf) { try { this.buf = JSON.parse(localStorage.getItem(this.K) || '[]'); } catch { this.buf = []; } this.buf = Array.isArray(this.buf) ? this.buf.filter(x => x && typeof x === 'object') : []; } return this.buf; },
   add(where, e) {
     try {
       const m = String((e && (e.message || (e.reason && e.reason.message))) || e || 'ошибка').slice(0, 200), w = String(where || '?').slice(0, 60);
@@ -2219,47 +2264,89 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // v195: the restart log — why the app started again («it restarts by itself»): an update, iPhone closing it in the
 // background, the page falling over on screen. A heartbeat every 5 s keeps what was going on (screen on or not, a ride,
 // navigation, 3D, the open tab, the last error); the next start reads it before the first heartbeat overwrites it.
+// v221 (audit R09): each open copy of the app (two tabs, a tab and the icon) keeps a record of its own and holds a lock named after
+// it for as long as it lives. At a start the last record is taken as «ended» only when nobody holds its lock: a second tab used
+// to write «crash» about the first one, alive and well.
 const Life = {
-  K: 'velo:life', L: 'velo:restarts', prev: null, build: '',
-  get() { try { return JSON.parse(localStorage.getItem(this.K) || 'null'); } catch { return null; } },
-  save(o) { try { localStorage.setItem(this.K, JSON.stringify(Object.assign(this.get() || {}, o))); } catch {} },
+  K: 'velo:life', L: 'velo:restarts', prev: null, build: '', id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+  all() { try { const m = JSON.parse(localStorage.getItem(this.K) || 'null'); if (!m || typeof m !== 'object' || Array.isArray(m)) return {}; if (typeof m.t === 'number') return { old: m };   // written by a build before 221
+    const o = {}; for (const k in m) if (m[k] && typeof m[k] === 'object') o[k] = m[k]; return o; } catch { return {}; } },
+  get() { return this.all()[this.id] || null; },
+  save(o) { try { const m = this.all(); m[this.id] = Object.assign(m[this.id] || {}, o, { id: this.id }); localStorage.setItem(this.K, JSON.stringify(m)); } catch {} },
+  drop(ids) { try { const m = this.all(); for (const k of ids) if (k !== this.id) delete m[k]; localStorage.setItem(this.K, JSON.stringify(m)); } catch {} },
+  ended() { return Object.entries(this.all()).filter(([k]) => k !== this.id).map(([k, v]) => ({ ...v, id: k })).sort((a, b) => (b.t || 0) - (a.t || 0)); },   // newest first
   ctx() { const p = [];
     try { if (Ride.status !== 'idle') p.push(Ride.status === 'rec' ? 'запись поездки' : 'поездка на паузе'); } catch {}
     try { if (Nav.route) p.push('навигация'); } catch {}
     try { if (!document.getElementById('v3d').hidden) p.push('3D'); } catch {}
-    try { if (Object.values(Gen.st || {}).includes('run') || Object.values(Ready.st).includes('run')) p.push('поиск маршрута'); } catch {}   // v219
+    try { const s = { ...Gen.st, ...Object.fromEntries(Object.entries(Ready.st).map(([k, v]) => ['r-' + k, v])) }, run = Object.keys(s).filter(k => s[k] === 'run');   // v219; v221: which part of it and how many requests
+      if (run.length) p.push(`поиск маршрута (${[...new Set(run.map(k => ({ built: 'построение', osm: 'OpenStreetMap', mine: 'мои и история', rk: 'каталог' })[k.replace('r-', '')] || k))].join(', ')}; запросов: ${RQ.run + OVQ.run}, в очереди: ${RQ.q.length + OVQ.q.length})`); } catch {}
+    try { const j = Busy.job(); if (j) p.push(j.what); } catch {}
     try { const t = document.querySelector('.tabs button.on'); if (t && t.dataset.tab !== 'rec') p.push({ routes: 'Маршруты', history: 'История', profile: 'Настройки' }[t.dataset.tab] || t.dataset.tab); } catch {}
     return p.join(' · ') || 'карта'; },
   beat() { if (this.gone) return; this.save({ t: Date.now(), vis: document.visibilityState, ctx: this.ctx(), closed: false, build: this.build }); },
   plan(why) { this.save({ plan: why, planAt: Date.now() }); },   // a reload (or switching off) the app does itself
-  list() { try { return JSON.parse(localStorage.getItem(this.L) || '[]'); } catch { return []; } },
+  list() { try { const L = JSON.parse(localStorage.getItem(this.L) || '[]'); return Array.isArray(L) ? L.filter(e => e && typeof e === 'object') : []; } catch { return []; } },
   clear() { try { localStorage.removeItem(this.L); } catch {} },   // v212: «Очистить» в «Перезапусках»
-  // called once APP_BUILD is known: what ended the previous run
+  why(pv, build) {
+    if (!pv || !pv.t) return null;
+    if (pv.plan && Date.now() - (pv.planAt || 0) < 120000) return pv.plan;
+    if (pv.build && pv.build !== build) return 'update';
+    if (pv.vis === 'hidden') return 'bg';
+    return pv.closed ? 'reload' : 'crash';
+  },
+  put(pv, why, build) {
+    const now = Date.now(), L = this.list(); L.unshift({ t: now, why, ctx: pv.ctx || '', gap: Math.max(0, now - pv.t), err: pv.err && pv.t - (pv.errAt || 0) < 120000 ? pv.err : '', from: pv.build || '', build });
+    try { localStorage.setItem(this.L, JSON.stringify(L.slice(0, 30))); } catch {}
+    this.last = why; if (this.onend) try { this.onend(why); } catch {}
+  },
+  async held() { try { return new Set(((await navigator.locks.query()).held || []).map(l => l.name)); } catch { return null; } },   // the copies alive now; null — this browser cannot tell
+  // called once APP_BUILD is known: what ended the previous run. What a copy said itself (an update, «Выключить») is certain; the
+  // rest waits for the locks: a copy that is still alive did not end
   record(build) {
-    this.build = build; const pv = this.prev, now = Date.now(); let why = null;
-    if (pv && pv.t) {
-      if (pv.plan && now - (pv.planAt || 0) < 120000) why = pv.plan;
-      else if (pv.build && pv.build !== build) why = 'update';
-      else if (pv.vis === 'hidden') why = 'bg';
-      else why = pv.closed ? 'reload' : 'crash';
-    }
-    if (why) { const L = this.list(); L.unshift({ t: now, why, ctx: pv.ctx || '', gap: Math.max(0, now - pv.t), err: pv.err && pv.t - (pv.errAt || 0) < 120000 ? pv.err : '', from: pv.build || '', build });
-      try { localStorage.setItem(this.L, JSON.stringify(L.slice(0, 30))); } catch {} }
-    this.save({ plan: null, planAt: 0 }); this.beat(); this.last = why;
+    this.build = build; const pv = this.prev, why = this.why(pv, build); this.last = null;
+    const sure = why && (why === pv.plan || !pv.id || pv.id === this.id || pv.id === 'old' || !(navigator.locks && navigator.locks.query));
+    if (sure) this.put(pv, why, build);
+    this.save({ plan: null, planAt: 0 }); this.beat();
+    if (sure) this.drop(Object.keys(this.all()).filter(k => k === pv.id));
+    else if (why) this.settle(build);
     return why; },
+  async settle(build) {
+    // a page being closed gives its lock back a moment later: asked again for about 3 s before «alive» is believed
+    for (const ms of [0, 250, 600, 1000, 1500]) {
+      if (ms) await new Promise(z => setTimeout(z, ms));
+      const live = await this.held(), L = this.ended().filter(x => !(live && live.has('velo-life:' + x.id)));
+      if (!L.length) continue;
+      const pv = L[0], why = this.why(pv, build); this.drop(L.map(x => x.id));
+      if (why) this.put(pv, why, build);
+      return;
+    }
+  },
   WHY: { update: 'Обновление до новой сборки', sync: 'Перезапуск после настроек из аккаунта', restore: 'Перезапуск после восстановления из копии', off: 'Выключено кнопкой «Выключить»',
-    bg: 'iPhone закрыл приложение в фоне', reload: 'Страница открыта заново (обновили или закрыли и открыли)', crash: 'Закрылось, когда было на экране (сбой страницы или телефон выключился)' },
+    bg: 'iPhone закрыл приложение в фоне (или его смахнули из списка)', reload: 'Страница открыта заново (обновили или закрыли и открыли)', crash: 'Закрылось, когда было на экране (сбой страницы, нехватка памяти или телефон выключился)' },
   line(e) { const d = new Date(e.t), dt = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     const m = Math.round(e.gap / 60000), gap = e.why === 'bg' ? (m < 1 ? ' · вернулись меньше чем через минуту' : ` · в фоне ~${m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}`) : e.why === 'crash' ? ` · снова открылось через ${e.gap < 120000 ? Math.round(e.gap / 1000) + ' с' : m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}` : '';
     return `${dt} — ${this.WHY[e.why] || e.why}${e.why === 'update' && e.from && e.from !== e.build ? ` (${e.from} → ${e.build})` : ''} · было: ${e.ctx || 'карта'}${gap}${e.err ? ` · последняя ошибка: ${e.err}` : ''}`; }
 };
-Life.prev = Life.get();
+Life.prev = Life.ended()[0] || null;
+try { navigator.locks && navigator.locks.request('velo-life:' + Life.id, () => new Promise(() => {})).catch(() => {}); } catch {}   // held until this copy is gone
 setInterval(() => Life.beat(), 5000);
 document.addEventListener('visibilitychange', () => Life.beat());
 addEventListener('pagehide', () => (Life.gone = true, Life.save({ closed: true, t: Date.now(), vis: document.visibilityState })));   // unloading: the «hidden» that follows is not iPhone's background
 addEventListener('pageshow', e => { if (e.persisted) Life.gone = false, Life.beat(); });
 addEventListener('error', e => Life.save({ err: String((e && (e.message || (e.error && e.error.message))) || 'ошибка').slice(0, 120), errAt: Date.now() }));
 addEventListener('unhandledrejection', e => Life.save({ err: String((e && e.reason && (e.reason.message || e.reason)) || 'ошибка').slice(0, 120), errAt: Date.now() }));
+
+// v221 (audit R03): work that a restart of the page would throw away — a route being searched or built, a file being read or
+// written, an offline area being downloaded. Each says when it starts and when it ends (at most `max`: something that hangs must
+// not keep the app on an old version for ever). `touch` — the last time the rider touched the screen.
+const Busy = {
+  jobs: new Map(), n: 0, touch: 0,
+  on(kind, what, max = 240000) { const id = ++this.n; this.jobs.set(id, { kind, what, till: Date.now() + max }); return () => this.jobs.delete(id); },
+  job() { for (const [id, j] of this.jobs) if (Date.now() > j.till) this.jobs.delete(id); return [...this.jobs.values()].pop() || null; },
+  wrap(kind, what, fn, max) { return async function (...a) { const end = Busy.on(kind, what, max); try { return await fn.apply(this, a); } finally { end(); } }; }
+};
+for (const ev of ['pointerdown', 'keydown', 'input', 'wheel']) addEventListener(ev, () => { Busy.touch = Date.now(); }, { capture: true, passive: true });
 function cumDist(coords) { const c = [0]; for (let i = 1; i < coords.length; i++) c.push(c[i-1] + hav(coords[i-1], coords[i])); return c; }
 // v166 (audit 2): the one climb count — the route summary, the analysis, a saved route and navigation all use it (the summary
 // showed BRouter's own figure, the analysis this one with another step for the descent: 23 m vs 55 m for one route)
@@ -2285,43 +2372,93 @@ function ascProfile(coords) {
   return out;
 }
 const fmtLeft = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' мин' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' ч'; };
+// v221 (audit R01): every failure of a request carries a stable code — NETWORK (no connection, DNS, CORS), TIMEOUT, HTTP (+ status),
+// BAD_PAYLOAD (an answer that is not what was asked for), CANCELLED (stopped by the app itself: a newer search). What to do next
+// is decided by the code, never by the wording of the message, which is translated for the rider.
+const netErr = (code, msg, x) => Object.assign(new Error(msg), { code }, x);
+const cancelErr = () => netErr('CANCELLED', 'отменено');
+const isCancel = e => !!e && e.code === 'CANCELLED';
+const pause = (ms, sig) => new Promise(z => { const t = setTimeout(z, ms); if (sig) sig.addEventListener('abort', () => { clearTimeout(t); z(); }, { once: true }); });   // ends at once when stopped
 async function fetchJSON(url, opts = {}, timeout = 30000) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
+  const sig = opts.signal, ctl = new AbortController(), stop = () => ctl.abort(); let late = false;
+  if (sig && sig.aborted) throw cancelErr();
+  if (sig) sig.addEventListener('abort', stop, { once: true });   // v221 (R04): the caller's own «stop» as well as the time limit
+  const t = setTimeout(() => { late = true; ctl.abort(); }, timeout);
   try { const r = await fetch(url, { ...opts, signal: ctl.signal }); const txt = await r.text();
-    if (!r.ok) { const x = new Error(txt.slice(0, 200) || ('HTTP ' + r.status)); x.status = r.status; throw x; }
-    return JSON.parse(txt);
+    if (!r.ok) throw netErr('HTTP', /^\s*</.test(txt) || !txt ? 'сервер ответил ошибкой ' + r.status : txt.slice(0, 200), { status: r.status });
+    try { return JSON.parse(txt); } catch { throw netErr('BAD_PAYLOAD', 'сервер прислал непонятный ответ'); }
   } catch (e) {
+    if (typeof e.code === 'string') throw e;
+    if (sig && sig.aborted) throw cancelErr();
     // Readable Russian messages instead of browser-English ("signal is aborted…", "Failed to fetch"); the name stays for callers.
-    if (e.name === 'AbortError') { const x = new Error('сервер не ответил'); x.name = 'AbortError'; throw x; }
-    if (e instanceof TypeError) throw new Error(navigator.onLine === false ? 'нет интернета' : 'нет связи с сервером');
+    if (late || e.name === 'AbortError') throw netErr('TIMEOUT', 'сервер не ответил', { name: 'AbortError' });
+    if (e instanceof TypeError) throw netErr('NETWORK', navigator.onLine === false ? 'нет интернета' : 'нет связи с сервером');
     throw e;
-  } finally { clearTimeout(t); }
+  } finally { clearTimeout(t); if (sig) sig.removeEventListener('abort', stop); }
 }
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 /* ================= IndexedDB ================= */
+// v221: once at the opening — numeric ids of older files become text (R08), pieces of a restore that was cut off are thrown away (R05)
+function dbTidy(d) {
+  return new Promise((res, rej) => {
+    const t = d.transaction(['rides', 'routes', 'kv'], 'readwrite'); t.oncomplete = res; t.onabort = t.onerror = () => rej(t.error || new Error('отменено'));
+    for (const st of ['rides', 'routes']) { const s = t.objectStore(st);
+      const k = s.getAllKeys(IDBKeyRange.upperBound(Infinity)); k.onsuccess = () => { for (const id of k.result) { const g = s.get(id); g.onsuccess = () => { const v = g.result, h = s.count(String(id)); h.onsuccess = () => { if (!h.result) s.put({ ...v, id: String(id) }); s.delete(id); }; }; } }; }
+    t.objectStore('kv').delete(RS_STAGE());
+  });
+}
+const RS_STAGE = () => IDBKeyRange.bound('restore~', 'restore~\uffff');
+// a list that could not be read is not an empty list: said so, with «Повторить»
+function dbFail(box, what, retry) {
+  box.innerHTML = `<div class="empty" role="alert">Не удалось прочитать ${what} из памяти телефона. Они не удалены — нажмите «Повторить» или закройте и снова откройте приложение.<div style="margin-top:10px"><button class="btn" data-retry>Повторить</button></div></div>`;
+  box.querySelector('[data-retry]').onclick = () => retry();
+}
 const DB = {
-  db: null,
-  open() { if (!this.opening) this.opening = new Promise((res, rej) => {
-    const r = indexedDB.open('velo', 2);
-    r.onupgradeneeded = () => { const d = r.result; for (const s of ['kv','routes','rides','mbtiles','regions','regionsMeta']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); };
-    r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error);
-  }); return this.opening; },
+  db: null, opening: null,
+  // v221 (audit R06): an opening that failed is not remembered — the next request tries again; a connection the system closed (iOS does it
+  // to an app in the background) or that another copy of the app asked to give up is opened again by the next request
+  open() {
+    if (!this.opening) {
+      const o = this.opening = new Promise((res, rej) => {
+        const r = indexedDB.open('velo', 2);
+        r.onupgradeneeded = () => { const d = r.result; for (const s of ['kv','routes','rides','mbtiles','regions','regionsMeta']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); };
+        r.onblocked = () => errLog('хранилище: открытие', new Error('занято другой вкладкой приложения'));
+        r.onerror = () => rej(r.error);
+        r.onsuccess = () => {
+          const d = r.result, lost = () => { if (this.opening === o) { this.db = null; this.opening = null; } };
+          d.onversionchange = () => { try { d.close(); } catch {} lost(); }; d.onclose = lost;
+          dbTidy(d).catch(e => errLog('хранилище: порядок в записях', e)).then(() => { if (this.opening === o) this.db = d; res(); });
+        };
+      });
+      o.catch(() => { if (this.opening === o) this.opening = null; });
+    }
+    return this.opening;
+  },
+  lose() { try { this.db && this.db.close(); } catch {} this.db = null; this.opening = null; },
   // v153 audit: a request made while the storage is still opening (the first moments after the start on a slow phone) waits
   // for it, instead of failing with «хранилище недоступно»
-  tx(store, mode, fn) {
-    if (!this.db && !this.opening && window.indexedDB) this.open().catch(e => errLog('хранилище: открытие', e));   // asked before the start opened it: open now
-    if (!this.db && this.opening) return this.opening.then(() => this.db ? this.tx(store, mode, fn) : Promise.reject(new Error('хранилище недоступно')), () => Promise.reject(new Error('хранилище недоступно')));
+  tx(store, mode, fn, again) {
+    const no = () => new Error('хранилище недоступно');
+    if (!this.db) {
+      if (!window.indexedDB) return Promise.reject(no());
+      return this.open().then(() => { if (!this.db) throw no(); return this.tx(store, mode, fn, again); }, e => { errLog('хранилище: открытие', e); throw no(); });
+    }
     return new Promise((res, rej) => {
-      if (!this.db) return rej(new Error('хранилище недоступно'));
-      let t, r; try { t = this.db.transaction(store, mode); r = fn(t.objectStore(store)); } catch (e) { return rej(e); }
-      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('отменено'));
+      let t, r;
+      try { t = this.db.transaction(store, mode); }
+      catch (e) { if (!again && e && e.name === 'InvalidStateError') { this.lose(); this.tx(store, mode, fn, true).then(res, rej); return; } return rej(e); }   // the connection is gone: once more with a new one
+      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+      t.onabort = () => { const e = t.error || new Error('отменено'); if (/connection|database server/i.test(e.message || '')) this.lose(); rej(e); };
+      try { r = fn(t.objectStore(store)); } catch (e) { try { t.abort(); } catch {} rej(e); }
     });
   },
-  put(store, v) { return this.tx(store, 'readwrite', s => s.put(v)); },
-  get(store, id) { return this.tx(store, 'readonly', s => s.get(id)); },
-  del(store, id) { return this.tx(store, 'readwrite', s => s.delete(id)); },
-  all(store) { return this.tx(store, 'readonly', s => s.getAll()).catch(() => []); },
+  // v221 (audit R08): the id of a ride or a route is always text — the buttons on the page carry it as text and never found a number
+  key(store, id) { return typeof id === 'number' && (store === 'rides' || store === 'routes') ? String(id) : id; },
+  put(store, v) { const id = v && this.key(store, v.id); return this.tx(store, 'readwrite', s => s.put(v && id !== v.id ? { ...v, id } : v)); },
+  get(store, id) { return this.tx(store, 'readonly', s => s.get(this.key(store, id))); },
+  del(store, id) { return this.tx(store, 'readwrite', s => s.delete(this.key(store, id))); },
+  all(store) { return this.tx(store, 'readonly', s => s.getAll()).catch(e => { errLog('хранилище: чтение «' + store + '»', e); return []; }); },   // for a background use; a list on the screen reads with allStrict and says that it could not be read
   // For the backup: a read error must not look like «no rides».
   allStrict(store) { return this.tx(store, 'readonly', s => s.getAll()).then(r => r || []); },
   // v153 audit: the rides for the History list, one at a time, each without its track (a thinned copy of ≤ 150 points draws
@@ -2331,14 +2468,11 @@ const DB = {
   // v219: every ride shown to a function one by one, a few in memory at a time. The route search (v216), the greeting and the
   // end of a ride read them all whole: +165 MB at once for 300 rides — the page restarted on the iPhone during a search
   async eachRide(fn, n = 5) {
-    if (!this.db && !this.opening && window.indexedDB) this.open().catch(e => errLog('хранилище: открытие', e));
-    if (!this.db && this.opening) await this.opening.catch(() => {});
-    if (!this.db) throw new Error('хранилище недоступно');
     let after = null;
     for (;;) {   // a few at a time (a cursor over big records took the tab down in Chromium)
       const batch = await this.tx('rides', 'readonly', st => st.getAll(after == null ? null : IDBKeyRange.lowerBound(after, true), n));
       if (!batch || !batch.length) break;
-      for (const v of batch) if (v && !foreignItem('rides', v.id)) fn(v);
+      for (const v of batch) if (v && !foreignItem('rides', v.id) && fn(v) === false) return;   // false: enough
       after = batch[batch.length - 1].id;
       if (batch.length < n) break;
     }
@@ -2364,9 +2498,19 @@ const amax = a => { let m = -Infinity; for (const x of a) { const v = +x; if (v 
 const okLL = q => Array.isArray(q) && typeof q[0] === 'number' && typeof q[1] === 'number' && Number.isFinite(q[0]) && Number.isFinite(q[1]) && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180;
 const okNum = v => v == null || (typeof v === 'number' && Number.isFinite(v));
 const okRecId = r => !!r && typeof r === 'object' && !Array.isArray(r) && (typeof r.id === 'string' ? /^[\w.:-]{1,80}$/.test(r.id) : Number.isFinite(r.id));
+const okWpt = w => !!w && typeof w === 'object' && okLL(w.ll) && (w.name == null || typeof w.name === 'string');
+// v221 (audit R07, R08): a ride or a route from a file or the account put right before it is checked: the id as text; a point of
+// interest with broken coordinates is left out (it used to pass, and starting the navigation then broke off half-way) — the line stays
+function fixRec(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return r;
+  let o = r; if (typeof r.id === 'number' && Number.isFinite(r.id)) o = { ...o, id: String(r.id) };
+  if (typeof r.routeId === 'number') o = { ...o, routeId: String(r.routeId) };
+  if (Array.isArray(r.wpts) && !r.wpts.every(okWpt)) o = { ...o, wpts: r.wpts.map(w => w && typeof w === 'object' && Array.isArray(w.ll) && w.ll.slice(0, 2).every(v => typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)) ? { ...w, ll: [+w.ll[0], +w.ll[1]] } : w).filter(okWpt) };
+  return o;
+}
 function validRoute(r) {
   if (!okRecId(r) || !Array.isArray(r.coords) || r.coords.length < 2 || r.coords.length > 400000 || !r.coords.every(q => okLL(q) && okNum(q[2] == null ? null : q[2]))) return false;
-  if ((r.name != null && typeof r.name !== 'string') || (r.wpts != null && !Array.isArray(r.wpts))) return false;
+  if ((r.name != null && typeof r.name !== 'string') || (r.wpts != null && !(Array.isArray(r.wpts) && r.wpts.every(okWpt)))) return false;
   return ['dist', 'asc', 'desc', 'created'].every(k => okNum(r[k]));
 }
 function validRide(r) {
@@ -2392,7 +2536,15 @@ if (!('orient' in (lsGet('settings', {}) || {}))) S.orient = S.headingUp === fal
 S.headingUp = S.orient !== 'north';
 // v187: the ride types «Бег» and «Поход» are gone from the choice — a saved one records as «Ходьба» (old rides keep their type)
 if (S.act === 'run' || S.act === 'hike') S.act = 'walk';
-const saveS = () => lsSet('settings', S);
+// v221 (R03): settings that came from the account while a restart is put off (a ride, a search) are not overwritten by the ones in
+// memory: only what was changed here since the last read or save is written over them
+let sSeen = {}; const sMark = () => { sSeen = {}; for (const k in S) sSeen[k] = JSON.stringify(S[k]); };
+sMark();
+const saveS = () => {
+  const out = { ...S }, cur = lsGet('settings', null) || {};
+  for (const k in cur) { const c = JSON.stringify(cur[k]); if (c !== sSeen[k] && JSON.stringify(S[k]) === sSeen[k]) out[k] = cur[k]; }
+  const ok = lsSet('settings', out); sMark(); return ok;
+};
 const LPI = '<span class="lp" aria-hidden="true"></span>';   // v213: the loop arrow icon (CSS .lp)
 // v188: the map follows the look — «Тёмный» darkens it, «Как Google Maps» keeps it light (the «Тёмная карта» switch is gone)
 const darkMapOn = () => !document.body.classList.contains('sun') && !document.body.classList.contains('vp');   // v206: «Зелёный» — the map light
@@ -4689,14 +4841,14 @@ function owDir(t) {
    OpenStreetMap (by squares of ~5 km, kept for the session — the generator's routes share them) and the route is compared with
    them stretch by stretch. */
 const OW = { tiles: new Map(), G: 0.05 };
-async function owWays(c) {
+async function owWays(c, sig) {
   const G = OW.G, keys = new Set(); for (let i = 0; i < c.length; i += Math.max(1, Math.floor(c.length / 400))) keys.add(Math.floor(c[i][0] / G) + ':' + Math.floor(c[i][1] / G));
   keys.add(Math.floor(c[c.length - 1][0] / G) + ':' + Math.floor(c[c.length - 1][1] / G));
   const need = [...keys].filter(k => !OW.tiles.has(k));
   if (need.length) {
     const bb = need.map(k => { const [y, x] = k.split(':').map(Number); return `(${(y * G).toFixed(3)},${(x * G).toFixed(3)},${((y + 1) * G).toFixed(3)},${((x + 1) * G).toFixed(3)})`; });
     const sel = ['["oneway"~"^(yes|1|true|-1|reverse)$"]', '["oneway:bicycle"~"^(yes|1|true|-1)$"]', '["junction"~"^(roundabout|circular)$"]'];
-    const j = await overpass(`/*ow*/[out:json][timeout:40];(${bb.flatMap(b => sel.map(f => `way["highway"]${f}${b};`)).join('')});out tags geom qt;`);
+    const j = await overpass(`/*ow*/[out:json][timeout:40];(${bb.flatMap(b => sel.map(f => `way["highway"]${f}${b};`)).join('')});out tags geom qt;`, null, false, sig);
     const ways = (j.elements || []).filter(e => e.type === 'way' && e.geometry && e.geometry.length > 1).map(e => ({ id: e.id, d: owDir(e.tags || {}), n: tName(e.tags || {}), g: e.geometry.map(q => [q.lat, q.lon]) })).filter(w => w.d);
     for (const k of need) OW.tiles.set(k, ways);   // one answer for all the squares asked together
   }
@@ -4705,9 +4857,9 @@ async function owWays(c) {
   return out;
 }
 // The stretches of a route ridden against a one-way way (≥ 15 m): where they start along the route, how long, their middle, the way's name.
-async function owViol(c) {
+async function owViol(c, sig) {
   if (!c || c.length < 2) return [];
-  const ways = await owWays(c); if (!ways.length) return [];
+  const ways = await owWays(c, sig); if (!ways.length) return [];
   const G = 0.0004, grid = new Map(), segs = [], mx = 111320 * Math.cos(c[0][0] * D2R), my = 110540;
   for (const w of ways) for (let i = 0; i < w.g.length - 1; i++) {
     const a = w.g[i], b = w.g[i + 1], id = segs.length; segs.push([a, b, w]);
@@ -4860,6 +5012,17 @@ function bboxOf(points, padDeg) {
 }
 const areaKm2 = b => ((b[2] - b[0]) * 110.54) * ((b[3] - b[1]) * 111.32 * Math.cos((b[0] + b[2]) / 2 * D2R));
 const AREA_MAX = 600;
+// v221 (R04): a route waiting for the shared download; when all that waited were cancelled, the download stops too
+function graphWait(pd, sig) {
+  if (sig && sig.aborted) return Promise.reject(cancelErr());
+  pd.n++; pd.p.catch(() => {});
+  if (!sig) return pd.p;
+  return new Promise((res, rej) => {
+    const off = () => { rej(cancelErr()); if (--pd.n <= 0) { if (Graphs.pending === pd) Graphs.pending = null; pd.ctl.abort(); } };
+    sig.addEventListener('abort', off, { once: true });
+    pd.p.then(res, rej).finally(() => sig.removeEventListener('abort', off));
+  });
+}
 async function builtinRoute(points, bk, terrain, x = {}) {
   const reg = await findRegion(points);
   let G, src;
@@ -4869,15 +5032,16 @@ async function builtinRoute(points, bk, terrain, x = {}) {
     const inside = (b, ps) => ps.every(p => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]);
     const pend = Graphs.pending;
     if (on && inside(on.bbox, points)) G = on.G;
-    else if (pend && inside(pend.bbox, points)) G = await pend.p; // several routes asked at once share one download
+    else if (pend && inside(pend.bbox, points)) G = await graphWait(pend, x.sig); // several routes asked at once share one download
     else {
       if (await reallyOffline()) throw new Error('нет интернета — встроенному движку нужны дороги из OpenStreetMap');   // v174
       const bb = bboxOf(points, 0.02);
       if (areaKm2(bb) > AREA_MAX) throw new Error('слишком дальний маршрут для встроенного движка — выберите BRouter');
       if (!x.quiet) toast('Загружаю дороги и тропы OSM…', 4000);
-      const p = overpass(overpassGraphQuery(...bb, 90)).then(j => makeGraph(compactOverpass(j)));
-      Graphs.pending = { bbox: bb, p };
-      try { G = await p; Graphs.online = { bbox: bb, G }; } finally { if (Graphs.pending && Graphs.pending.p === p) Graphs.pending = null; }
+      const ctl = new AbortController(), pd = { bbox: bb, ctl, n: 0 };
+      pd.p = overpass(overpassGraphQuery(...bb, 90), null, false, ctl.signal).then(j => makeGraph(compactOverpass(j)))
+        .then(g => { Graphs.online = { bbox: bb, G: g }; return g; }).finally(() => { if (Graphs.pending === pd) Graphs.pending = null; });
+      Graphs.pending = pd; G = await graphWait(pd, x.sig);
     }
     src = 'данные OSM онлайн';
   }
@@ -4904,27 +5068,30 @@ function brMix(pr, coords) {
 }
 // v185: the one-way check waits at most a few seconds — its OpenStreetMap queue can stand for minutes behind other searches
 // (slow servers, retries), and the planner showed no route card all that time; not answered in time = the route unchecked
-const owQuick = (c, ms = 8000) => Promise.race([owViol(c), new Promise((_, no) => setTimeout(() => no(new Error('one-way check: no answer')), ms))]);
+const owQuick = (c, ms = 8000, sig) => Promise.race([owViol(c, sig), new Promise((_, no) => setTimeout(() => no(new Error('one-way check: no answer')), ms))]);
 // v216: a busy BRouter server stops its oldest running request («operation killed by thread-priority-watchdog») — mostly the long
 // loops. That says nothing about the profile: the same request is sent again (up to twice) instead of a route for another bike.
 const subTxt = p => PR3(`(вместо ${p})`, `(instead of ${p})`, `(במקום ${p})`);
 const brBusy = e => !!e && (/watchdog/i.test(e.message || '') || [429, 502, 503, 504].includes(e.status));
-async function brFetch(url, timeout = 45000) {
+async function brFetch(url, timeout = 45000, sig) {
   const t0 = Date.now();
   for (let k = 0; ; k++) {
-    try { return await fetchJSON(url, {}, timeout); }
-    catch (e) { if (!brBusy(e) || k >= 2 || Date.now() - t0 > timeout) throw e; await new Promise(z => setTimeout(z, 1200 * (k + 1))); }
+    let j; try { j = await fetchJSON(url, { signal: sig }, timeout); }
+    catch (e) { if (isCancel(e) || !brBusy(e) || k >= 2 || Date.now() - t0 > timeout) throw e; await pause(1200 * (k + 1), sig); if (sig && sig.aborted) throw cancelErr(); continue; }
+    const f = j && Array.isArray(j.features) && j.features[0], g = f && f.geometry;   // v221 (R01): an answer without a line is a broken answer
+    if (!(g && Array.isArray(g.coordinates) && g.coordinates.length > 1 && g.coordinates.every(c => Array.isArray(c) && okLL([c[1], c[0]])))) throw netErr('BAD_PAYLOAD', 'сервер прислал непонятный ответ');
+    return j;
   }
 }
 async function brouterRoute(points, bk, terrain, x = {}) {
   const r = await brouterRoute0(points, bk, terrain, x);
   if (!x.owFix || x.single) return r;
-  let v; try { v = await owQuick(r.coords); } catch { return r; }   // OpenStreetMap silent or slow: the route as it is, unchecked
+  let v; try { v = await owQuick(r.coords, 8000, x.sig); } catch { return r; }   // OpenStreetMap silent or slow: the route as it is, unchecked
   if (!v.length) return { ...r, ow: [] };
   // v177: the wrong-way stretches closed (small circles at their middles) and asked once more; kept if it has fewer of them
   try {
     const avoid = (x.avoid || []).concat(v.slice(0, 12).map(q => [q.ll[0], q.ll[1], 8]));
-    const r2 = await brouterRoute0(points, bk, terrain, { ...x, avoid, quiet: true, timeout: Math.min(x.timeout || 20000, 20000) }), v2 = await owQuick(r2.coords);
+    const r2 = await brouterRoute0(points, bk, terrain, { ...x, avoid, quiet: true, timeout: Math.min(x.timeout || 20000, 20000) }), v2 = await owQuick(r2.coords, 8000, x.sig);
     if (v2.length < v.length && cumDist(r2.coords).pop() <= cumDist(r.coords).pop() * 1.6) return { ...r2, ow: v2, owFixed: v.length - v2.length };
   } catch {}
   return { ...r, ow: v };
@@ -4945,21 +5112,22 @@ async function brouterRoute0(points, bk, terrain, x = {}) {
   for (const prof of cands) {
     try {
       const nogos = x.avoid && x.avoid.length ? '&nogos=' + x.avoid.map(a => `${a[1].toFixed(6)},${a[0].toFixed(6)},${Math.round(a[2])}`).join('|') : '';
-      const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, x.timeout || 45000);
+      const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, x.timeout || 45000, x.sig);
       const f = j.features[0], pr = f.properties || {};
       if (prof !== cands[0] && !x.quiet && !x.single) toast(`Профиль «${cands[0]}» недоступен — построено по «${prof}»`, 4000);
       const cs = f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), sub = !x.single && prof !== cands[0] ? cands[0] : null;
       return { coords: cs, distance: +pr['track-length'] || null, ascent: brAscent(f, pr), mix: brMix(pr, cs), scale: brScale(pr), ...(sub ? { sub } : {}),
         engine: `BRouter · ${prof}${sub ? ' ' + subTxt(sub) : ''} · ${BIKES[bk].name}` };
-    } catch (e) { lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
+    } catch (e) { if (isCancel(e)) throw e; lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
   }
   throw lastErr || new Error('BRouter не ответил');
 }
-async function osrmRoute(points, prof = 'bike') {
+async function osrmRoute(points, prof = 'bike', sig) {
   const path = points.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(';');
-  const j = await fetchJSON(`https://routing.openstreetmap.de/routed-${prof}/route/v1/driving/${path}?overview=full&geometries=geojson&steps=true`);
-  if (!j.routes || !j.routes.length) throw new Error('OSRM не нашёл маршрут');
+  const j = await fetchJSON(`https://routing.openstreetmap.de/routed-${prof}/route/v1/driving/${path}?overview=full&geometries=geojson&steps=true`, { signal: sig }, 15000);
+  if (!j || !j.routes || !j.routes.length) throw new Error('OSRM не нашёл маршрут');
   const r = j.routes[0];
+  if (!(r.geometry && Array.isArray(r.geometry.coordinates) && r.geometry.coordinates.length > 1 && r.geometry.coordinates.every(c => Array.isArray(c) && okLL([c[1], c[0]])) && Array.isArray(r.legs))) throw netErr('BAD_PAYLOAD', 'сервер прислал непонятный ответ');
   return { coords: r.geometry.coordinates.map(c => [c[1], c[0], null]), distance: r.distance, ascent: null, mix: null, dur: prof === 'bike' ? null : r.duration,
     engine: { bike: 'OSRM · только дороги', foot: 'OSRM · пешком', car: 'OSRM · автомобиль' }[prof], osrmSteps: r.legs.flatMap(l => l.steps) };
 }
@@ -4977,11 +5145,11 @@ async function brouterMode(points, mode, x = {}) {
   for (const prof of profs) {
     try {
       const nogos = x.avoid && x.avoid.length ? '&nogos=' + x.avoid.map(a => `${a[1].toFixed(6)},${a[0].toFixed(6)},${Math.round(a[2])}`).join('|') : '';
-      const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, x.timeout || 45000);
+      const j = await brFetch(`https://brouter.de/brouter?lonlats=${lonlats}${nogos}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`, x.timeout || 45000, x.sig);
       const f = j.features[0], pr = f.properties || {};
       return { coords: f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), distance: +pr['track-length'] || null, dur: +pr['total-time'] || null,
         ascent: brAscent(f, pr), mix: mode === 'foot' ? brMix(pr) : null, engine: `BRouter · ${prof} · ${MODES[mode].n.toLowerCase()}` };
-    } catch (e) { lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
+    } catch (e) { if (isCancel(e)) throw e; lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
   }
   throw lastErr || new Error('BRouter не ответил');
 }
@@ -5202,24 +5370,26 @@ async function routeVia(points, o = curOpts(), x = {}) {
   if (engine === 'google') return googleRoute(points, o, x);
   if (mode !== 'bike') {
     const osrmP = mode === 'car' ? 'car' : 'foot';
-    if (engine === 'osrm') { if (x.avoid) throw new Error('OSRM не умеет объезды'); return osrmRoute(points, osrmP); }
+    if (engine === 'osrm') { if (x.avoid) throw new Error('OSRM не умеет объезды'); return osrmRoute(points, osrmP, x.sig); }
     if (engine === 'brouter') return brouterMode(points, mode, x);
     // Auto: car — Google's driving route when there is a key and a Google map on the screen (v146), else OSRM (street
     // names in the prompts, travel time), BRouter as backup; on foot — BRouter (trails, heights), OSRM as backup.
     if (mode === 'car' && !x.avoid && gKey() && navigator.onLine && /^google/.test(baseKey) && points.length <= 27) {
       try { return await googleRoute(points, o, x); } catch (e) { console.warn('Google car route:', e && e.message); }
     }
-    const order = mode === 'car' && !x.avoid ? [() => osrmRoute(points, osrmP), () => brouterMode(points, mode, x)] : [() => brouterMode(points, mode, x), () => x.avoid ? Promise.reject(new Error('OSRM не умеет объезды')) : osrmRoute(points, osrmP)];
-    let err; for (const f of order) { try { return await f(); } catch (e) { err = e; } }
+    const order = mode === 'car' && !x.avoid ? [() => osrmRoute(points, osrmP, x.sig), () => brouterMode(points, mode, x)] : [() => brouterMode(points, mode, x), () => x.avoid ? Promise.reject(new Error('OSRM не умеет объезды')) : osrmRoute(points, osrmP, x.sig)];
+    let err; for (const f of order) { try { return await f(); } catch (e) { if (isCancel(e)) throw e; err = e; } }
     throw err;
   }
-  if (engine === 'osrm') { if (x.avoid) throw new Error('OSRM не умеет объезды'); return osrmRoute(points); }
+  if (engine === 'osrm') { if (x.avoid) throw new Error('OSRM не умеет объезды'); return osrmRoute(points, 'bike', x.sig); }
   if (engine === 'builtin') return builtinRoute(points, bike, terrain, x);
   if (engine === 'brouter') return brouterRoute(points, bike, terrain, x);
   if (!navigator.onLine) return builtinRoute(points, bike, terrain, x);
   try { return await brouterRoute(points, bike, terrain, x); }
-  catch (e) { if (x.trails && !await findRegion(points).catch(() => null)) throw e;   // v220: the search of loops — the district's roads are not downloaded
-    if (!x.quiet) toast('BRouter недоступен — считаю встроенным движком', 3500); return builtinRoute(points, bike, terrain, x); }
+  catch (e) { if (isCancel(e) || (x.trails && !await findRegion(points).catch(() => null))) throw e;   // v220: the search of loops — the district's roads are not downloaded
+    if (!x.quiet) toast('BRouter недоступен — считаю встроенным движком', 3500);
+    try { return { ...await builtinRoute(points, bike, terrain, x), spare: true }; }   // v221 (R02): another engine than asked for — said on the card
+    catch (e2) { if (isCancel(e2) || !brDown(e)) throw e2; throw netErr(e.code || 'HTTP', `${genErr(e)}; встроенный движок: ${e2.message}`, { status: e.status }); } }
 }
 function rideTime(r, bk, mode = curMode()) {
   if (r.ruler) return r.distance / (mode === 'car' ? 11 : mode === 'foot' ? 1.2 : BIKES[bk].spd[2]);
@@ -5465,7 +5635,7 @@ async function riderPOIGo(p) {
     Nav.set({ name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, wpts: fin ? [{ ll: p.ll, name: p.name }] : undefined });
     setFollow(true); centerOn(me, 16);
     toast(fin ? 'Маршрут идёт через «' + p.name + '»' : 'Едем в «' + p.name + '»', 3000);
-  } catch (e) { toast('Маршрут не построен: ' + (e.name === 'AbortError' ? 'нет ответа сервера' : e.message), 5000); }
+  } catch (e) { toast('Маршрут не построен: ' + (e.name === 'AbortError' ? 'нет ответа сервера' : brBusy(e) && e.code === 'HTTP' ? genErr(e) : e.message), 5000); }
 }
 $('#qa-poi').onclick = () => { showTab('rec'); showRiderPOIs(); };
 $('#nav-poi').onclick = () => showRiderPOIs();
@@ -5502,7 +5672,8 @@ $('#rg-go').onclick = async () => {
   finally { btn.disabled = false; regionEstimate(); }
 };
 // v173: download one region of roads (the button, or a new device bringing over what another one had); remembered in the account
-async function regionSave(bb, id0, name0, mid) {
+async function regionSave(...a) { const end = Busy.on('job', 'скачивание дорог', 600000); try { return await regionSave0(...a); } finally { end(); } }
+async function regionSave0(bb, id0, name0, mid) {
   const j = await overpass(overpassGraphQuery(...bb, 180));
   if (mid) mid();
   const data = compactOverpass(j);
@@ -5517,7 +5688,7 @@ async function regionSave(bb, id0, name0, mid) {
 }
 let regionLayer = null;
 async function renderRegions() {
-  const list = (await DB.all('regionsMeta')).sort((a, b) => b.created - a.created);
+  let list; try { list = (await DB.allStrict('regionsMeta')).sort((a, b) => b.created - a.created); } catch (e) { errLog('хранилище: области', e); dbFail($('#rg-list'), 'офлайн-области', renderRegions); return; }
   $('#rg-list').innerHTML = list.length ? list.map(r => `<div class="item"><span class="t">${esc(r.name)}</span><span class="s">${Math.round(areaKm2(r.bbox))} км² · ${r.ways.toLocaleString(LOC)} дорог/троп · ≈${Math.max(1, Math.round(r.bytes / 1048576))} МБ · ${new Date(r.created).toLocaleDateString(LOC)}</span><span class="a"><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}" aria-label="${esc(tr('Удалить') + ': ' + r.name)}">×</button></span></div>`).join('') : '<div class="empty">Нет скачанных областей. Без них офлайн можно ехать по сохранённым маршрутам, но не строить новые.</div>';
   $$('#rg-list [data-show]').forEach(b => b.onclick = () => { const r = list.find(x => x.id === b.dataset.show); if (regionLayer) map.removeLayer(regionLayer); regionLayer = L.rectangle([[r.bbox[0], r.bbox[1]], [r.bbox[2], r.bbox[3]]], { color: css('--accent'), weight: 2, fillOpacity: .06, dashArray: '6 6', interactive: false }).addTo(map); showTab('rec'); setTimeout(() => fitB(regionLayer.getBounds()), 30); });
   $$('#rg-list [data-del]').forEach(b => b.onclick = () => armDelete(b, async () => { Off.delRoad(b.dataset.del); await DB.del('regions', b.dataset.del); await DB.del('regionsMeta', b.dataset.del); Graphs.mem.delete(b.dataset.del); renderRegions(); }));
@@ -5606,7 +5777,7 @@ async function remodeRoute(m) {
     if (!res || !res.coords || res.coords.length < 2) throw new Error(tr('нет пути'));
     if (res.google) ensureGoogleBase();
     const base = r.name.replace(/ · (на велосипеде|пешком|на машине)$/, '');
-    Nav.set({ name: `${base} · ${MODE_HOW[m]}`, coords: res.coords, osrmSteps: res.osrmSteps, opts: o, wpts: Nav.wpts, rid: Nav.rid, noAsk: true });
+    Nav.set({ name: `${base} · ${MODE_HOW[m]}`, coords: res.coords, osrmSteps: res.osrmSteps, opts: o, wpts: Nav.wpts, rid: Nav.rid, noAsk: true, ...engMark(res) }); engSay(res);
     setFollow(true); centerOn(me);
     say(`Маршрут перестроен ${MODE_HOW[m]}`);
     toast(`${MODES[m].ic} ${tr('Маршрут перестроен')} ${tr(MODE_HOW[m])}: ${fmtKm(Nav.route.total)} ${tr('км')}`, 4000);
@@ -6031,7 +6202,8 @@ const Nav = {
   set(r) {
     try { if (RotMan.on) setOrientation(S.orient || 'north', true); } catch {}
     this.gen = (this.gen || 0) + 1; this.rejoining = false; this.snap = null;   // v151 (R02): a new route — answers asked for the old one are void
-    const coords = r.coords.filter(c => c && isFinite(c[0]) && isFinite(c[1]));
+    const coords = (Array.isArray(r.coords) ? r.coords : []).filter(c => c && isFinite(c[0]) && isFinite(c[1]));
+    r = { ...r, wpts: (Array.isArray(r.wpts) ? r.wpts : []).filter(okWpt), startLL: okLL(r.startLL) ? r.startLL : null };   // v221 (R07): checked before anything of the old route is touched
     if (coords.length < 2) { toast('В маршруте нет точек'); return; }
     const cum = cumDist(coords);
     this.route = { ...r, coords, cum, total: cum[cum.length - 1], cues: buildCues(coords, cum, r.osrmSteps), asc: ascProfile(coords) };
@@ -6063,7 +6235,7 @@ const Nav = {
     this.startLL = r.startLL || (r.ap > 0 && coords[r.ap] ? [coords[r.ap][0], coords[r.ap][1]]
       : (r.keepView || r.rr || r.restore) && this.startLL ? this.startLL : [coords[0][0], coords[0][1]]);
     this.drawEnds(this.startLL, [end[0], end[1]]);
-    this.wpts = (r.wpts || []).filter(w => w && w.ll); this.wptSaid = {};
+    this.wpts = r.wpts; this.wptSaid = {};
     if (this.wpts.length) {
       this.wptLayer = L.featureGroup(this.wpts.map((w, i) => L.marker(w.ll, { icon: L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: `<div class="wpm">${i + 1}</div>` }) }).bindPopup(`<div class="pop"><h4>${esc(w.name || 'Точка ' + (i + 1))}</h4></div>`))).addTo(map);
     }
@@ -7130,15 +7302,16 @@ async function buildPlan(pre, view) {   // v186: view — the route opened on th
       $('#r-emax').textContent = has ? Math.round(amax(es)) : '—'; $('#r-emin').textContent = has ? Math.round(amin(es)) : '—';
       $('#r-prof').hidden = $('#r-profx').hidden = !has; }
     renderResWps(); requestAnimationFrame(() => { try { drawRouteProf(); } catch {} });
-    $('#r-time').textContent = fmtHM(r.gdur || rideTime(r, o.bike, o.mode)); $('#r-mix').innerHTML = mixHtml(r.mix); $('#r-eng').textContent = r.engine + (r.gdur ? (o.mode === 'car' ? ' · время — оценка Google без пробок' : ' · время — оценка Google. Велодорожки и тротуары учтены не везде — проверьте маршрут') : o.mode === 'car' ? ' · время без пробок' : o.mode === 'foot' ? ' · время пешком с учётом подъёмов' : ' · время — оценка по типу велосипеда и покрытию');
+    $('#r-time').textContent = fmtHM(r.gdur || rideTime(r, o.bike, o.mode)); $('#r-mix').innerHTML = mixHtml(r.mix); $('#r-eng').textContent = r.engine + (r.gdur ? (o.mode === 'car' ? ' · время — оценка Google без пробок' : ' · время — оценка Google. Велодорожки и тротуары учтены не везде — проверьте маршрут') : o.mode === 'car' ? ' · время без пробок' : o.mode === 'foot' ? ' · время пешком с учётом подъёмов' : ' · время — оценка по типу велосипеда и покрытию') + (engWarn(r) ? ' · ⚠ ' + engWarn(r) : '');
     owNote($('#r-ow'), r);   // v177
     $('#pl-result').hidden = false; updNavBtn(); renderExt(r.coords[r.coords.length - 1], r.coords, name);
     if (pre && pre.loop && !pre.ret && Ready.q) $('#pl-result').scrollIntoView({ block: 'start' });   // v216: the ready loops are under the card
     else { if (!(pre && pre.ret)) readyHide(); $('#sheet-routes').scrollTop = 1e5; }
     if (view) setTimeout(() => { if (Plan.cand && rev === Plan.rev) $('#r-view').click(); }, 0);
-  } catch (e) { toast('Маршрут не построен: ' + (e.name === 'AbortError' ? 'нет ответа сервера' : e.message), 5000); }
+  } catch (e) { toast('Маршрут не построен: ' + (e.name === 'AbortError' ? 'нет ответа сервера' : brBusy(e) && e.code === 'HTTP' ? genErr(e) : e.message), 5000); }
   finally { $('#pl-go').disabled = false; $('#pl-go').textContent = 'Построить'; }
 }
+buildPlan = Busy.wrap('search', 'построение маршрута', buildPlan);
 $('#pl-go').onclick = () => buildPlan();
 // ---- Round trip of a chosen length from where you are (like Mapy.com): three points on a circle through the start,
 // routed by the current engine and bike; the circle is resized until the real length is within ~12 %. Pressing again
@@ -7181,13 +7354,14 @@ function kmtRender(w) {
   a.href = k.url; note.querySelector('.kmtn').textContent = `Komoot подберёт по вашему выбору: ${k.txt}.${k.dir ? ' Направление он не учитывает.' : ''} `;
 }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.kmt'); if (a) kmtRender(a.dataset.km); }, true);   // the bike may have been changed since
-function readyHide() { Ready.seq++; Ready.q = null; Ready.shown = []; $('#pl-ready').hidden = $('#r-ready').hidden = true; }
+function readyHide() { Ready.seq++; if (Ready.ac) Ready.ac.abort(); Ready.q = null; Ready.shown = []; $('#pl-ready').hidden = $('#r-ready').hidden = true; }
 function readyFind(me, km, dir) {
   const my = ++Ready.seq, q = { type: 'loop', km, dir, terrain: effTerrain(), climb: 'any' }, bike = curMode() === 'bike';
-  Object.assign(Ready, { q, me, items: {}, st: {}, shown: [] });
+  if (Ready.ac) Ready.ac.abort(); const sig = (Ready.ac = new AbortController()).signal;   // v221 (R04)
+  Object.assign(Ready, { q, me, items: {}, st: {}, shown: [], t0: Date.now() });
   const run = (k, p) => { Ready.st[k] = 'run'; p.then(a => { if (my === Ready.seq) { Ready.items[k] = a; Ready.st[k] = 'ok'; } }, () => { if (my === Ready.seq) Ready.st[k] = 'err'; }).finally(() => { if (my === Ready.seq) readyRender(); }); };
-  run('mine', genMine(q, me)); Life.beat();
-  if (bike) run('osm', genOsm(q, me));
+  run('mine', genMine(q, me, sig)); Life.beat();
+  if (bike) run('osm', genOsm(q, me, sig));
   if (bike && q.terrain !== 'road') run('rk', rkLoad().then(() => { rkSync(() => { if (my === Ready.seq) { Ready.items.rk = rkItems(q, me); readyRender(); } }); return rkItems(q, me); }));
   readyRender();
 }
@@ -7246,8 +7420,8 @@ async function buildLoop() {
     if (!$('#pl-fromgps').checked) Plan.wps.unshift({ ll: start, name: 'Старт' });
     renderWps();
     await buildPlan({ r: best.res, name: `Кольцо ${fmtKm(best.len)} км`, loop: true });
-    const warn = [best.res.roads ? ROADS_WARN() : best.res.sub ? SUB_WARN(best.res.sub) : '', best.rep >= .15 ? REP_WARN(best.rep) : ''].filter(Boolean).join(' · ');
-    if (warn) $('#r-eng').textContent += ' · ⚠ ' + warn;   // stays on the card
+    const warn = [engWarn(best.res), best.rep >= .15 ? REP_WARN(best.rep) : ''].filter(Boolean).join(' · ');
+    if (best.rep >= .15) $('#r-eng').textContent += ' · ⚠ ' + REP_WARN(best.rep);   // stays on the card (the engine's own warning is put there by buildPlan)
     if (Math.abs(best.len - L0) / L0 > 0.12) toast(PR3(`Ближе всего к ${km} км получилось ${fmtKm(best.len)} км — дороги вокруг не дают точнее`, `The closest to ${km} km is ${fmtKm(best.len)} km — the roads around allow no closer`, `הכי קרוב ל-${km} ק״מ יצא ${fmtKm(best.len)} ק״מ — הדרכים מסביב לא מאפשרות יותר`) + (warn ? ' · ' + warn : ''), 6000);
     else if (warn) toast(warn, 5000);
   } catch (e) {
@@ -7256,6 +7430,7 @@ async function buildLoop() {
   }
   finally { btn.disabled = false; btn.innerHTML = t0; }
 }
+buildLoop = Busy.wrap('search', 'построение кольца', buildLoop);
 $('#pl-loop').onclick = () => buildLoop();
 $$('#r-ret button').forEach(b => b.onclick = async () => {
   const k = b.dataset.k, B = Plan.base; if (!B || k === Plan.ret) return;
@@ -7291,10 +7466,10 @@ function updNavBtn() {
   $('#r-navwhy').hidden = !auto;
   if (auto) $('#r-navwhy').textContent = m === 'google' ? 'Маршрут по городу — поведёт Google Maps в велорежиме. Своей навигацией — «Вести здесь».' : 'Трасса или бездорожье — поведёт навигация этого приложения.';
 }
-function navHere() { if (!Plan.cand) return; Nav.set(Plan.cand); showTab('rec'); setFollow(true); if (GPS.fix) centerOn([GPS.fix.lat, GPS.fix.lon], 16); }
+function navHere() { if (!Plan.cand) return; Nav.set({ ...Plan.cand, ...engMark(Plan.cand) }); showTab('rec'); setFollow(true); engSay(Plan.cand); if (GPS.fix) centerOn([GPS.fix.lat, GPS.fix.lon], 16); }
 $('#r-nav').onclick = () => { if (!Plan.cand) return; const m = navMode(Plan.cand); if (m !== 'app') { openExt(m, Plan.cand.coords[Plan.cand.coords.length - 1], Plan.cand.coords); return; } navHere(); };
 $('#r-app').onclick = navHere;
-$('#r-save').onclick = async () => { if (!Plan.cand) return; try { await saveRoute(Plan.cand.name, Plan.cand.coords, 'Построенный: ' + Plan.cand.engine); toast('Маршрут сохранён офлайн'); } catch { toast('Не удалось сохранить'); } };
+$('#r-save').onclick = async () => { if (!Plan.cand) return; try { await saveRoute(Plan.cand.name, Plan.cand.coords, 'Построенный: ' + Plan.cand.engine + (engWarn(Plan.cand) ? ' · ⚠ ' + engWarn(Plan.cand) : '')); toast('Маршрут сохранён офлайн'); } catch { toast('Не удалось сохранить'); } };
 $('#r-gpx').onclick = () => Plan.cand && shareGpx(Plan.cand.name, Plan.cand.coords);
 
 /* ---------- «Из точки в точку»: start & finish on the map, options, several route variants ---------- */
@@ -7414,7 +7589,7 @@ function abRate(v) {
 const abSame = (x, y) => Math.abs(x.distance - y.distance) / Math.max(x.distance, y.distance) < 0.03 && hav(x.coords[Math.floor(x.coords.length / 2)], y.coords[Math.floor(y.coords.length / 2)]) < 150;
 $('#ab-go').onclick = async () => {
   if (!AB.a || !AB.b || AB.busy || hav(AB.a, AB.b) < 50) return;
-  abClear(); const my = AB.req; AB.busy = true; $('#ab-go').disabled = true; $('#ab-go').textContent = 'Подбираю…';
+  const endJob = Busy.on('search', 'подбор вариантов'); abClear(); const my = AB.req; AB.busy = true; $('#ab-go').disabled = true; $('#ab-go').textContent = 'Подбираю…';
   const stale = () => my !== AB.req || $('#sheet-ab').hidden; // points/options changed or the sheet was closed meanwhile
   if (curMode() !== 'bike') {
     // On foot / by car: our router (+ Google variants when a key is set).
@@ -7429,7 +7604,7 @@ $('#ab-go').onclick = async () => {
       if (gg.length) ensureGoogleBase();
       AB.vars = out.slice(0, 3); AB.sel = 0; abShow();
     } catch (e) { if (!stale()) $('#ab-res').innerHTML = `<p class="note">Не получилось: ${esc(e.message)}</p>`; }
-    finally { AB.busy = false; $('#ab-go').textContent = 'Подобрать маршруты'; abRender(); }
+    finally { endJob(); AB.busy = false; $('#ab-go').textContent = 'Подобрать маршруты'; abRender(); }
     return;
   }
   const profs = AB_PROF[AB.terr][AB.diff], vars = [];
@@ -7475,7 +7650,7 @@ $('#ab-go').onclick = async () => {
     if (gv.length) ensureGoogleBase();
     AB.vars = [...gv.slice(0, 2), ...vars].slice(0, 3); AB.sel = 0; abShow();
   } catch (e) { if (!stale()) $('#ab-res').innerHTML = `<p class="note">Не получилось: ${esc(e.message)}</p>`; }
-  finally { AB.busy = false; $('#ab-go').textContent = 'Подобрать маршруты'; abRender(); }
+  finally { endJob(); AB.busy = false; $('#ab-go').textContent = 'Подобрать маршруты'; abRender(); }
 };
 // v196: «Ещё варианты» — as many more as asked: each press routes through new points on both sides of the straight A–B
 // line (the t-th point: alternately left and right, along the line and how far out from a golden-ratio sequence, so they
@@ -7693,6 +7868,7 @@ function toGpx(name, coords, withTime, type, brk, wpts) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Velobanda" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(name)}</name></metadata>\n${wx}<trk><name>${esc(name)}</name><type>${(ACTS[type] || ACTS.bike).gpx}</type><trkseg>\n${segs}\n</trkseg></trk>\n</gpx>`;
 }
 async function shareGpx(name, coords, withTime, type, brk, wpts) {
+  wpts = (Array.isArray(wpts) ? wpts : []).filter(okWpt);
   const fname = (name || 'route').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) + '.gpx';
   const file = new File([toGpx(name, coords, withTime, type, brk, wpts)], fname, { type: 'application/gpx+xml' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e.name === 'AbortError') return; }
@@ -7772,11 +7948,12 @@ async function saveRoute(name, coords, source, wpts) {
   const cum = cumDist(c);
   // Routes saved in the same millisecond (several from one file or link) keep their order in the list.
   const created = saveRoute.last = Math.max(Date.now(), (saveRoute.last || 0) + 1);
-  const rec = { id: uid(), name: name || 'Маршрут', source: source || '', created, dist: cum[cum.length - 1], asc: ascentOf(c), coords: c, wpts: wpts || [] };
+  const rec = { id: uid(), name: name || 'Маршрут', source: source || '', created, dist: cum[cum.length - 1], asc: ascentOf(c), coords: c, wpts: (wpts || []).filter(okWpt) };
   await DB.put('routes', rec);
   renderRoutes();
   return rec;
 }
+openRouteFiles = Busy.wrap('job', 'добавление маршрутов', openRouteFiles, 600000);
 $('#imp-file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; openRouteFiles(f); };
 $('#gpx-file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; openRouteFiles(f); };
 $('#t-gpx').onclick = () => openAdd();
@@ -7797,8 +7974,8 @@ async function openRouteFiles(files) {
       const items = await parseBuffer(await f.arrayBuffer(), f.name);
       if (!items.length) throw new Error('в файле нет трека, маршрута или точек');
       for (const it of items) {
-        if (it.needsRouting) { toast('В файле только точки — прокладываю маршрут через них…', 3500); it.coords = (await routeVia(it.wpts.map(w => w.ll), curOpts())).coords; }
-        added.push(await saveRoute(it.name, it.coords, 'Файл: ' + f.name, it.wpts));
+        if (it.needsRouting) { toast('В файле только точки — прокладываю маршрут через них…', 3500); const got = await routeVia(it.wpts.map(w => w.ll), curOpts()); it.coords = got.coords; it.warn = engWarn(got); }
+        added.push(await saveRoute(it.name, it.coords, 'Файл: ' + f.name + (it.warn ? ' · ⚠ ' + it.warn : ''), it.wpts));
       }
     } catch (err) { toast(`${f.name}: ${err.message}`, 5000); }
   }
@@ -7985,7 +8162,9 @@ function preview(coords, color, brk) {
 function armDelete(b, fn) { if (b.dataset.armed) fn(); else { b.dataset.armed = 1; b.textContent = 'Удалить?'; } }
 const RSel = { on: false, ids: new Set(), list: [] };
 async function renderRoutes() {
-  const list = (await DB.all('routes')).sort((a, b) => b.created - a.created); RSel.list = list;
+  let list; try { list = await DB.allStrict('routes'); }
+  catch (e) { errLog('хранилище: маршруты', e); RSel.list = []; $('#rt-bar').hidden = $('#rt-sel').hidden = true; dbFail($('#rt-list'), 'маршруты', renderRoutes); return; }   // v221 (R06): it looked like «no routes»
+  list.sort((a, b) => b.created - a.created); RSel.list = list;
   for (const id of [...RSel.ids]) if (!list.some(r => r.id === id)) RSel.ids.delete(id);
   $('#rt-bar').hidden = !RSel.on; $('#rt-sel').hidden = RSel.on || !list.length;
   $('#rt-cnt').textContent = 'Выбрано: ' + RSel.ids.size; $('#rt-delsel').disabled = !RSel.ids.size;
@@ -7998,7 +8177,7 @@ async function renderRoutes() {
   const grade = r => { try { const ms = insTime(r.coords, null, RO.bike, S.fit ?? 1); return insGrade(r.coords, null, ms).g; } catch { return null; } };
   $('#rt-list').innerHTML = list.length ? list.map(r => { const g = r.coords && r.coords.length > 1 ? grade(r) : null;
     return `<div class="item rtit" data-rid="${esc(r.id)}"><span class="t">${esc(r.name)}</span><span class="rchips"><b class="ac">${fmtKm(r.dist)} км</b>${r.asc ? `<b>↗ ${Math.round(r.asc)} м</b>` : ''}${g != null ? `<b class="gr g${g}">${GRADE[g]}</b>` : ''}${r.source ? `<b class="src">${esc(r.source)}</b>` : ''}</span><span class="a"><button class="btn rsee" data-see="${esc(r.id)}">Смотреть</button><button class="btn pri rgo" data-nav="${esc(r.id)}">▶ Поехали</button><button class="btn rmore" data-more aria-label="Ещё" aria-expanded="false">⋯</button></span><span class="a3"><button class="btn sm gm" data-gm="${esc(r.id)}">Google Maps</button><button class="btn sm wz" data-wz="${esc(r.id)}">Waze</button><button class="btn sm" data-gpx="${esc(r.id)}">GPX</button></span><span class="a2" hidden><button class="btn sm" data-rev="${esc(r.id)}">⇆ Развернуть</button><button class="btn sm" data-own="${esc(r.id)}">Свой старт</button><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}">Удалить</button></span></div>`; }).join('') : '<div class="empty">Пока пусто. Импортируйте GPX или сохраните маршрут.</div>';
-  const get = id => list.find(r => r.id === id);
+  const get = id => list.find(r => String(r.id) === String(id));
   $$('#rt-list [data-more]').forEach(b => b.onclick = () => { const a = b.closest('.rtit').querySelector('.a2'), open = a.hidden; a.hidden = !open; b.setAttribute('aria-expanded', open); b.classList.toggle('on', open); });
   $$('#rt-list [data-own]').forEach(b => b.onclick = () => ownStart(get(b.dataset.own)));
   $$('#rt-list [data-nav]').forEach(b => b.onclick = () => { const r = get(b.dataset.nav); showTab('rec'); Nav.set({ name: r.name, coords: r.coords, wpts: r.wpts, rid: r.id }); });
@@ -8017,7 +8196,7 @@ const RI = { id: null, from: 'routes', menu: null };
 const trx = s => tr(s);   // for places where «tr» is a local track variable
 function bindRouteItems(box, list, from) {
   box.querySelectorAll('.rtit').forEach(el => {
-    const r = list.find(x => x.id === el.dataset.rid); if (!r) return;
+    const r = list.find(x => String(x.id) === el.dataset.rid); if (!r) return;
     let t = 0, x0 = 0, y0 = 0;
     const clear = () => { clearTimeout(t); t = 0; el.classList.remove('press'); };
     el.addEventListener('pointerdown', e => {
@@ -8047,9 +8226,9 @@ async function routeDelete(r) {
 }
 async function routeMenu(r, from) {
   RI.menu = r; RI.from = from;
-  const n = (await ridesOnRoute(r)).length;
+  let n = null; try { n = (await ridesOnRoute(r)).length; } catch (e) { errLog('маршрут: поездки по нему', e); }
   $('#rtm-name').textContent = r.name;
-  $('#rtm-info').textContent = `${fmtKm(r.dist)} км${r.asc ? ' · ↑' + Math.round(r.asc) + ' м' : ''} · ` + (n ? `проехан ${n} ${LANG === 'ru' ? plural(n, 'раз', 'раза', 'раз') : LANG === 'he' ? 'פעמים' : 'times'}` : 'ещё не проезжали');
+  $('#rtm-info').textContent = `${fmtKm(r.dist)} км${r.asc ? ' · ↑' + Math.round(r.asc) + ' м' : ''} · ` + (n == null ? 'поездки не прочитались' : n ? `проехан ${n} ${LANG === 'ru' ? plural(n, 'раз', 'раза', 'раз') : LANG === 'he' ? 'פעמים' : 'times'}` : 'ещё не проезжали');
   const d = $('#rtm-del'); delete d.dataset.armed; d.querySelector('b').textContent = tr('Удалить маршрут'); d.querySelector('span').textContent = tr('Из сохранённых и недавних');
   $('#ask-rt').hidden = false;
 }
@@ -8065,10 +8244,11 @@ $('#ask-rt').onclick = e => { if (e.target.id === 'ask-rt') $('#ask-rt').hidden 
 // Rides done on a route: navigated on it (routeId), or their track covers ≥ 75 % of the route (also old and imported rides).
 const routeSamples = r => { const c = r.coords, cum = cumDist(c), out = [], step = Math.max(60, cum[cum.length - 1] / 300); let next = 0; c.forEach((p, i) => { if (cum[i] >= next) { out.push(p); next = cum[i] + step; } }); out.push(c[c.length - 1]); return out; };
 async function ridesOnRoute(r) {
-  const rides = await DB.all('rides'), S0 = routeSamples(r), G = 0.0006;
+  const out = [], S0 = routeSamples(r), G = 0.0006;
   let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180; S0.forEach(p => { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]); });
-  return rides.filter(rd => {
-    if (rd.routeId === r.id) return true;
+  // v221 (audit R05): a few rides in memory at a time, the ones found are kept without their tracks (the whole history was read at once)
+  const on = rd => {
+    if (rd.routeId != null && String(rd.routeId) === String(r.id)) return true;
     const tr = rd.track || []; if (tr.length < 2) return false;
     const cells = new Set(); let hit = false;
     for (let i = 0; i < tr.length; i++) {
@@ -8080,12 +8260,14 @@ async function ridesOnRoute(r) {
     let ok = 0;
     for (const p of S0) { const y = Math.round(p[0] / G), x = Math.round(p[1] / G); let f = false; for (let dy = -1; dy <= 1 && !f; dy++) for (let dx = -1; dx <= 1 && !f; dx++) f = cells.has((y + dy) + ':' + (x + dx)); if (f) ok++; }
     return ok / S0.length >= 0.75;
-  }).sort((a, b) => b.start - a.start);
+  };
+  await DB.eachRide(rd => { if (on(rd)) { const { track, ...x } = rd; out.push(x); } });
+  return out.sort((a, b) => b.start - a.start);
 }
 async function openRouteInfo(id, from, tmp) {
   const r = tmp ? { name: tmp.name || 'Маршрут', coords: tmp.coords, dist: cumDist(tmp.coords).pop(), asc: ascentOf(tmp.coords) } : await DB.get('routes', id); if (!r) { toast('Маршрут не найден'); return; }
   RI.id = tmp ? null : id; RI.tmp = tmp || null; if (from) RI.from = from;
-  const rides = tmp ? [] : await ridesOnRoute(r), c = r.coords, hasAlt = c.filter(p => p[2] != null).length > 1;
+  let ridesBad = false; const rides = tmp ? [] : await ridesOnRoute(r).catch(e => { errLog('маршрут: поездки по нему', e); ridesBad = true; return []; }), c = r.coords, hasAlt = c.filter(p => p[2] != null).length > 1;
   const desc = climbOf(c).down;   // v166: the same count as the route summary
   const tm = ts => new Date(ts).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
   const timed = rides.filter(x => x.movingMs > 0), best = timed.reduce((b, x) => !b || x.movingMs < b.movingMs ? x : b, null), fast = timed.reduce((b, x) => !b || rideAvg(x) > rideAvg(b) ? x : b, null);
@@ -8100,7 +8282,7 @@ async function openRouteInfo(id, from, tmp) {
     <div id="ins"></div>
     ${tmp ? '' : `<h3>Мои проезды</h3>`}
     ${tmp ? '' : `<div class="list">${rides.length ? rides.map(x => `<div class="item rideit" data-open="${x.id}"><span class="t">${ACTS[actOf(x)].ic} ${fmtDay(x.start)}, ${tm(x.start)}${x.end ? '–' + tm(x.end) : ''}${x === best && rides.length > 1 ? ' 🏆' : ''}</span><span class="s">${fmtKm(x.dist)} км · ${fmtClock(x.movingMs)} в движении · ср. ${speedTxt(x, rideAvg(x))} · макс ${kmh(x.max || 0)} км/ч · ↑${Math.round(x.asc || 0)} м</span><span class="a"><button class="btn sm pri" data-open="${x.id}">Подробно</button></span></div>`).join('')
-      : '<div class="empty">Вы ещё не проезжали этот маршрут с записью поездки. Нажмите ▶ на главном экране, когда поедете, — проезд появится здесь.</div>'}</div>`}`;
+      : ridesBad ? '<div class="empty">Не удалось прочитать поездки из памяти телефона. Они не удалены.</div>' : '<div class="empty">Вы ещё не проезжали этот маршрут с записью поездки. Нажмите ▶ на главном экране, когда поедете, — проезд появится здесь.</div>'}</div>`}`;
   $('#ri-back').lastChild.textContent = trx({ add: 'Маршруты', routes: 'Маршруты', plan: 'Маршрут', rec: 'Карта' }[RI.from] || 'Назад');
   showTab('rinfo');
   if (!(history.state && history.state.sheet === 'rinfo')) { try { history.pushState({ sheet: 'rinfo' }, ''); } catch {} }
@@ -8649,7 +8831,7 @@ function lazyMaps(root, list) {
 async function renderRides() {
   let all;
   try { all = (await DB.ridesLight()).sort((a, b) => b.start - a.start); }
-  catch { HS.list = []; $('#ride-list').innerHTML = '<div class="empty">Не удалось прочитать поездки из памяти телефона. Они не удалены — закройте и снова откройте приложение.</div>'; return; }
+  catch (e) { errLog('хранилище: поездки', e); HS.list = []; dbFail($('#ride-list'), 'поездки', renderRides); return; }
   HS.list = all;
   const types = Object.keys(ACTS).filter(k => all.some(r => actOf(r) === k));
   if (HS.type !== 'all' && !types.includes(HS.type)) HS.type = 'all';
@@ -9151,9 +9333,12 @@ function rideFromTrack(a) {
   return { id: uid(), name: a.name || 'Тренировка', start: tr[0][3], end: tr[tr.length - 1][3], dist, movingMs: mov, max, asc, desc, type: a.type || S.act || 'bike', imported: true, ...(a.kcal ? { kcal: a.kcal } : {}),
     track: tr.map(p => p[4] ? [+p[0].toFixed(6), +p[1].toFixed(6), p[2] != null ? Math.round(p[2] * 10) / 10 : null, p[3], p[4]] : [+p[0].toFixed(6), +p[1].toFixed(6), p[2] != null ? Math.round(p[2] * 10) / 10 : null, p[3]]) };
 }
-$('#act-file').onchange = async e => {
+$('#act-file').onchange = Busy.wrap('job', 'импорт тренировок', async e => {
   const files = [...e.target.files]; e.target.value = '';
-  const have = (await DB.all('rides')).map(r => r.start); let n = 0, dup = 0; const bad = [];
+  if (!files.length) return;
+  const have = []; let n = 0, dup = 0; const bad = [];
+  try { await DB.eachRide(r => { have.push(r.start); }); }   // v221 (R05): only the start times
+  catch (err) { errLog('импорт тренировок', err); toast('Тренировки не добавлены: не удалось прочитать поездки из памяти телефона', 6000); return; }   // without them the same training would be added twice
   for (const f of files) {
     try {
       impTooBig(f, IMP.file);
@@ -9167,7 +9352,7 @@ $('#act-file').onchange = async e => {
   const msg = [n || dup ? `Добавлено тренировок: ${n}${dup ? ` · уже были: ${dup}` : ''}` : '', ...bad].filter(Boolean).join(' · ');
   if (msg) toast(msg, bad.length ? 7000 : 3500);
   HS.seg = 'list'; renderRides();
-};
+}, 900000);
 
 // ---- backup: all rides, routes and settings in one file ----
 /* ---- Backup: one file with rides, routes and settings through the share menu (the rider chooses where) ---- */
@@ -9177,10 +9362,19 @@ try { localStorage.removeItem('velo:bkNag'); } catch {}
 async function makeBackupFile() {
   const ls = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('velo:')) continue; const n = k.slice(5); if (BK_SKIP.includes(n) || BK_KEYS.includes(n)) continue; ls[n] = localStorage.getItem(k); }
-  const data = { app: 'velokomp', ver: 2, exported: new Date().toISOString(), settings: S, ls, rides: await DB.allStrict('rides'), routes: await DB.allStrict('routes'), myWays: foreignItem('kv', 'myWays') ? [] : ((await DB.get('kv', 'myWays')) || {}).ways || [] };
-  return new File([JSON.stringify(data)], `velobanda-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+  // v221 (audit R05): written piece by piece — a few rides are read, turned into text and handed to the file, then let go. The whole
+  // history and its text used to be in memory at once. The file is the same as before; a read error still means «no copy».
+  const parts = []; let buf = [], size = 0;
+  const flush = () => { if (buf.length) parts.push(new Blob([buf.join('')])); buf = []; size = 0; }, add = s => { buf.push(s); size += s.length; if (size > 2e6) flush(); };
+  let first = true; const item = v => { add((first ? '' : ',') + JSON.stringify(v)); first = false; };
+  add(JSON.stringify({ app: 'velokomp', ver: 2, exported: new Date().toISOString(), settings: S, ls }).slice(0, -1) + ',"rides":[');
+  await DB.eachRide(item);
+  add('],"routes":['); first = true; for (const x of await DB.allStrict('routes')) item(x);
+  add('],"myWays":' + JSON.stringify(foreignItem('kv', 'myWays') ? [] : ((await DB.get('kv', 'myWays')) || {}).ways || []) + '}'); flush();
+  return new File(parts, `velobanda-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
 }
-async function saveBackup() {
+async function saveBackup() { const end = Busy.on('job', 'резервная копия', 900000); try { return await saveBackup0(); } finally { end(); } }
+async function saveBackup0() {
   let file; try { file = await makeBackupFile(); } catch { toast('Копия не сделана: не удалось прочитать поездки или маршруты. Перезапустите приложение и попробуйте снова', 6000); return false; }
   const res = await shareFile(file, 'Велобанда — резервная копия');
   if (res === 'cancel') return false;
@@ -9196,65 +9390,126 @@ $('#bk-exp').onclick = () => saveBackup();
 // v150: restoring is all or nothing. The whole file is checked first; rides, routes and own sections are then written in
 // ONE storage transaction (it either completes whole or leaves nothing), and the settings only after it, with the old
 // settings put back if writing them fails — a failed restore no longer leaves the phone half-overwritten.
+// v221 (audit R05, R07, R08, R10): a file of any size is read piece by piece; rides and routes that pass the check are first put aside
+// in the storage and take their places in one go at the end. The settings are checked against the list of their shapes (LS_FIX).
 async function restoreBackup(d) {
-  if (!d || d.app !== 'velokomp') throw new Error(tr('это не резервная копия Велобанды'));
-  if (d.ver != null && !(d.ver >= 1 && d.ver <= 2)) throw new Error(tr('копия сделана более новой версией приложения — обновите его'));
-  // v151 (R10): every ride and route checked whole (points, numbers, times, pieces) — a damaged one is skipped and counted, not inserted
-  const okId = okRecId;
-  const rides0 = Array.isArray(d.rides) ? d.rides : [], routes0 = Array.isArray(d.routes) ? d.routes : [];
-  const rides = rides0.filter(validRide), routes = routes0.filter(validRoute), bad = rides0.length - rides.length + routes0.length - routes.length;
-  // Own sections (pieces of way the map does not have): added to the ones already on this phone.
-  await NewWays.init();
-  const have = new Set(NewWays.ways.map(w => w.id)), addWays = [];
-  if (Array.isArray(d.myWays)) for (const w of d.myWays) {
-    if (!okId(w) || have.has(w.id) || !Array.isArray(w.coords) || w.coords.length < 2) continue;
-    const c = w.coords.map(q => [+(q && q[0]), +(q && q[1])]); if (!c.every(q => Number.isFinite(q[0]) && Number.isFinite(q[1]) && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180)) continue;
-    addWays.push({ id: w.id, coords: c, len: Math.round(+w.len || cumDist(c).pop()), at: +w.at || Date.now() }); have.add(w.id);
-  }
-  const ls = d.ls && typeof d.ls === 'object' ? Object.entries(d.ls).filter(([k, v]) => typeof v === 'string' && typeof k === 'string' && !BK_SKIP.includes(k)) : [];
-  if (!rides.length && !routes.length && !addWays.length && !ls.length) throw new Error(bad ? tr('все поездки и маршруты в копии повреждены') : tr('в копии нет поездок, маршрутов и настроек'));
-  if (!DB.db) throw new Error(tr('хранилище недоступно'));
-  const ways = addWays.length ? NewWays.ways.concat(addWays) : null;
-  await new Promise((res, rej) => {
-    let t; try { t = DB.db.transaction(['rides', 'routes', 'kv'], 'readwrite'); } catch (e) { rej(e); return; }
-    t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('отменено'));
-    try {
-      const sr = t.objectStore('rides'), st = t.objectStore('routes');
-      for (const r of rides) sr.put(r);
-      for (const r of routes) st.put(r);
-      if (ways) t.objectStore('kv').put({ id: 'myWays', ways });
-    } catch (e) { try { t.abort(); } catch {} rej(e); }
-  });
-  // Committed: the account learns about every item, own sections show up.
-  try { for (const r of rides) Sync.mark('rides', r.id); for (const r of routes) Sync.mark('routes', r.id); if (ways) Sync.mark('kv', 'myWays'); } catch {}
-  if (ways) { NewWays.ways = ways; NewWays.segs = null; try { Graphs.online = null; Graphs.mem.clear(); } catch {} try { NewWays.draw(); } catch {} }
-  // Settings: all of them or none — the previous values come back if the phone refuses one (full storage).
-  let ns = 0;
-  if (ls.length) {
-    const before = new Map(ls.map(([k]) => [k, localStorage.getItem('velo:' + k)]));
-    try { for (const [k, v] of ls) { localStorage.setItem('velo:' + k, v); ns++; } }
-    catch {
-      for (const [k, v] of before) { try { v == null ? localStorage.removeItem('velo:' + k) : localStorage.setItem('velo:' + k, v); } catch {} }
-      ns = -1;
+  return restoreFrom(async item => { if (d && d.app === 'velokomp') for (const k of ['rides', 'routes']) if (Array.isArray(d[k])) for (const x of d[k]) { const p = item(k, x); if (p) await p; } return d; });
+}
+const restoreFile = f => restoreFrom(item => bkRead(f, item));
+async function restoreFrom(read) {
+  const ids = { rides: [], routes: [] }; let bad = 0, cur = [], w = 0, n = 0;
+  const drop = () => DB.raw.del('kv', RS_STAGE()).catch(() => {});
+  const flush = async () => { if (!cur.length) return; const list = cur; cur = []; w = 0; await DB.tx('kv', 'readwrite', s => s.put({ id: 'restore~' + String(n++).padStart(6, '0'), list })); };
+  const item = (k, x0) => {
+    const x = fixRec(x0); if (x && x0 && Array.isArray(x0.wpts) && x.wpts && x.wpts.length < x0.wpts.length) bad++;
+    if (!(k === 'rides' ? validRide(x) : validRoute(x))) { bad++; return null; }   // v151 (R10): a damaged one is skipped and counted
+    ids[k].push(x.id); cur.push([k, x]); w += 50 + ((x.track || x.coords || []).length); return w > 40000 ? flush() : null;
+  };
+  await DB.tx('kv', 'readwrite', s => s.delete(RS_STAGE()));
+  try {
+    const d = await read(item);
+    if (!d || d.app !== 'velokomp') throw new Error(tr('это не резервная копия Велобанды'));
+    if (d.ver != null && !(d.ver >= 1 && d.ver <= 2)) throw new Error(tr('копия сделана более новой версией приложения — обновите его'));
+    await flush();
+    // Own sections (pieces of way the map does not have): added to the ones already on this phone.
+    await NewWays.init();
+    const have = new Set(NewWays.ways.map(w => String(w.id))), addWays = [];
+    if (Array.isArray(d.myWays)) for (const w of d.myWays) {
+      if (!okRecId(w) || have.has(String(w.id)) || !Array.isArray(w.coords) || w.coords.length < 2) continue;
+      const c = w.coords.map(q => [+(q && q[0]), +(q && q[1])]); if (!c.every(okLL)) continue;
+      addWays.push({ id: String(w.id), coords: c, len: Math.round(+w.len || cumDist(c).pop()), at: +w.at || Date.now() }); have.add(String(w.id));
     }
+    const ls = []; let badLs = 0;
+    if (d.ls && typeof d.ls === 'object') for (const [k, v] of Object.entries(d.ls)) {
+      if (BK_SKIP.includes(k)) continue; const c = typeof v === 'string' ? lsClean(k, v) : { v: null, bad: true };
+      if (c.bad) badLs++; if (c.v != null) ls.push([k, c.v]);
+    }
+    const nr = new Set(ids.rides).size, nt = new Set(ids.routes).size;
+    if (!nr && !nt && !addWays.length && !ls.length) throw new Error(bad || badLs ? tr('все поездки и маршруты в копии повреждены') : tr('в копии нет поездок, маршрутов и настроек'));
+    const ways = addWays.length ? NewWays.ways.concat(addWays) : null;
+    // all of it in ONE storage transaction, a piece in memory at a time: it either completes whole or leaves nothing
+    if (!DB.db) await DB.open();
+    await new Promise((res, rej) => {
+      let t; try { t = DB.db.transaction(['rides', 'routes', 'kv'], 'readwrite'); } catch (e) { rej(e); return; }
+      t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('отменено'));
+      const kv = t.objectStore('kv'), stop = e => { try { t.abort(); } catch {} rej(e); };
+      const step = i => {
+        if (i >= n) { try { if (ways) kv.put({ id: 'myWays', ways }); } catch (e) { stop(e); } return; }
+        const key = 'restore~' + String(i).padStart(6, '0'), g = kv.get(key);
+        g.onsuccess = () => { try { if (!g.result) throw new Error('копия прочитана не полностью'); for (const [k, x] of g.result.list) t.objectStore(k).put(x); kv.delete(key); step(i + 1); } catch (e) { stop(e); } };
+      };
+      step(0);
+    });
+    // Committed: the account learns about every item, own sections show up.
+    try { for (const k of ['rides', 'routes']) for (const id of new Set(ids[k])) Sync.mark(k, id); if (ways) Sync.mark('kv', 'myWays'); } catch {}
+    if (ways) { NewWays.ways = ways; NewWays.segs = null; try { Graphs.online = null; Graphs.mem.clear(); } catch {} try { NewWays.draw(); } catch {} }
+    // Settings: all of them or none — the previous values come back if the phone refuses one (full storage).
+    let ns = 0;
+    if (ls.length) {
+      const before = new Map(ls.map(([k]) => [k, localStorage.getItem('velo:' + k)]));
+      try { for (const [k, v] of ls) { localStorage.setItem('velo:' + k, v); ns++; } }
+      catch {
+        for (const [k, v] of before) { try { v == null ? localStorage.removeItem('velo:' + k) : localStorage.setItem('velo:' + k, v); } catch {} }
+        ns = -1;
+      }
+    }
+    return { nr, nt, nw: addWays.length, ns, bad, badLs };
+  } catch (e) { await drop(); throw e; }
+}
+// A backup file read by pieces of 1 MB: every ride and route is handed over as soon as it is complete, the small rest is returned.
+// Anything that is not whole, valid JSON ends in an error (a file cut short is refused, as JSON.parse refused it).
+async function bkRead(f, item) {
+  const out = {}, dec = new TextDecoder(), broken = () => new Error(tr('файл повреждён или скачан не полностью'));
+  let st = 'start', key = '', arr = false, cap = null, depth = 0, str = false, esc1 = false, prim = false;
+  const ws = c => c === 32 || c === 10 || c === 13 || c === 9;
+  const feed = s => {
+    const got = []; let i = 0, from = 0;
+    const end = to => { const txt = cap + s.slice(from, to); cap = null; let v; try { v = JSON.parse(txt); } catch { throw broken(); }
+      if (st === 'keyname') { key = v; st = 'colon'; } else if (arr) { got.push([key, v]); st = 'sep]'; } else { out[key] = v; st = 'sep}'; } };
+    for (; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (cap !== null) {   // inside a value: to its end
+        if (str) { if (esc1) esc1 = false; else if (c === 92) esc1 = true; else if (c === 34) { str = false; if (!depth) end(i + 1); } continue; }
+        if (prim) { if (c === 44 || c === 93 || c === 125 || ws(c)) { prim = false; end(i); i--; } continue; }
+        if (c === 34) str = true; else if (c === 123 || c === 91) depth++; else if (c === 125 || c === 93) { if (!--depth) end(i + 1); }
+        continue;
+      }
+      if (ws(c) || (st === 'start' && c === 0xFEFF)) continue;
+      const begin = () => { cap = ''; from = i; depth = 0; str = prim = false; if (c === 34) str = true; else if (c === 123 || c === 91) depth = 1; else prim = true; };
+      if (st === 'start') { if (c !== 123) throw new Error(tr('это не резервная копия Велобанды')); st = 'key}'; }
+      else if (st === 'key' || st === 'key}') { if (c === 125 && st === 'key}') st = 'end'; else if (c === 34) { st = 'keyname'; begin(); } else throw broken(); }
+      else if (st === 'colon') { if (c !== 58) throw broken(); st = 'val'; }
+      else if (st === 'val') { if (c === 91 && (key === 'rides' || key === 'routes')) { arr = true; st = 'el]'; } else { arr = false; begin(); } }
+      else if (st === 'el' || st === 'el]') { if (c === 93 && st === 'el]') { arr = false; st = 'sep}'; } else begin(); }
+      else if (st === 'sep]') { if (c === 44) st = 'el'; else if (c === 93) { arr = false; st = 'sep}'; } else throw broken(); }
+      else if (st === 'sep}') { if (c === 44) st = 'key'; else if (c === 125) st = 'end'; else throw broken(); }
+      else throw broken();
+    }
+    if (cap !== null) { cap += s.slice(from); }
+    return got;
+  };
+  for (let at = 0; at < f.size; at += 1048576) {
+    const last = at + 1048576 >= f.size;
+    for (const [k, v] of feed(dec.decode(await f.slice(at, at + 1048576).arrayBuffer(), { stream: !last }))) { const p = item(k, v); if (p) await p; }
   }
-  return { nr: rides.length, nt: routes.length, nw: addWays.length, ns, bad };
+  if (st !== 'end') throw broken();
+  return out;
 }
 $('#bk-file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { impTooBig(f, IMP.backup); } catch (err) { toast(tr('Резервная копия не восстановлена — на телефоне ничего не изменилось') + ': ' + err.message, 6000); return; }
-  let d = null; try { d = JSON.parse(await f.text()); } catch {}
-  let res;
-  try { res = await restoreBackup(d); }
+  let res; const end = Busy.on('job', 'восстановление из копии', 900000);
+  try { res = await restoreFile(f); }
   catch (err) {
     const why = err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message || '')) ? tr('не хватает места в телефоне') : (err && err.message) || '';
     toast(tr('Резервная копия не восстановлена — на телефоне ничего не изменилось') + (why ? ': ' + why : ''), 6000); return;
-  }
-  const { nr, nt, nw, ns, bad } = res;
-  if (bad) setTimeout(() => toast(PR3(`Пропущено повреждённых записей: ${bad}`, `Damaged records skipped: ${bad}`, `רשומות פגומות שדולגו: ${bad}`), 5000), 3200);
-  toast(`Восстановлено: ${nr} ${plural(nr, 'поездка', 'поездки', 'поездок')}, ${nt} ${plural(nt, 'маршрут', 'маршрута', 'маршрутов')}${nw ? `, ${nw} ${plural(nw, 'участок', 'участка', 'участков')}` : ''}${ns > 0 ? ' и настройки — перезапускаю' : ns < 0 ? ' · настройки не записаны (нет места) — остались прежние' : ''}`, ns < 0 ? 7000 : 4000);
+  } finally { end(); }
+  const { nr, nt, nw, ns, badLs } = res, bad = res.bad;
+  if (bad) setTimeout(() => toast(PR3(`Пропущено повреждённых записей: ${bad}`, `Damaged records skipped: ${bad}`, `רשומות פגומות שדולגו: ${bad}`) + (badLs ? ` · повреждённых настроек: ${badLs}` : ''), 5000), 3200);
+  else if (badLs) setTimeout(() => toast(`Повреждённых настроек в копии: ${badLs} — вместо них остались прежние или обычные`, 5000), 3200);
+  toast(`Восстановлено: ${nr} ${plural(nr, 'поездка', 'поездки', 'поездок')}, ${nt} ${plural(nt, 'маршрут', 'маршрута', 'маршрутов')}${nw ? `, ${nw} ${plural(nw, 'участок', 'участка', 'участков')}` : ''}${ns > 0 ? ' и настройки' : ns < 0 ? ' · настройки не записаны (нет места) — остались прежние' : ''}`, ns < 0 ? 7000 : 4000);
   renderRoutes(); try { if (!$('#sheet-history').hidden) renderRides(); } catch {}
-  if (ns > 0) { Life.plan('restore'); setTimeout(() => location.reload(), 1800); }
+  if (ns > 0) { const w = await ReloadGate.go('restore', { delay: bad || badLs ? 6000 : 1800 }); if (w) toast('Настройки из копии применятся после перезапуска — ' + ReloadGate.TXT[w], 5000); }
 };
 $$('#s-act button').forEach(b => b.onclick = () => { S.act = b.dataset.a; saveS(); $$('#s-act button').forEach(x => x.classList.toggle('on', x === b)); if (modeOfAct(S.act) !== curMode()) setRO({ mode: modeOfAct(S.act) }); });
 $$('#s-act button').forEach(x => x.classList.toggle('on', x.dataset.a === (S.act || 'bike')));
@@ -9426,12 +9681,14 @@ const Sync = {
     const st = k.slice(0, k.indexOf('~')), id = k.slice(k.indexOf('~') + 1);
     if (k === 'ls~all') {
       if (!obj || typeof obj !== 'object') return;
-      for (const [n, v] of Object.entries(obj)) if (typeof v === 'string' && !BK_SKIP.includes(n) && !SYNC_SKIP.includes(n) && this.canon(localStorage.getItem('velo:' + n)) !== this.canon(v)) { try { localStorage.setItem('velo:' + n, v); got.ls = true; } catch {} }
+      for (const [n, v] of Object.entries(obj)) if (typeof v === 'string' && !BK_SKIP.includes(n) && !SYNC_SKIP.includes(n)) {
+        const c = lsClean(n, v); if (c.bad) got.badLs = (got.badLs || 0) + 1; if (c.v == null) continue;   // v221 (R10): a damaged setting of the account is not taken over
+        if (this.canon(localStorage.getItem('velo:' + n)) !== this.canon(c.v)) { try { localStorage.setItem('velo:' + n, c.v); got.ls = true; } catch {} } }
       return;
     }
     if (obj == null) { if (ids.has(k)) { await DB.raw.del(st, ids.get(k)); got[st] = (got[st] || 0) + 1; } return; }
     if (st === 'kv') { if (id !== 'myWays' || !Array.isArray(obj.ways)) return; await DB.raw.put('kv', { id: 'myWays', ways: obj.ways.filter(validWay) }); got.ways = true; return; }
-    if (!this.okId(obj) || String(obj.id) !== id) return;
+    obj = fixRec(obj); if (!this.okId(obj) || String(obj.id) !== id) return;
     if (st === 'rides' ? !validRide(obj) : st === 'routes' ? !validRoute(obj) : true) { got.bad = (got.bad || 0) + 1; return; }   // v151 (R10)
     await DB.raw.put(st, obj); got[st] = (got[st] || 0) + 1;
   },
@@ -9503,13 +9760,14 @@ const Sync = {
     if (got.rides || got.routes) { try { renderRoutes(); } catch {} try { if (!$('#sheet-history').hidden) renderRides(); } catch {} }
     if (got.ways) { try { NewWays.inited = false; await NewWays.init(); NewWays.segs = null; NewWays.draw(); } catch (e) { errLog('аккаунт: свои дороги', e); } }
     const nr = got.rides || 0, nt = got.routes || 0;
+    if (got.badLs) { got.badLs = 0; toast('☁️ Часть настроек в аккаунте повреждена — они не применены', 5000); }
     if (got.cleared) setTimeout(() => toast(tr('Ключи карт, свой прокси и дом прежнего аккаунта убраны с телефона — они остались в его аккаунте'), 6000), 3600);
     if (got.lost) setTimeout(() => toast(`☁️ ${tr('Пропавшее с телефона восстановлено из аккаунта — в аккаунте ничего не удалено')} (${got.lost})`, 6000), nr || nt ? 3700 : 0);
     if (nr || nt) toast(`☁️ Из аккаунта: ${nr} ${plural(nr, 'поездка', 'поездки', 'поездок')}, ${nt} ${plural(nt, 'маршрут', 'маршрута', 'маршрутов')}`, 3500);
     if (got.ls) {
       let recent = false; try { recent = Date.now() - (+sessionStorage.getItem('velo:syncReload') || 0) < 120000; } catch {}
-      if (Ride.status === 'idle' && !Nav.route && !recent) { try { sessionStorage.setItem('velo:syncReload', Date.now()); } catch {} toast('☁️ Настройки из аккаунта — перезапуск…', 2000); Life.plan('sync'); setTimeout(() => location.reload(), 1800); }
-      else if (!recent) toast('☁️ Настройки из аккаунта применятся после поездки', 3500);
+      if (!recent) { if (!ReloadGate.why('sync')) toast('☁️ Настройки из аккаунта — перезапуск…', 2000);
+        ReloadGate.go('sync', { delay: 1800, before: () => { try { sessionStorage.setItem('velo:syncReload', Date.now()); } catch {} } }).then(w => { if (w) toast('☁️ Настройки из аккаунта применятся позже — ' + ReloadGate.TXT[w], 3500); }); }
     }
     if (this.again) { this.again = false; this.soon(1000); }
   }
@@ -9750,21 +10008,27 @@ function ovNext() {
   }
 }
 // part: a partial answer (the server stopped at its time limit) is still useful — the list of settlements.
-function overpass(q, prio, part) {
+function overpass(q, prio, part, sig) {   // sig (v221, R04): stops it — waiting in the queue or already asked
   const p = prio ?? (/^\/\*(st|ra)\*\//.test(q) ? 0 : 1);
-  return new Promise((res, rej) => { OVQ.q.push({ p, n: ++OVQ.n, go: () => ovTry(q, p, part).then(res, rej) }); ovNext(); });
+  if (sig && sig.aborted) return Promise.reject(cancelErr());
+  return new Promise((res, rej) => {
+    const j = { p, n: ++OVQ.n, go: () => ovTry(q, p, part, sig).then(res, rej) };
+    if (sig) sig.addEventListener('abort', () => { const i = OVQ.q.indexOf(j); if (i >= 0) OVQ.q.splice(i, 1); rej(cancelErr()); }, { once: true });
+    OVQ.q.push(j); ovNext();
+  });
 }
-async function ovTry(q, p, part) {
+async function ovTry(q, p, part, sig) {
   let last;
   for (let round = 0; round < (p ? 2 : 3); round++) {
-    if (round) await new Promise(r => setTimeout(r, round === 1 ? 4000 : 10000));
+    if (round) await pause(round === 1 ? 4000 : 10000, sig);
+    if (sig && sig.aborted) throw cancelErr();
     let hung = 0;
     for (const ep of OVERPASS) {
       try {
-        const j = await fetchJSON(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, ovTimeout(q));
+        const j = await fetchJSON(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: sig }, ovTimeout(q));
         if (j && j.remark && /error|timed out|out of memory|too many/i.test(j.remark) && !(part && j.elements && j.elements.length)) throw new Error('Overpass: ' + j.remark.slice(0, 120));
         return j;
-      } catch (e) { last = e; if (navigator.onLine === false) throw e; if (e && e.name === 'AbortError') hung++; }
+      } catch (e) { if (isCancel(e)) throw e; last = e; if (navigator.onLine === false) throw e; if (e && e.name === 'AbortError') hung++; }
     }
     if (hung === OVERPASS.length) break;   // every server hung to the end: more rounds would only hold the queue
   }
@@ -9977,8 +10241,8 @@ async function loadNear() {
   // My saved routes (including those taken from my websites) whose line passes within the radius.
   let mine = [];
   try {
-    mine = (await DB.all('routes')).filter(r => r.coords && r.coords.length > 1).map(r => ({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '', len: r.dist || cumDist(r.coords).pop(), d: lineDist(p, r.coords) })).filter(x => x.d <= R);
-  } catch {}
+    mine = (await DB.allStrict('routes')).filter(r => r.coords && r.coords.length > 1).map(r => ({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '', len: r.dist || cumDist(r.coords).pop(), d: lineDist(p, r.coords) })).filter(x => x.d <= R);
+  } catch (e) { errLog('хранилище: маршруты', e); toast('Свои маршруты не показаны: не удалось прочитать их из памяти телефона', 5000); }
   // OpenStreetMap MTB and bicycle route relations: first names and boxes (light), then the shapes of the nearest 20.
   let osm = [];
   // v174 (audit Gemini): at most 25 s in all (the shared servers could keep it «searching» for minutes), then why and «Обновить»
@@ -10036,10 +10300,13 @@ function renderNear() {
 // Preview before riding: the route on the map with its start and finish, a card with length, time, climb,
 // loop or one way and how far the start is — «← К списку» goes back, «Поехали» starts navigation.
 const NPV = { layer: null, it: null };
+// v221 (R02): the marks go with the route into navigation («Продолжить этот маршрут» shows them after a restart) and are said at the start
+const engMark = r => engWarn(r) ? { source: '⚠ ' + engWarn(r) } : {};
+const engSay = r => { const w = engWarn(r); if (w) setTimeout(() => toast('⚠ ' + w, 6000), 400); };
 function nearGo(it) {
   if (!it) return; if (it.kind === 'rk') return genToStart(it);   // v157: a Rochvim Kavuh route — only its start is known here
   nearPvClose(); showTab('rec'); areaShow(null);
-  Nav.set({ name: it.name || 'Маршрут', coords: it.line, wpts: it.wpts || [], ...(it.kind === 'mine' && !it.ride ? { rid: it.id } : {}), ...(it.opts ? { opts: it.opts, osrmSteps: it.osrmSteps } : {}) }); setFollow(true);
+  Nav.set({ name: it.name || 'Маршрут', coords: it.line, wpts: it.wpts || [], ...(it.kind === 'mine' && !it.ride ? { rid: it.id } : {}), ...(it.opts ? { opts: it.opts, osrmSteps: it.osrmSteps } : {}), ...engMark(it) }); setFollow(true); engSay(it);
 }
 function nearPvClose() {
   if (NPV.layer) { map.removeLayer(NPV.layer); NPV.layer = null; }
@@ -10077,6 +10344,7 @@ map.on('zoomend', () => RArrows.forEach(arrowsDraw));
 function routeView(it, back, go) { nearPreview(it, back || null); NPV.go = go || null; }
 function nearPreview(it, back) {
   if (!it || !it.line || it.line.length < 2) return;
+  if (it.wpts && !(Array.isArray(it.wpts) && it.wpts.every(okWpt))) it = { ...it, wpts: (Array.isArray(it.wpts) ? it.wpts : []).filter(okWpt) };   // v221 (R07)
   nearPvClose(); NPV.it = it; NPV.back = back || null;   // v157: «← К списку» returns to the generator's list too
   const c = it.line, a = c[0], z = c[c.length - 1], len = it.len || cumDist(c).pop();
   const hasAlt = c.filter(q => q[2] != null).length > c.length * 0.5, asc = hasAlt ? ascentOf(c) : 0;
@@ -10098,7 +10366,7 @@ function nearPreview(it, back) {
   const kind = it.kindTxt ? it.kindTxt : it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.ride ? PR3('Моя поездка из истории', 'My ride from History', 'הרכיבה שלי מההיסטוריה') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
     : (it.kind === 'mtb' ? 'MTB' : tr('Веломаршрут')) + ' · OpenStreetMap' + (it.tags && it.tags['mtb:scale'] ? ' · ' + tr('сложность') + ' ' + it.tags['mtb:scale'] + '/6' : '');
   $('#nr-pv-t').textContent = it.name || (it.kind === 'mtb' ? tr('MTB без названия') : tr('Маршрут'));
-  $('#nr-pv-s').textContent = kind;
+  $('#nr-pv-s').textContent = kind + (engWarn(it) ? ' · ⚠ ' + engWarn(it) : '');   // v221 (R02)
   $('#nr-pv-km').textContent = fmtKm(len); $('#nr-pv-time').textContent = '~' + fmtHM(secs);
   $('#nr-pv-asc').textContent = Math.round(asc); $('#nr-pv-ascw').hidden = !hasAlt;
   const shape = loop ? tr('Кольцо: старт и финиш в одной точке') : `${tr('В одну сторону: финиш в')} ${km(hav(a, z))} ${tr('от старта')}`;
@@ -10132,7 +10400,7 @@ $('#nr-pv-near').onclick = () => pvJoin('near');
 $('#nr-pv-back').onclick = () => { const b = NPV.back; nearPvClose(); if (b) b(); else { showTab('routes'); routeSeg('trails'); } };
 $('#nr-pv-go').onclick = () => { const g = NPV.go, it = NPV.it;
   // v181: turned round on the card — ridden that way (the place's own start knew only the line it was given)
-  if (it && (it.rev || it.moved) && g) { nearPvClose(); showTab('rec'); Nav.set({ name: it.name, coords: it.line, wpts: it.wpts || [], ...(it.opts ? { opts: it.opts } : {}), ...(it.kind === 'mine' && it.id ? { rid: it.id } : {}) }); setFollow(true); return; }
+  if (it && (it.rev || it.moved) && g) { nearPvClose(); showTab('rec'); Nav.set({ name: it.name, coords: it.line, wpts: it.wpts || [], ...(it.opts ? { opts: it.opts } : {}), ...(it.kind === 'mine' && it.id ? { rid: it.id } : {}), ...engMark(it) }); setFollow(true); engSay(it); return; }
   if (g) { nearPvClose(); g(it); } else nearGo(it); };
 // v181: «⇆ Обратно» on the card — the same route from its finish to its start, seen again before riding it
 // v190: send the route seen on the card; for a route from a link — open it in Google Maps or save its GPX
@@ -10362,16 +10630,16 @@ async function genRun(a) {
   if (q.type === 'viapt' && q.short) q.km = Math.max(3, Math.round(hav(me, q.via) * 2.6 / 1000));   // the shortest way home: lengths compared with about it
   areaShow(q.area || null);
   Gen.q = q; Gen.me = me; Gen.turn = 0; Gen.items = []; lsSet('genQ', q);
-  const my = ++Gen.seq;
+  const my = ++Gen.seq; if (Gen.ac) Gen.ac.abort(); if (Gen.bac) Gen.bac.abort(); Gen.ac = new AbortController(); Gen.bac = new AbortController(); Gen.t0 = Date.now();   // v221 (R04): the search before this one stops at once
   showTab('routes'); routeSeg('plan'); $('#gen-res').hidden = false; $('#gen-sum').textContent = genSummary(q);
   // from home: OSM routes and the Rochvim Kavuh catalog start elsewhere — not asked for
   Gen.st = { built: 'run', osm: q.from === 'home' || q.to || q.via ? 'skip' : 'run', mine: q.to || q.via ? 'skip' : 'run', rk: q.terrain === 'road' || q.from === 'home' || q.to || q.via ? 'skip' : 'run' };
   Life.beat();   // v219: the restart log names the search even when the page falls over in its first seconds
   genRenderList(); setTimeout(() => { try { $('#gen-box').scrollIntoView({ block: 'start' }); } catch {} }, 60);
-  const bt = { s: my, b: ++Gen.bt };
+  const bt = { s: my, b: ++Gen.bt, sig: Gen.bac.signal }, sig = Gen.ac.signal;
   const jobs = [genJob(bt, 'built', q.to ? genBuiltHome(q, me, bt) : q.via ? genBuiltVia(q, me, bt) : q.area ? genBuiltArea(q, me, bt) : genBuilt(q, me, bt))];
-  if (Gen.st.mine !== 'skip') jobs.push(genJob(my, 'mine', genMine(q, me)));
-  if (Gen.st.osm !== 'skip') jobs.push(genJob(my, 'osm', genOsm(q, me)));
+  if (Gen.st.mine !== 'skip') jobs.push(genJob(my, 'mine', genMine(q, me, sig)));
+  if (Gen.st.osm !== 'skip') jobs.push(genJob(my, 'osm', genOsm(q, me, sig)));
   if (Gen.st.rk !== 'skip') jobs.push(genJob(my, 'rk', genRk(q, me)));
   await Promise.all(jobs);
 }
@@ -10380,18 +10648,19 @@ function genJob(my, src, p) {
   return p.then(arr => { genAdd(my, src, arr); if (genLive(my)) Gen.st[src] = 'ok'; },
     e => { if (genLive(my)) Gen.st[src] = 'err:' + genErr(e); }).finally(() => { if (genLive(my)) genRenderList(); });
 }
-async function genMine(q, me) {
+async function genMine(q, me, sig) {
   const R = genR(q);
-  const mine = (await DB.all('routes')).filter(r => r.coords && r.coords.length > 1)
+  const mine = (await DB.allStrict('routes').catch(e => { errLog('хранилище: маршруты', e); throw new Error('не удалось прочитать маршруты из памяти телефона'); })).filter(r => r.coords && r.coords.length > 1)
     .map(r => genItem({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '' }, me)).filter(x => x.d <= R);
-  return mine.concat(await genRidden(q, me, mine));
+  return mine.concat(await genRidden(q, me, mine, sig));
 }
 // v216: rides already ridden (History) are ready routes too: recorded without gaps, the same way of travel, 2 km or longer;
 // the same way ridden many times, or already kept in «Мои», is offered once (the latest ride)
-async function genRidden(q, me, mine) {
+async function genRidden(q, me, mine, sig) {
   const R = genR(q), out = [], m = curMode(), same = (a, b) => a.loop === b.loop && Math.abs(a.len - b.len) < a.len * .06 && hav(a.mid, b.mid) < 400 && hav(a.start, b.start) < 400;
   // v219: a few rides in memory at a time, and only those of about the length asked for are opened (genScore takes 60–160 %)
   const add = r => {
+    if (sig && sig.aborted) return false;   // v221 (R04): a newer search — the rest of the history is not read
     if (!(r.track && r.track.length > 10 && r.dist >= 2000 && modeOfAct(actOf(r)) === m) || r.dist < q.km * 500 || r.dist > q.km * 1800) return;
     const p = r.track[0]; if (!p || hav(me, p) > R + r.dist) return;   // far away: not even opened
     let c = null; try { c = rideRouteCoords(r); } catch {} if (!c || c.length < 2) return;
@@ -10399,16 +10668,16 @@ async function genRidden(q, me, mine) {
     if (it.d > R || (mine || []).some(x => same(x, it))) return;
     const i = out.findIndex(x => same(x, it)); if (i < 0) out.push(it); else if (it.at > out[i].at) out[i] = it;   // the latest ride of the same way
   };
-  try { await DB.eachRide(add); } catch {}
+  try { await DB.eachRide(add); } catch (e) { errLog('поиск: поездки из истории', e); }
   out.sort((a, b) => b.at - a.at);
   return out;
 }
-async function genOsm(q, me) {
+async function genOsm(q, me, sig) {
   const R = genR(q), rt = q.terrain === 'road' ? 'bicycle' : 'mtb|bicycle';
-  const j = await overpass(`[out:json][timeout:40];relation["type"="route"]["route"~"^(${rt})$"](around:${R},${me[0].toFixed(5)},${me[1].toFixed(5)});out tags bb;`);
+  const j = await overpass(`[out:json][timeout:40];relation["type"="route"]["route"~"^(${rt})$"](around:${R},${me[0].toFixed(5)},${me[1].toFixed(5)});out tags bb;`, null, false, sig);
   const top = (j.elements || []).map(e => ({ e, d: boxDist(me, e.bounds) })).sort((a, b) => a.d - b.d).slice(0, 25);
   if (!top.length) return [];
-  const g = await overpass(`[out:json][timeout:60];relation(id:${top.map(x => x.e.id).join(',')});out geom;`);
+  const g = await overpass(`[out:json][timeout:60];relation(id:${top.map(x => x.e.id).join(',')});out geom;`, null, false, sig);
   return itemsFromOverpass(g).filter(it => it.line && it.line.length > 1)
     .map(it => genItem({ ...it, name: tName(it.tags) || (it.kind === 'mtb' ? tr('MTB без названия') : tr('Веломаршрут без названия')) }, me)).filter(x => x.d <= R);
 }
@@ -10519,28 +10788,59 @@ const genAt = (c, b, d) => [c[0] + Math.cos(b * D2R) * d / 110540, c[1] + Math.s
 // and mostly ended with nothing. Now: a saved offline region if it covers the route, else the second server — roads only, about a
 // second — and the card says so.
 const genTrailOnly = o => (o.mode || 'bike') === 'bike' && (!o.engine || o.engine === 'auto') && navigator.onLine;   // «Авто» on a bike; any other choice goes the usual way
-async function genRoads(pts) { return { ...await osrmRoute(pts), roads: true }; }
-const genTrails = (pts, o, x) => routeVia(pts, o, { ...x, trails: genTrailOnly(o) });   // the trail server or the saved region; nothing else
+// v221 (audit R04): every route a search asks for goes through one gate — at most RQ.max at a time for the whole app, however fast
+// the searches follow one another. A new search stops the one before it (x.sig): what waits is dropped, what was sent is cut off and
+// gives its place back at once (a request that does not react to the stop — after 10 s).
+const RQ = { max: 4, run: 0, q: [], top: 0 };
+function rqNext() { while (RQ.run < RQ.max && RQ.q.length) RQ.q.shift()(); }
+function rqRun(sig, fn) {
+  if (sig && sig.aborted) return Promise.reject(cancelErr());
+  return new Promise((res, rej) => {
+    const drop = () => { const i = RQ.q.indexOf(go); if (i >= 0) RQ.q.splice(i, 1); rej(cancelErr()); };
+    const go = () => {
+      let held = true; const free = () => { if (held) { held = false; RQ.run--; rqNext(); } };
+      RQ.top = Math.max(RQ.top, ++RQ.run);
+      if (sig) { sig.removeEventListener('abort', drop); sig.addEventListener('abort', () => { rej(cancelErr()); setTimeout(free, 10000); }, { once: true }); }
+      Promise.resolve().then(fn).then(v => { free(); res(v); }, e => { free(); rej(e); });
+    };
+    if (sig) sig.addEventListener('abort', drop, { once: true });
+    RQ.q.push(go); rqNext();
+  });
+}
+const genRoads = (pts, o, x) => rqRun(x && x.sig, async () => ({ ...await osrmRoute(pts, 'bike', x && x.sig), roads: true }));
+const genTrails = (pts, o, x) => rqRun(x.sig, () => routeVia(pts, o, { ...x, trails: genTrailOnly(o) }));   // the trail server or the saved region; nothing else
 async function genRoute(pts, o, x) {
-  if (!genTrailOnly(o)) return routeVia(pts, o, x);
-  const mem = x.mem || {}; if (mem.down) { try { return await genRoads(pts); } catch {} }   // it has failed in this very search: not waited for again
+  if (!genTrailOnly(o)) return rqRun(x.sig, () => routeVia(pts, o, x));   // v221 (R01): an engine picked by hand is never swapped for another
+  const mem = x.mem || {}; if (mem.down) { try { return await genRoads(pts, o, x); } catch (e) { if (isCancel(e)) throw e; } }   // it has failed in this very search: not waited for again
   try { return await genTrails(pts, o, x); } catch (e) {
-    if (brDown(e)) mem.down = true; else if (!x.any) throw e;   // «no road near this point» is an answer: the caller moves the point
-    try { return await genRoads(pts); } catch { throw e; }
+    if (isCancel(e)) throw e;
+    if (brDown(e)) { mem.down = true; mem.t = Date.now(); } else if (!x.any) throw e;   // «no road near this point» is an answer: the caller moves the point
+    try { return await genRoads(pts, o, x); } catch (e2) { throw isCancel(e2) ? e2 : e; }
   }
 }
-const brNet = e => !!e && !e.status && (e.name === 'TypeError' || /failed to fetch|load failed|network/i.test(e.message || ''));
-const brHung = e => !!e && (e.name === 'AbortError' || /abort|timeout/i.test(e.message || ''));
-const brDown = e => brBusy(e) || brNet(e) || brHung(e) || (!!e && (e.status === 403 || e.status >= 500));
+// the same with the search's own stop signal; my — the search or the batch it belongs to
+const genStop = my => (my && my.sig) || null;
+// (v221: a trail server that has just failed is not asked again for each of the next routes of this search — for 20 s)
+const genWith = (my, f = genRoute) => (pts, o, x) => { const m = my && my.mem, mem = !my ? {} : m && !(m.down && Date.now() - m.t > 20000) ? m : (my.mem = {}); return f(pts, o, { mem, ...x, sig: genStop(my) }); };
+const brNet = e => !!e && (e.code === 'NETWORK' || (!e.code && !e.status && (e.name === 'TypeError' || /failed to fetch|load failed|network/i.test(e.message || ''))));
+const brHung = e => !!e && (e.code === 'TIMEOUT' || e.name === 'AbortError' || (!e.code && /abort|timeout/i.test(e.message || '')));
+const brBad = e => !!e && e.code === 'BAD_PAYLOAD';
+const brDown = e => !isCancel(e) && (brBusy(e) || brNet(e) || brHung(e) || brBad(e) || (!!e && (e.status === 403 || e.status >= 500)));
 const genErr = e => brBusy(e) ? PR3('сервер маршрутов сейчас перегружен', 'the route server is overloaded now', 'שרת המסלולים עמוס כרגע')
   : brNet(e) ? PR3('нет связи с сервером маршрутов', 'no connection to the route server', 'אין חיבור לשרת המסלולים')
-  : brHung(e) ? PR3('сервер маршрутов не отвечает', 'the route server does not answer', 'שרת המסלולים לא עונה') : (e && e.message) || String(e);
+  : brHung(e) ? PR3('сервер маршрутов не отвечает', 'the route server does not answer', 'שרת המסלולים לא עונה')
+  : brBad(e) ? PR3('сервер маршрутов прислал непонятный ответ', 'the route server sent a broken answer', 'שרת המסלולים שלח תשובה פגומה') : (e && e.message) || String(e);
 const ROADS_WARN = () => PR3('сервер троп не ответил — построено только по дорогам', 'the trail server did not answer — built on roads only', 'שרת השבילים לא ענה — נבנה בכבישים בלבד');
+const SPARE_WARN = () => PR3('сервер троп не ответил — построено встроенным движком', 'the trail server did not answer — built by the built-in engine', 'שרת השבילים לא ענה — נבנה במנוע המובנה');
+// v221 (audit R02): the one warning about a route that did not come from the engine and the profile asked for. Every way a route is
+// built passes the marks on (genGot), every place that shows it, starts it or saves it says so (engWarn).
+const engWarn = r => !r ? '' : r.roads ? ROADS_WARN() : r.spare ? SPARE_WARN() : r.sub ? SUB_WARN(r.sub) : '';
+const genGot = r => ({ line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, roads: r.roads, spare: r.spare, osrmSteps: r.osrmSteps });
 async function genLoopAt(me, th, L, o, sp = 90, rt = genRoute) {   // sp: how far round the circle the side points are (v184: other shapes)
   let r = L / (2 * Math.PI) * 0.8, best = null, t = th, R = {};
   for (let k = 0; k < 3; k++) {
     const C = genAt(me, t, r), pts = [me, genAt(C, t - sp, r), genAt(C, t, r), genAt(C, t + sp, r), me];
-    let res; try { res = noSpurs(await rt(pts, o, { quiet: true, timeout: 30000 }), pts.slice(1, 4)); } catch (e) { if (best) break; throw e; }   // v161: no tails; v216: a loop already found is kept
+    let res; try { res = noSpurs(await rt(pts, o, { quiet: true, timeout: 30000 }), pts.slice(1, 4)); } catch (e) { if (best && !isCancel(e)) break; throw e; }   // v161: no tails; v216: a loop already found is kept
     const len = cumDist(res.coords).pop(), x = { ...res, len, rep: repShare(res.coords) }; x.cost = loopCost(x, L, o);
     if (!best || x.cost < best.cost) best = x;
     if (lenOK(len, L)) { if (x.rep <= REP_OK) break; t += 15; }   // v216: the length is right but much is ridden twice — turned a little
@@ -10570,17 +10870,17 @@ async function genBuilt(q, me, my) {
   if (q.type !== 'loop') (q.dir != null ? [-15, 15] : q.type === 'one' ? [60, 180, 300] : [60, 180]).forEach(x => V.push({ loop: false, th: base + x }));
   const out = [], again = []; let err = null, i = 0, bad = 0;
   const one = async (v, rt) => {
-    const r = v.loop ? await genLoopAt(me, v.th, L, o, v.sp, rt) : await genOneAt(me, v.th, L, o, rt);
+    const f = genWith(my, rt), r = v.loop ? await genLoopAt(me, v.th, L, o, v.sp, f) : await genOneAt(me, v.th, L, o, f);
     if (!r || !genLive(my)) return;
     let name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
     const same = out.filter(x => x.name === name || x.name.startsWith(name + ' · ')).length; if (same) name += ' · ' + (same + 1);   // v184: several the same way
-    const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, roads: r.roads, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
+    const it = genItem({ kind: 'gen', name, ...genGot(r), opts: o, ow: null }, me);
     const twin = out.findIndex(x => x.loop === it.loop && Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 300);   // v184: the same roads twice — kept once
     if (twin >= 0) { if (!out[twin].roads || it.roads) return; out.splice(twin, 1); }   // v220: the trail server's one is the better
     out.push(it); genAdd(my, 'built', out); genRenderList();
     // v177: wrong-way stretches from OpenStreetMap; v184: checked after the route is shown — its queue waits behind the
     // big OpenStreetMap searches, and the list (and «Ещё варианты») waited for it for minutes
-    if (/^BRouter/.test(r.engine || '')) Promise.race([owViol(r.coords), new Promise(z => setTimeout(z, 30000, null))]).catch(() => null)
+    if (/^BRouter/.test(r.engine || '')) Promise.race([owViol(r.coords, genStop(my)), new Promise(z => setTimeout(z, 30000, null))]).catch(() => null)
       .then(ow => { if (ow && ow.length && genLive(my)) { it.ow = ow; genAdd(my, 'built', out); genRenderList(); } });
   };
   const worker = async () => {
@@ -10603,7 +10903,8 @@ async function genBuilt(q, me, my) {
 }
 async function genMore() {
   if (!Gen.q || !Gen.me) return;
-  Gen.turn++; const my = { s: Gen.seq, b: ++Gen.bt }; Gen.st.built = 'run'; genRenderList();   // the batch still running (if any) is dropped
+  Gen.turn++; if (Gen.bac) Gen.bac.abort(); Gen.bac = new AbortController(); Gen.t0 = Date.now();
+  const my = { s: Gen.seq, b: ++Gen.bt, sig: Gen.bac.signal }; Gen.st.built = 'run'; genRenderList();   // the batch still running (if any) is dropped
   await genJob(my, 'built', Gen.q.to ? genBuiltHome(Gen.q, Gen.me, my) : Gen.q.via ? genBuiltVia(Gen.q, Gen.me, my) : Gen.q.area ? genBuiltArea(Gen.q, Gen.me, my) : genBuilt(Gen.q, Gen.me, my));
 }
 const genSrcTxt = it => it.kind === 'gen' ? tr('Построен') + (it.loop ? ' · ' + tr('кольцо') : '') : it.kind === 'mine' ? (it.ride ? PR3('Моя поездка', 'My ride', 'הרכיבה שלי') : tr('Мой'))
@@ -10619,7 +10920,7 @@ function genRenderList() {
   $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
   $('#gen-more').disabled = false;   // v184: never off — a press while routes are being built starts a new batch at once
   const lvT = it => { if (!q.diff || q.diff === 'any' || it.kind === 'rk' && it.diff) return ''; const l = genLevel(it); return ' · ' + (l == null ? PR3('сложность неизвестна', 'difficulty unknown', 'רמת קושי לא ידועה') : DIFF_N()[l]); };
-  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${lvT(it)}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.roads ? ' · ⚠ ' + ROADS_WARN() : it.sub ? ' · ⚠ ' + SUB_WARN(it.sub) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
+  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${lvT(it)}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${engWarn(it) ? ' · ⚠ ' + engWarn(it) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
     || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
   const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
   $$('#gen-list [data-gg]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.gg]); });
@@ -10662,15 +10963,15 @@ function genVoice(q) {
    sum of the distances to the foci), on the left and on the right of the straight line, resized until the length fits. ---- */
 // where you are, without a toast (for the questions); the last fix of the last 30 min when GPS has none
 function planStartQuiet() { const sf = startFix(); return sf && !sf.age ? sf.ll : null; }   // v174: «here» only with a fresh fix (the generator offers the last point itself)
-async function genHomeVia(me, H, L, phi, o) {
+async function genHomeVia(me, H, L, phi, o, rt = genRoute) {
   const c = hav(me, H) / 2, th = bearing(me, H), C = genAt(me, th, c);
   let a = Math.max(L / 1.3 / 2, c * 1.08), best = null, lastErr = null;
   for (let k = 0; k < 4; k++) {
     const b = Math.sqrt(Math.max(1, a * a - c * c)), x = a * Math.cos(phi * D2R), y = b * Math.sin(phi * D2R);
     const P = genAt(genAt(C, th, x), th + 90, y);
     let res;
-    try { res = noSpurs(await genRoute([me, P, H], o, { quiet: true, timeout: 30000 }), [P]); }
-    catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }   // no way near the point: a little closer to the straight line
+    try { res = noSpurs(await rt([me, P, H], o, { quiet: true, timeout: 30000 }), [P]); }
+    catch (e) { if (isCancel(e)) throw e; lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }   // no way near the point: a little closer to the straight line
     const len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, P };
     if (Math.abs(len - L) / L <= 0.12) break;
@@ -10682,15 +10983,15 @@ async function genHomeVia(me, H, L, phi, o) {
 // v186: «Туда и обратно — кольцом» to the place of «Маршрут сюда»: out through a point on one side of the straight line, back
 // through a point on the other side (points on an ellipse whose foci are you and the place, as «Домой — разными дорогами»),
 // resized until the length fits; ten pairs of sides, turned a little on «Ещё варианты».
-async function genViaLoop(me, P, L, p1, p2, o) {
+async function genViaLoop(me, P, L, p1, p2, o, rt = genRoute) {
   const c = hav(me, P) / 2, th = bearing(me, P), C = genAt(me, th, c);
   const at = (a, phi) => { const b = Math.sqrt(Math.max(1, a * a - c * c)); return genAt(genAt(C, th, a * Math.cos(phi * D2R)), th + 90, b * Math.sin(phi * D2R)); };
   let a = Math.max(L / 1.3 / 4, c * 1.08), best = null, lastErr = null;
   for (let k = 0; k < 4; k++) {
     const A = at(a, p1), B = at(a, p2);
     let res;
-    try { res = noSpurs(await genRoute([me, A, P, B, me], o, { quiet: true, timeout: 30000 }), [A, B], [P]); }
-    catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }
+    try { res = noSpurs(await rt([me, A, P, B, me], o, { quiet: true, timeout: 30000 }), [A, B], [P]); }
+    catch (e) { if (isCancel(e)) throw e; lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }
     const len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, A, B };
     if (Math.abs(len - L) / L <= 0.12) break;
@@ -10707,8 +11008,8 @@ async function genBuiltVia(q, me, my) {
     while (i < V.length) {
       const [p1, p2] = V[i++]; if (!genLive(my)) return;
       try {
-        const r = await genViaLoop(me, P, L, p1, p2, o); if (!r || !genLive(my)) continue;
-        const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
+        const r = await genViaLoop(me, P, L, p1, p2, o, genWith(my)); if (!r || !genLive(my)) continue;
+        const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, ...genGot(r), opts: o }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same roads twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }
         out.push(it); genAdd(my, 'built', out); genRenderList();
@@ -10722,10 +11023,10 @@ async function genBuiltVia(q, me, my) {
 async function genBuiltHome(q, me, my) {
   const o = genOpts(q), H = q.to, out = [], t = Gen.turn || 0;
   let direct = null, err = null;
-  if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await genRoute([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
+  if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await genWith(my)([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { if (isCancel(e)) return out; err = e; } }
   if (!genLive(my)) return out;
   const toPt = q.type === 'topt', W = toPt ? PR3('Туда', 'There', 'לשם') : tr('Домой');   // v186: to the place of «Маршрут сюда»
-  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, scale: direct.scale, sub: direct.sub, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
+  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), ...genGot(direct), opts: o }, me)); genAdd(my, 'built', out); genRenderList(); }
   const dl = direct ? cumDist(direct.coords).pop() : hav(me, H) * 1.3;
   const L = q.short ? dl * 1.3 : q.km * 1000;
   if (L < hav(me, H) * 1.15) return out;   // asked shorter than the way home: the shortest is the answer
@@ -10736,8 +11037,8 @@ async function genBuiltHome(q, me, my) {
     while (i < V.length) {
       const phi = V[i++]; if (!genLive(my)) return;
       try {
-        const r = await genHomeVia(me, H, L, phi, o); if (!r || !genLive(my)) continue;
-        const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps }, me);
+        const r = await genHomeVia(me, H, L, phi, o, genWith(my)); if (!r || !genLive(my)) continue;
+        const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, ...genGot(r), opts: o }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same way twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }   // two detours the same way round: told apart
         out.push(it); genAdd(my, 'built', out); genRenderList();
@@ -10802,13 +11103,13 @@ function areaShow(poly) {
 }
 // loops / one-way rides on the area's roads: the points of the loop are kept inside it; the best of a few sizes by length and by
 // how much of it lies inside
-async function genAreaLoop(me, th, L, o, poly, cen, loop) {
+async function genAreaLoop(me, th, L, o, poly, cen, loop, rt = genRoute) {
   let r = loop ? L / (2 * Math.PI) * 0.8 : L * 0.72, best = null;
   for (let k = 0; k < 3; k++) {
     let pts;
     if (loop) { const C = genAt(me, th, r); pts = [me, genAt(C, th - 90, r), genAt(C, th, r), genAt(C, th + 90, r), me].map((p, i) => i === 0 || i === 4 ? p : intoArea(p, poly, cen)); }
     else pts = [me, intoArea(genAt(me, th, r), poly, cen)];
-    const res = noSpurs(await genRoute(pts, o, { quiet: true, timeout: 30000 }), loop ? pts.slice(1, 4) : null), len = cumDist(res.coords).pop(), ins = insideFrac(res.coords, poly);
+    const res = noSpurs(await rt(pts, o, { quiet: true, timeout: 30000 }), loop ? pts.slice(1, 4) : null), len = cumDist(res.coords).pop(), ins = insideFrac(res.coords, poly);
     const sc = Math.abs(len - L) / L + (1 - ins) * 2 + (loop ? repShare(res.coords) : 0);   // v216: ridden twice counts too
     if (!best || sc < best.sc) best = { ...res, len, ins, sc };
     if (Math.abs(len - L) / L <= 0.12 && ins >= .85) break;
@@ -10817,12 +11118,12 @@ async function genAreaLoop(me, th, L, o, poly, cen, loop) {
   return best;
 }
 // a loop along the area's edge: six points spread along it (15 % in from the edge), starting at the one nearest to you
-async function genEdgeLoop(me, poly, cen, o, back) {
+async function genEdgeLoop(me, poly, cen, o, back, rt = genRoute) {
   const per = areaPerim(poly), n = 6, pts = [];
   const along = d => { let acc = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], s = hav(a, b); if (acc + s >= d) { const k = s ? (d - acc) / s : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; } acc += s; } return poly[0]; };
   let d0 = 0, bd = Infinity; for (let d = 0; d < per; d += per / 60) { const q = along(d), x = hav(q, me); if (x < bd) { bd = x; d0 = d; } }
   for (let i = 1; i <= n; i++) { const q = along((d0 + (back ? -1 : 1) * per * i / (n + 1) + per * 2) % per); pts.push(intoArea([q[0] + (cen[0] - q[0]) * .15, q[1] + (cen[1] - q[1]) * .15], poly, cen)); }
-  const res = noSpurs(await genRoute([me, ...pts, me], o, { quiet: true, timeout: 30000 }), pts);
+  const res = noSpurs(await rt([me, ...pts, me], o, { quiet: true, timeout: 30000 }), pts);
   return { ...res, len: cumDist(res.coords).pop(), ins: insideFrac(res.coords, poly) };
 }
 async function genBuiltArea(q, me, my) {
@@ -10837,12 +11138,12 @@ async function genBuiltArea(q, me, my) {
     while (i < V.length) {
       const v = V[i++]; if (!genLive(my)) return;
       try {
-        const r = v.edge ? await genEdgeLoop(me, poly, cen, o, v.edge === 2) : await genAreaLoop(me, v.th, L, o, poly, cen, v.loop);
+        const r = v.edge ? await genEdgeLoop(me, poly, cen, o, v.edge === 2, genWith(my)) : await genAreaLoop(me, v.th, L, o, poly, cen, v.loop, genWith(my));
         if (!r || !genLive(my)) continue;
         // the same way twice (a small area gives few): kept once
         if (out.some(x => Math.abs(x.len - r.len) < r.len * .03 && hav(x.mid, genItem({ line: r.coords }, me).mid) < 150)) continue;
         const name = v.edge ? tr('Кольцо по краю участка') + (v.edge === 2 ? ' · ' + tr('в другую сторону') : '') : (v.loop ? tr('Кольцо в участке') : tr('В участке')) + ' · ' + tr(genDirWord(v.th));
-        out.push(genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, inA: r.ins }, me));
+        out.push(genItem({ kind: 'gen', name, ...genGot(r), opts: o, inA: r.ins }, me));
         genAdd(my, 'built', out); genRenderList();
       } catch (e) { err = e; }
     }
@@ -11031,8 +11332,8 @@ async function genToStart(it) {
   try {
     const o = curOpts(), r = await routeVia([me, it.start], o, { quiet: true });
     try { clearCandidate(); } catch {}
-    const start = () => { Nav.set({ name: tr('До старта') + ': ' + it.name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true }); setFollow(true); };
-    routeView({ kind: 'plan', kindTxt: tr('Путь до старта') + ' · ' + it.name, name: tr('До старта') + ': ' + it.name, line: r.coords }, () => rkPreview(it, null), start);   // v180
+    const start = () => { Nav.set({ name: tr('До старта') + ': ' + it.name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...engMark(r) }); setFollow(true); engSay(r); };
+    routeView({ kind: 'plan', kindTxt: tr('Путь до старта') + ' · ' + it.name, name: tr('До старта') + ': ' + it.name, line: r.coords, roads: r.roads, spare: r.spare, sub: r.sub }, () => rkPreview(it, null), start);   // v180
   } catch (e) { toast(tr('Не удалось построить путь до старта') + ': ' + e.message, 5000); }
 }
 function rkOpenSite(it) { const a = document.createElement('a'); a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
@@ -11090,7 +11391,7 @@ async function unzipRoute(buf) {
   throw new Error('в архиве нет файла маршрута');
 }
 // v151 (audit R15): how big an imported file may be (a phone runs out of memory long before a desktop does)
-const IMP = { file: 50e6, backup: 200e6, unzip: 50e6, pts: 300000 };
+const IMP = { file: 50e6, backup: 1e9, unzip: 50e6, pts: 300000 };
 const mb = n => Math.round(n / 1e6);
 function impTooBig(f, max) { if (f && f.size > max) throw new Error(PR3(`файл слишком большой: ${mb(f.size)} МБ, можно до ${mb(max)} МБ`, `the file is too big: ${mb(f.size)} MB, up to ${mb(max)} MB`, `הקובץ גדול מדי: ${mb(f.size)} MB, עד ${mb(max)} MB`)); }
 function impTooMany(n) { if (n > IMP.pts) throw new Error(PR3(`слишком много точек: ${n}, можно до ${IMP.pts}`, `too many points: ${n}, up to ${IMP.pts}`, `יותר מדי נקודות: ${n}, עד ${IMP.pts}`)); }
@@ -11262,13 +11563,13 @@ async function routesFromInput(raw) {
     const prof = u.searchParams.get('profile') || '';
     toast(PR3('Строю маршрут по точкам OsmAnd под ', 'Planning the route by the OsmAnd points for ', 'בונה מסלול לפי נקודות OsmAnd עבור ') + tr(BIKES[RO.bike].name) + '…', 3000);
     const r = await routeVia([a, ...via, b], curOpts());
-    return [{ name: 'OsmAnd' + (/bic|bike/.test(prof) ? ' · вело' : '') + ' → ' + b[0].toFixed(4) + ', ' + b[1].toFixed(4), coords: r.coords }];
+    return [{ name: 'OsmAnd' + (/bic|bike/.test(prof) ? ' · вело' : '') + ' → ' + b[0].toFixed(4) + ', ' + b[1].toFixed(4), coords: r.coords, warn: engWarn(r) }];
   }
   if (/(^|\.)google\.[a-z.]+$/.test(h) && u.pathname.includes('/maps/dir')) {
     const { pts, label } = await googlePoints(u);
     toast('Перестраиваю маршрут Google под ' + BIKES[RO.bike].name + '…', 3000);
     const r = await routeVia(pts, curOpts());
-    return [{ name: 'Google Maps → ' + label, coords: r.coords }];
+    return [{ name: 'Google Maps → ' + label, coords: r.coords, warn: engWarn(r) }];
   }
   if (/(^|\.)google\.[a-z.]+$/.test(h) && (u.pathname.startsWith('/maps') || u.searchParams.get('q'))) {
     // One place (a pin, a search, a shared location): a route from where the rider is now to it.
@@ -11276,7 +11577,7 @@ async function routesFromInput(raw) {
     if (!GPS.fix) { startGPS(); throw new Error('в ссылке одна точка — нужен GPS, чтобы построить маршрут от вас. Подождите, пока появится GPS, и повторите'); }
     toast(PR3('Строю маршрут до точки из Google под ', 'Planning the route to the Google point for ', 'בונה מסלול לנקודה מ-Google עבור ') + tr(BIKES[RO.bike].name) + '…', 3000);
     const r = await routeVia([[GPS.fix.lat, GPS.fix.lon], ll], curOpts());
-    return [{ name: 'Google Maps → ' + (label ? label.split(',')[0] : ll.map(v => v.toFixed(4)).join(', ')), coords: r.coords }];
+    return [{ name: 'Google Maps → ' + (label ? label.split(',')[0] : ll.map(v => v.toFixed(4)).join(', ')), coords: r.coords, warn: engWarn(r) }];
   }
   if (h === 'github.com' && u.pathname.includes('/blob/')) u = new URL('https://raw.githubusercontent.com' + u.pathname.replace('/blob/', '/'));
   else if (/(^|\.)dropbox\.com$/.test(h)) { u.hostname = 'dl.dropboxusercontent.com'; u.searchParams.delete('dl'); }
@@ -11329,7 +11630,7 @@ async function importInput(raw) {
     const items = await routesFromInput(raw);
     if (!items.length) throw new Error('в файле нет треков или маршрутов');
     let host = 'вставка'; try { host = new URL(raw.trim()).hostname.replace(/^www\./, ''); } catch {}
-    for (const it of items) await saveRoute(it.name, it.coords, 'Ссылка: ' + host, it.wpts);
+    for (const it of items) await saveRoute(it.name, it.coords, 'Ссылка: ' + host + (it.warn ? ' · ⚠ ' + it.warn : ''), it.wpts);
     st.textContent = `Добавлено маршрутов: ${items.length} — они в списке «Сохранённые маршруты» ниже.`;
     $('#url-in').value = '';
     preview(items[0].coords, css('--route'));
@@ -11337,6 +11638,7 @@ async function importInput(raw) {
   } catch (e) { st.textContent = 'Не получилось: ' + e.message; }
   finally { btn.disabled = false; }
 }
+importInput = Busy.wrap('job', 'добавление маршрута', importInput);
 $('#url-go').onclick = () => importInput($('#url-in').value);
 // --- bulk delete of saved routes
 const rtDelReset = () => { $('#rt-delsel').textContent = 'Удалить'; delete $('#rt-delsel').dataset.armed; };
@@ -11535,7 +11837,7 @@ $('#dl-go').onclick = async () => {
 };
 $('#dl-cancel').onclick = () => DL.cancel = true;
 // v180: the built route is drawn on the map behind this panel — it was only seen after «На карту», and few found that
-$('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ kind: 'plan', kindTxt: c.engine || tr('Построенный маршрут'), name: c.name, line: c.coords, opts: c.opts }, () => { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-result').scrollIntoView({ block: 'start' }); } catch {} }, 60); }, () => navHere()); };
+$('#r-view').onclick = () => { const c = Plan.cand; if (!c) return; routeView({ kind: 'plan', kindTxt: c.engine || tr('Построенный маршрут'), name: c.name, line: c.coords, opts: c.opts, roads: c.roads, spare: c.spare, sub: c.sub }, () => { showTab('routes'); routeSeg('plan'); setTimeout(() => { try { $('#pl-result').scrollIntoView({ block: 'start' }); } catch {} }, 60); }, () => navHere()); };
 $('#r-off').onclick = () => { const c = Plan.cand && Plan.cand.coords; if (c) dlCorridor(c, $('#r-off')); };
 $('#nav-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#nav-off')); };
 $('#pre-off').onclick = () => { if (Nav.route) dlCorridor(Nav.route.coords, $('#pre-off')); };
@@ -11597,7 +11899,7 @@ $('#mb-file').onchange = async e => {
   } catch (err) { toast('Не удалось открыть MBTiles: ' + err.message, 5000); }
 };
 async function renderMb() {
-  const list = await DB.all('mbtiles');
+  let list; try { list = await DB.allStrict('mbtiles'); } catch (e) { errLog('хранилище: файлы карт', e); dbFail($('#mb-list'), 'файлы карт', renderMb); return; }
   $('#mb-list').innerHTML = list.length ? list.map(r => `<div class="item"><span class="t">${esc(r.name)}</span><span class="s">${Math.round(r.size / 1048576)} МБ${MB.layers['mb:' + r.id] ? ' · подключена' : ''}</span><span class="a"><button class="btn sm pri" data-use="${esc(r.id)}">На карту</button><button class="btn sm dng" data-del="${esc(r.id)}" aria-label="${esc(tr('Удалить') + ': ' + r.name)}">×</button></span></div>`).join('') : '<div class="empty">Нет загруженных файлов.</div>';
   $$('#mb-list [data-use]').forEach(b => b.onclick = async () => {
     let key = 'mb:' + b.dataset.use;
@@ -11684,7 +11986,7 @@ window.addEventListener('online', () => setTimeout(() => runMapUpdate(false), 30
 
 (async function boot() {
   applySettings(); renderRouteOpts(); renderCompass(); enableCompass(false); renderWps(); renderRecUI(); setCompact(hudWant()); renderDash(); renderTicks(); setupElev();
-  try { await DB.open(); } catch { toast('Хранилище недоступно (приватный режим?) — данные не сохранятся', 5000); }
+  try { await DB.open(); } catch (e) { errLog('хранилище: открытие', e); toast('Хранилище недоступно (приватный режим?) — данные не сохранятся', 5000); }
   NewWays.init();
   if (String(baseKey).startsWith('mb:')) {
     try { const rec = await DB.get('mbtiles', baseKey.slice(3)); if (rec) await openMb(rec); } catch {}
@@ -12406,12 +12708,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '220';
+const APP_BUILD = '221';
+Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
-if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-24', APP_NEWS = "Если сервер троп перегружен, поиск больше не остаётся пустым: кольца строятся по дорогам через второй сервер, и это видно в списке.";
+const APP_DATE = '2026-12-24', APP_NEWS = "Надёжность: приложение не перезапускается во время поиска и загрузок, маршрут не от того сервера всегда помечен, повреждённая копия не мешает запуску.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -12435,8 +12737,9 @@ async function manualUpdate() {
     const j = await fetchJSON('version.json?t=' + Date.now(), { cache: 'no-store' }, 8000);
     if (!j || !j.build) throw new Error();
     if (String(j.build) === APP_BUILD) toast(`${tr('У вас последняя версия')} (${tr('сборка')} ${APP_BUILD})`, 3500);
-    else if (Ride.status !== 'idle' || Nav.route) { Upd.pending = true; Upd.build = String(j.build); toast(`${tr('Есть сборка')} ${j.build} — ${tr('обновлю, когда закончите поездку')}`, 4500); }   // v192 (audit)
-    else { toast(`${tr('Обновляю до сборки')} ${j.build}…`, 2500); try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) { errLog('обновление: офлайн-копия', e); } try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', null); } catch {} Life.plan('update'); Promise.resolve(Ride.persist()).catch(() => {}).finally(() => setTimeout(() => location.reload(), 600)); }   /* v153: the ride being recorded is saved first */
+    else if (ReloadGate.why('manual')) { Upd.pending = true; Upd.build = String(j.build); Upd.told = ReloadGate.why('manual'); toast(`${tr('Есть сборка')} ${j.build} — обновлю, ${ReloadGate.TXT[Upd.told]}`, 4500); }   // v192 (audit)
+    else { toast(`${tr('Обновляю до сборки')} ${j.build}…`, 2500); try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) { errLog('обновление: офлайн-копия', e); } const w = await ReloadGate.go('manual', { delay: 600, before: () => { try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', null); } catch {} } });
+      if (w) { Upd.pending = true; Upd.build = String(j.build); toast('Обновлю, ' + ReloadGate.TXT[w], 4500); } }
   } catch { toast(tr('Не удалось проверить — нет интернета?'), 3500); }
   finally { b.disabled = false; b.textContent = tr('Проверить обновление'); }
 }
@@ -12505,6 +12808,7 @@ async function newDevAll() {
   $('#nd-stat').textContent = tr(bad ? 'Скачано не всё — нажмите «Скачать всё» ещё раз, уже скачанное не повторится' : 'Всё скачано — это устройство готово как прежнее');
   if (!bad) lsSet('newdevDone', 1);
 }
+newDevAll = Busy.wrap('job', 'скачивание офлайн-карт', newDevAll, 1800000);
 $('#nd-all').onclick = newDevAll;
 $('#nd-x').onclick = () => { $('#ask-newdev').hidden = true; lsSet('newdevDone', 1); };
 $('#nd-later').onclick = () => { const m = Off.missing(); lsSet('offSkip', [...new Set([...(lsGet('offSkip', []) || []), ...m.maps.map(x => x.id), ...m.roads.map(x => x.id)])]); $('#ask-newdev').hidden = true; newDevRender(); };
@@ -12585,23 +12889,53 @@ function renderErrLog(live) { const el = $('#err-list'), h = $('#err-h'); if (!e
 $('#err-copy').onclick = async () => { const t = `Велобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (ErrLog.list().map(e => ErrLog.line(e)).join('\n') || 'Ошибок не было');
   try { await navigator.clipboard.writeText(t); toast('Журнал ошибок скопирован'); } catch { toast('Не удалось скопировать — выделите текст в списке', 3500); } };
 $('#err-clear').onclick = () => { ErrLog.clear(); renderErrLog(); toast('Журнал ошибок очищен'); };
+// v221 (audit R03): the only place where the app reloads itself — an update, settings from the account, a restored copy. Not while
+// something would be lost: a ride, a navigation, a route being searched or built, a file being read or written, an area being
+// downloaded, results or a window the rider is looking at. Asked again right before the reload (a ride started while the
+// recording was being saved cancels it); a reload put off is tried again every 15 s.
+const ReloadGate = {
+  want: new Map(), going: false,
+  TXT: { ride: 'когда закончите поездку', search: 'когда закончится поиск маршрута', job: 'когда закончится начатая работа', use: 'когда отложите телефон' },
+  finding(o) { return Object.values(o.st || {}).includes('run') && !(o.t0 && Date.now() - o.t0 > 240000); },   // a search is waited for up to 4 min
+  // null — nothing is in the way
+  why(kind) {
+    const moving = Date.now() - Upd.mv < 120000, navOn = !!Nav.route && Nav.route.total - Nav.progress > 60;
+    // v172 (audit 3): never during a ride (a stop / pause included) or a navigation. A route ridden to the finish but not closed with
+    // «Завершить» does not hold an update back
+    if (Ride.status !== 'idle' || (kind === 'update' ? navOn || (moving && !!Nav.route) : !!Nav.route)) return 'ride';
+    const j = Busy.job(); if ((j && j.kind === 'search') || this.finding(Gen) || this.finding(Ready)) return 'search';
+    if (j || (kind !== 'sync' && Sync.busy) || DL.running) return 'job';
+    if (kind !== 'manual' && kind !== 'restore' && Date.now() - Busy.touch < 180000) {
+      const a = document.activeElement, shown = q => { const el = $(q); return !!el && !el.hidden && el.getClientRects().length > 0; };
+      if ((a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range|button)$/.test(a.type)) || $$('.ask').some(x => !x.hidden) || shown('#nr-pv') || (Gen.items.length && shown('#gen-res')) || (Plan.cand && shown('#pl-result')) || (AB.vars.length && !$('#sheet-ab').hidden)) return 'use';
+    }
+    return null;
+  },
+  reload() { location.reload(); },
+  // resolves to the reason when it was put off, to null when the page is being reloaded
+  async go(kind, o = {}) {
+    this.want.set(kind, o); if (this.going) return null;
+    let w = this.why(kind); if (w) return w;
+    this.going = true;
+    try {
+      if (o.delay) await new Promise(z => setTimeout(z, o.delay));
+      // the ride being recorded is saved first, so nothing since the last 20-second save is lost
+      if (!(w = this.why(kind))) { await Promise.race([Promise.resolve(Ride.persist()).catch(() => {}), new Promise(z => setTimeout(z, 5000))]); w = this.why(kind); }
+      if (w) return w;
+      if (o.before) o.before(); this.want.clear(); Life.plan(kind === 'manual' ? 'update' : kind); this.reload(); return null;
+    } finally { this.going = false; }
+  },
+  retry() { for (const [k, o] of this.want) if (k !== 'update' && k !== 'manual' && !this.why(k)) { this.go(k, { ...o, delay: 0 }); return; } }
+};
 function applyUpdate() {
   if (!Upd.pending) return;
-  // A route ridden to the finish (but not closed with «Завершить») does not hold the update back.
-  // Held back only while really riding (recording or moving in the last 2 minutes); standing still it is safe:
-  // the ride is kept on the phone and navigation continues by itself after the reload.
-  const moving = Date.now() - Upd.mv < 120000, navOn = !!Nav.route && Nav.route.total - Nav.progress > 60;
-  // v172 (audit 3): never during a ride (a stop / pause included) or a navigation — it waits until both are finished
-  const busyRide = Ride.status !== 'idle' || navOn || (moving && !!Nav.route);
-  if (busyRide) { if (!Upd.told) { Upd.told = true; toast('Вышла новая версия — обновлю, когда закончите поездку', 4500); } return; }
-  Upd.pending = false;
-  try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', Upd.build); } catch {}
-  // A paused / auto-paused ride: its copy is written first, so nothing since the last 20-second save is lost.
-  Life.plan('update'); Promise.resolve(Ride.persist()).catch(() => {}).finally(() => location.reload());
+  const w = ReloadGate.why('update');
+  if (w) { if (w !== 'use' && Upd.told !== w) { Upd.told = w; toast('Вышла новая версия — обновлю, ' + ReloadGate.TXT[w], 4500); } return; }
+  ReloadGate.go('update', { before: () => { Upd.pending = false; try { lsSet('updatedFrom', APP_BUILD); lsSet('updTried', Upd.build); } catch {} } });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setInterval(() => { checkUpdate(); applyUpdate(); }, 30 * 60000);
-setInterval(applyUpdate, 15000);
+setInterval(() => { applyUpdate(); ReloadGate.retry(); }, 15000);
 setTimeout(() => checkUpdate(true), 5000);
 const JUST_UPDATED = !!lsGet('updatedFrom', null);
 { const from = lsGet('updatedFrom', null); if (from && from !== APP_BUILD) { lsSet('updatedFrom', null); toast('Приложение обновлено до новой версии', 3000); } else if (from) lsSet('updatedFrom', null); }
@@ -13372,9 +13706,9 @@ const Voice = (() => {
     const r = await routeVia([me, ...via.map(v => v.ll), dest], o, { quiet: true }); if (g !== gen) return;
     if (r.google) ensureGoogleBase();
     try { clearCandidate(); } catch {}
-    if (previewNext) { previewNext = false; close(); routeView({ kind: 'plan', kindTxt: tr('Путь') + ' · ' + name, name, line: r.coords }, () => { showTab('routes'); routeSeg('plan'); },
-      () => { Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp }); showTab('rec'); setFollow(true); centerOn(me, 16); }); return; }
-    Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp });
+    if (previewNext) { previewNext = false; close(); routeView({ kind: 'plan', kindTxt: tr('Путь') + ' · ' + name, name, line: r.coords, roads: r.roads, spare: r.spare, sub: r.sub }, () => { showTab('routes'); routeSeg('plan'); },
+      () => { Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp, ...engMark(r) }); engSay(r); showTab('rec'); setFollow(true); centerOn(me, 16); }); return; }
+    Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp, ...engMark(r) }); engSay(r);
     if (!Nav.route) throw new Error(T3('в маршруте нет точек', 'the route has no points', 'אין נקודות במסלול'));
     const dist = Nav.route.total, km = fmtKm(dist), time = fmtHM(r.gdur || rideTime({ ...r, distance: dist }, o.bike));
     showTab('rec'); setFollow(true); centerOn(me, 16);
@@ -13564,11 +13898,11 @@ $$('#u2-home [data-u2]').forEach(b => b.onclick = () => { try { U2T[b.dataset.u2
 async function u2Home() {
   if (!document.body.classList.contains('ui2')) return;
   const h = genHome(); $('#u2-home-s').textContent = h ? 'сразу, лучшей дорогой' : 'сначала задать дом';
-  let list = []; try { list = (await DB.all('routes')) || []; } catch {}
+  let list = []; try { list = (await DB.allStrict('routes')) || []; } catch (e) { errLog('хранилище: маршруты', e); $('#u2-recent').hidden = false; dbFail($('#u2-rl'), 'маршруты', u2Home); return; }
   list = list.filter(r => r && r.coords && r.coords.length > 1).sort((a, b) => (b.used || b.created || 0) - (a.used || a.created || 0)).slice(0, 3);
   const box = $('#u2-recent'); box.hidden = !list.length;
   $('#u2-rl').innerHTML = list.map(r => `<div class="it"><button class="nm" data-see="${esc(r.id)}"><b>${esc(r.name || 'Маршрут')}</b><span>${fmtKm(r.dist || cumDist(r.coords).pop())} км</span></button><button class="btn pri go" data-nav="${esc(r.id)}" aria-label="Поехали: ${esc(r.name || '')}">▶</button></div>`).join('');
-  const get = id => list.find(r => r.id === id);
+  const get = id => list.find(r => String(r.id) === String(id));
   $$('#u2-rl [data-nav]').forEach(b => b.onclick = () => { const r = get(b.dataset.nav); if (!r) return; showTab('rec'); Nav.set({ name: r.name, coords: r.coords, wpts: r.wpts, rid: r.id }); });
   $$('#u2-rl [data-see]').forEach(b => b.onclick = () => { const r = get(b.dataset.see); if (r) routeView({ kind: 'mine', id: r.id, name: r.name, line: r.coords, wpts: r.wpts, src: r.source || '' }, () => { showTab('routes'); routeSeg('mine'); }); });
 }
