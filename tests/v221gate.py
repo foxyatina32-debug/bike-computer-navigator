@@ -86,7 +86,7 @@ async def r09(p):
         pg = t4
     else: pg = t2
     # no lock support (an old iPhone): works as before, from the last record
-    r = await pg.evaluate("(async () => { Life.clear(); const q = navigator.locks.query; navigator.locks.query = undefined; Life.prev = { id: 'x1', t: Date.now() - 3000, vis: 'visible', closed: false, ctx: 'карта', build: APP_BUILD }; Life.save({}); const m = Life.all(); m.x1 = Life.prev; localStorage.setItem(Life.K, JSON.stringify(m)); Life.record(APP_BUILD); await new Promise(z => setTimeout(z, 8500)); navigator.locks.query = q; return Life.list().map(e => e.why); })()")
+    r = await pg.evaluate("(async () => { Life.clear(); const P = LockManager.prototype, q = P.query; P.query = undefined; Life.prev = { id: 'x1', t: Date.now() - 3000, vis: 'visible', closed: false, ctx: 'карта', build: APP_BUILD }; Life.save({}); const m = { [Life.id]: Life.get(), x1: Life.prev }; localStorage.setItem(Life.K, JSON.stringify(m)); Life.record(APP_BUILD); await new Promise(z => setTimeout(z, 8500)); P.query = q; return Life.list().map(e => e.why); })()")
     check('R09.7 a browser without locks: a record that nobody answers for — «not known», not «fell over» (v222)', r == ['unknown'], r)
     c = await pg.evaluate("(() => { const k = Gen.st; Gen.st = { ...k, built: 'run' }; const c = Life.ctx(); Gen.st = k; return c; })()")
     check('R09.8 the log names the phase of the search and the number of requests, no coordinates', 'построение' in c and 'запросов' in c and '32.' not in c and '34.' not in c, c)
