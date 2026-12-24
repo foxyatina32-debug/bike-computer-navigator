@@ -222,8 +222,23 @@ async def h(p):
     check('R05 the copy reads rides and routes a few at a time', {x[0] for x in r['n']} == {'rides', 'routes'} and all(0 < x[1] <= 25 for x in r['n']) and r['t'] == 2 and r['w'] == 6, r)
     check('H no JS errors', not errs(log), errs(log)[:3]); await b.close()
 
+async def ui(p):   # what the older tests in the new view showed: cut words, a button over a name, small targets
+    NM = 'Кольцо на восток через лес и вдоль ручья'
+    for i, (new, w, h_) in enumerate([(0, 320, 568), (0, 390, 844), (1, 320, 568), (1, 390, 844)]):
+        b, ctx, pg, log = await open_app(p, serve(8471 + i) + '?lang=ru', Mocks(), viewport=(w, h_), old=not new, storage=[['velo:ui2force', 'true']] if new else None); v = f"{'new' if new else 'old'} view, {w} px"
+        r = await pg.evaluate("(() => { const e = document.getElementById('hello'); e.innerHTML = '<i>🌇</i><span><b>Добрый вечер!</b><small>Хорошей поездки!</small></span>'; e.hidden = false; const a = e.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(e.querySelector('b')); const q = t.getBoundingClientRect(); e.hidden = true; return [Math.round(q.right), Math.round(a.right)]; })()")
+        check(f'UI {v}: the greeting stays inside its card', 0 < r[0] <= r[1], r)
+        await pg.evaluate("n => DB.put('routes', { id: 'a', name: n, created: 1, dist: 12900, asc: 39, source: 'Построенный: OSRM', eng: { roads: true }, coords: Array.from({ length: 40 }, (_, i) => [32 + i * .002, 34.9, 20]), wpts: [] }).then(() => { showTab('routes'); routeSeg('mine'); })", NM); await pg.wait_for_timeout(900)
+        r = await pg.evaluate("(() => { const it = document.querySelector('#rt-list .rtit'), R = e => e.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(it.querySelector('.t')); const q = [...t.getClientRects()], B = [...it.querySelectorAll('.a button')].map(R), I = R(it); return { over: B.filter(x => q.some(y => x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top)).length, n: B.length, in: B.every(x => x.left >= I.left && x.right <= I.right + 1), hit: B.some((x, i) => i && x.left < B[i - 1].right) }; })()")
+        check(f'UI {v}: a route in the list: no button over its name, all inside, none over another', r == {'over': 0, 'n': 3, 'in': True, 'hit': False}, r)
+        if new:
+            await pg.evaluate("showTab('rec'); Ride.start()"); await pg.wait_for_timeout(1000)
+            r = await pg.evaluate("(() => { const $1 = q => document.querySelector(q), R = q => $1(q).getBoundingClientRect(), a = $1('#u2-at'), u = R('#u2-up'), x = u.left + u.width / 2, at = y => { const h = document.elementFromPoint(x, y); return !!h && !!h.closest('#u2-up'); }; return { credit: a.scrollWidth <= a.clientWidth && a.scrollHeight <= a.clientHeight + 1 && a.textContent.includes('OpenStreetMap') && R('#u2-at').bottom <= innerHeight, up: at(u.top - 5) && at(u.bottom + 5), gap: Math.round(R('#u2-stop').left - R('#u2-pause').right) }; })()")
+            check(f'UI {v}: the credit of the map is whole; the grip answers a finger 44 px tall; ■ apart from ❚❚', r['credit'] and r['up'] and r['gap'] >= 10, r)
+        check(f'UI {v}: no JS errors', not errs(log), errs(log)[:3]); await b.close()
+
 async def main():
-    parts = {'a/1': lambda p: a(p, 1), 'a/0': lambda p: a(p, 0), 'b': b_, 'c': c, 'de': de, 'f': f, 'g': g, 'h': h}
+    parts = {'a/1': lambda p: a(p, 1), 'a/0': lambda p: a(p, 0), 'b': b_, 'c': c, 'de': de, 'f': f, 'g': g, 'h': h, 'ui': ui}
     async with async_playwright() as p:
         for k in sys.argv[1:] or parts: await parts[k](p)
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)

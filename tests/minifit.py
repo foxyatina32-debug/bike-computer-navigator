@@ -18,7 +18,7 @@ async def main():
     url = serve(9191)
     async with async_playwright() as p:
         for lang, (w, h) in (('ru', (430, 932)), ('ru', (390, 844)), ('ru', (375, 667)), ('ru', (320, 568)), ('he', (390, 844)), ('en', (375, 667))):
-            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), viewport=(w, h))
+            b, ctx, pg, log = await open_app(p, url + f'?lang={lang}', Mocks(), viewport=(w, h), old=True)   # the small panel of the old view
             await pg.wait_for_timeout(1200); await pg.add_style_tag(content=WIDE)
             await pg.evaluate(f"Nav.set({{name: 'T', coords: {json.dumps(ROUTE)}, noAsk: true}})"); await pg.wait_for_timeout(500)
             await pg.evaluate("Ride.start(); Ride.dist = 17100; Ride.movingMs = 4651000; Nav.showRemaining(6210, 0); renderRecUI(); renderDash()"); await pg.wait_for_timeout(400)

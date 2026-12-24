@@ -46,7 +46,7 @@ async def main():
             check(f'no JS errors ({w}×{h})', not log['errors'], log['errors'][:3])
             await b.close()
         # ---- 3. the smallest iPhone
-        b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), viewport=(320, 568))
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), viewport=(320, 568), old=True)
         await pg.evaluate(SEED); await pg.evaluate("Ride.start()"); await pg.wait_for_timeout(1200)
         a = await pg.evaluate("(() => { const e = document.getElementById('attr'); return [e.scrollWidth, e.clientWidth, e.offsetHeight > 0]; })()")
         check('3. [320×568] the map credit on the ride panel is not cut', a[2] and a[0] <= a[1] + 1, a)

@@ -1,7 +1,7 @@
 # Regression tests for bugs found in the QA audit (2026-10-18). Run: python3 tests/regression.py
 import asyncio, sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, press_pause, press_stop
 from playwright.async_api import async_playwright
 RES = []
 def check(name, ok, info=''):
@@ -16,21 +16,21 @@ async def main():
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', m)
         # 1. Distance ridden during a manual pause must not be added on resume (also across a reload).
         await pg.click('#m-play'); lat = await move(ctx, pg, 32.09, 6)
-        await pg.click('#c-play'); d1 = await pg.evaluate('Ride.dist'); lat = await move(ctx, pg, lat, 10)
-        await pg.click('#c-play'); await pg.evaluate('Ride.persist()'); await pg.wait_for_timeout(300)
+        await press_pause(pg); d1 = await pg.evaluate('Ride.dist'); lat = await move(ctx, pg, lat, 10)
+        await press_pause(pg); await pg.evaluate('Ride.persist()'); await pg.wait_for_timeout(300)
         await pg.reload(); await pg.wait_for_function('window.__appReady === true'); await pg.wait_for_timeout(800)
         lat = await move(ctx, pg, lat, 3); gain = await pg.evaluate('Ride.dist') - d1
         check('pause gap not counted (resume + reload)', gain < 25, f'{gain:.0f} m (≈55 m ridden while paused)')
         # «■ Стоп» opens one dialog: keep riding / delete (asks twice) / finish and save.
         n0 = await pg.evaluate("DB.all('rides').then(r => r.length)")
-        await pg.click('#c-stop'); await pg.wait_for_timeout(300)
+        await press_stop(pg); await pg.wait_for_timeout(300)
         info = await pg.evaluate("document.getElementById('ask-stop').hidden ? null : document.getElementById('ask-stop-info').textContent")
         await pg.click('#st-cont'); await pg.wait_for_timeout(200)
         check('stop dialog: shows the ride, «continue» keeps recording', info and 'км' in info and await pg.evaluate("Ride.status !== 'idle' && document.getElementById('ask-stop').hidden"), info)
-        await pg.click('#c-stop'); await pg.wait_for_timeout(200); await pg.click('#st-save'); await pg.wait_for_timeout(500)
+        await press_stop(pg); await pg.wait_for_timeout(200); await pg.click('#st-save'); await pg.wait_for_timeout(500)
         check('stop dialog: «finish and save» saves to History', await pg.evaluate("Ride.status") == 'idle' and await pg.evaluate("DB.all('rides').then(r => r.length)") == n0 + 1)
         await pg.evaluate("document.getElementById('c-play').click()"); lat = await move(ctx, pg, lat, 4)
-        await pg.click('#c-stop'); await pg.wait_for_timeout(200); await pg.click('#st-del'); await pg.wait_for_timeout(200)
+        await press_stop(pg); await pg.wait_for_timeout(200); await pg.click('#st-del'); await pg.wait_for_timeout(200)
         armed = await pg.evaluate("Ride.status !== 'idle' && document.querySelector('#st-del b').textContent")
         await pg.click('#st-del'); await pg.wait_for_timeout(500)
         check('stop dialog: delete asks twice, then nothing is saved', armed and 'ещё раз' in armed and await pg.evaluate("Ride.status") == 'idle' and await pg.evaluate("DB.all('rides').then(r => r.length)") == n0 + 1, armed)

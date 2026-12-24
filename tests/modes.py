@@ -2,7 +2,7 @@
 # Run: python3 tests/modes.py
 import asyncio, sys, os, json, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, press_stop
 from playwright.async_api import async_playwright
 RES = []
 SHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache')
@@ -45,7 +45,7 @@ async def main():
         for _ in range(12): lat += 0.00025; await ctx.set_geolocation({'latitude': lat, 'longitude': 34.85, 'accuracy': 5}); await pg.wait_for_timeout(1000)
         rd = await pg.evaluate("({ d: Ride.dist, max: Ride.max * 3.6 })")
         check('car: 90 km/h counted (not dropped as GPS jumps)', rd['d'] > 250 and rd['max'] > 70, rd)
-        await pg.click('#c-stop'); await pg.click('#st-save'); await pg.wait_for_timeout(300)
+        await press_stop(pg); await pg.click('#st-save'); await pg.wait_for_timeout(300)
         # voice: car gets the turn ~600 m ahead, bicycle ~220 m
         coords = [[32.05 + i * 0.0001, 34.8, None] for i in range(101)] + [[32.06, 34.8 + i * 0.00012, None] for i in range(1, 60)]
         await pg.evaluate(f"window.__said = []; const s0 = window.say; window.say = (t, ...a) => {{ window.__said.push(t); return s0(t, ...a); }}; Nav.set({{ name: 'car', coords: {json.dumps(coords)}, opts: {{ mode: 'car' }}, noAsk: true }})")

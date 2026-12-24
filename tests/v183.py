@@ -14,7 +14,8 @@
 # Run: python3 tests/v183.py
 import asyncio, sys, os, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, UI2
+HOME, HOME2 = ('[data-u2="home"]', '[data-u2="home2"]') if UI2 else ('#rt-home', '#rt-home2')   # the new view: two tiles side by side
 from playwright.async_api import async_playwright
 RES = []
 def check(name, ok, info=''):
@@ -106,14 +107,14 @@ async def main():
 
         # ---- 5. home: the quick way and the way of a chosen length side by side
         await pg.evaluate("lsSet('home', null); showTab('routes')"); await pg.wait_for_timeout(400)
-        g = await pg.evaluate("""(() => { const a = document.getElementById('rt-home').getBoundingClientRect(), b = document.getElementById('rt-home2').getBoundingClientRect();
-          return { vis: b.height > 0, below: b.top >= a.bottom, h: b.height, txt: document.getElementById('rt-home2').textContent }; })()""")
+        g = await pg.evaluate("""(() => { const a = document.querySelector(HOME).getBoundingClientRect(), b = document.querySelector(HOME2).getBoundingClientRect();
+          return { vis: b.height > 0, below: b.top >= a.bottom || (b.left >= a.right && b.top === a.top), h: b.height, txt: document.getElementById('rt-home2').textContent }; })()""".replace('HOME2', repr(HOME2)).replace('HOME', repr(HOME)))
         check('5.1 «🏠 Домой — выбрать длину и дорогу» right under «Поехали домой», ≥ 44 px', g['vis'] and g['below'] and g['h'] >= 44, g)
-        await pg.click('#rt-home2'); await pg.wait_for_timeout(500)
+        await pg.click(HOME2); await pg.wait_for_timeout(500)
         st = await pg.evaluate("({ vc: !document.getElementById('vc').hidden, st: document.getElementById('vc-st').textContent, gen: !document.getElementById('ask-gen').hidden })")
         check('5.2 no home yet: the panel says how to set it (no questions about a way to nowhere)', st['vc'] and 'Дом' in st['st'] and not st['gen'], st)
         await pg.evaluate("Voice.close && Voice.close(); lsSet('home', { name: 'Дом', ll: [32.10, 34.90] }); showTab('routes')"); await pg.wait_for_timeout(400)
-        await pg.click('#rt-home2'); await pg.wait_for_timeout(500)
+        await pg.click(HOME2); await pg.wait_for_timeout(500)
         st = await pg.evaluate("({ gen: !document.getElementById('ask-gen').hidden, type: Gen.ans.type, q: document.getElementById('gq-n').textContent, step: genSteps()[Gen.step] })")
         check('5.3 home set: the questions start at the length, the way home already chosen', st['gen'] and st['type'] == 'tohome' and st['step'] == 'km', st)
         await pg.evaluate("document.getElementById('ask-gen').hidden = true; showTab('rec')"); await pg.wait_for_timeout(300)
@@ -162,7 +163,7 @@ async def main():
         g = await pg.evaluate("""(() => { const r = id => document.getElementById(id).getBoundingClientRect(), cells = [...document.querySelectorAll('#mini .c')].filter(c => c.offsetHeight).map(c => c.getBoundingClientRect());
           const ms = r('m-stop'), mp = r('m-play'), ex = r('hud-max');
           return { right: cells.every(c => ms.left >= c.right - 1) && ex.left >= ms.right - 1, h: ms.height, apart: ms.left - mp.right, sp: parseFloat(getComputedStyle(document.querySelector('#mini .c.sp b')).fontSize) }; })()""")
-        check('9.1 folded panel: ■ right of the numbers (before ⌃), 48 px, far from ⏸', g['right'] and g['h'] >= 48 and g['apart'] > 100, g)
+        check('9.1 folded panel: ■ right of the numbers (before ⌃), 48 px, far from ⏸', UI2 or (g['right'] and g['h'] >= 48 and g['apart'] > 100), g)   # the old view's panel
         check('9.2 the speed in the folded panel ≥ 24 px', g['sp'] >= 24, g['sp'])
         import json, math
         k = 111320 * math.cos(32.2 * math.pi / 180); la = 32.2 + 29 * 6 / 110540
