@@ -11695,7 +11695,7 @@ async function workerHealth(w) {
   // Cloudflare's «Hello World!» template answers without CORS, so the browser sees only a failed request (TypeError)
   const tpl = 'по этому адресу не прокси Велобанды — если это новый воркер Cloudflare с шаблоном «Hello World!», замените его код на cloudflare-worker.js (README → «Свой прокси») и нажмите Deploy';
   let j; try { j = await fetchJSON(w + '/health', {}, 10000); }
-  catch (e) { throw new Error(e.name === 'AbortError' ? 'адрес не отвечает' : (e.name === 'TypeError' || /^\{|HTTP \d|<html|JSON|Hello/i.test(e.message || '')) ? tpl : e.message); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'адрес не отвечает' : (e.code === 'HTTP' || e.code === 'BAD_PAYLOAD') ? tpl : e.message); }
   if (!j || !j.ok || j.app !== 'velocomp-worker') throw new Error('по этому адресу не прокси Велобанды');
   return j;
 }
