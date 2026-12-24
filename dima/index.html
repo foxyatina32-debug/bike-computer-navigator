@@ -5218,7 +5218,8 @@ async function routeVia(points, o = curOpts(), x = {}) {
   if (engine === 'brouter') return brouterRoute(points, bike, terrain, x);
   if (!navigator.onLine) return builtinRoute(points, bike, terrain, x);
   try { return await brouterRoute(points, bike, terrain, x); }
-  catch (e) { if (!x.quiet) toast('BRouter недоступен — считаю встроенным движком', 3500); return builtinRoute(points, bike, terrain, x); }
+  catch (e) { if (x.trails && !await findRegion(points).catch(() => null)) throw e;   // v220: the search of loops — the district's roads are not downloaded
+    if (!x.quiet) toast('BRouter недоступен — считаю встроенным движком', 3500); return builtinRoute(points, bike, terrain, x); }
 }
 function rideTime(r, bk, mode = curMode()) {
   if (r.ruler) return r.distance / (mode === 'car' ? 11 : mode === 'foot' ? 1.2 : BIKES[bk].spd[2]);
@@ -7224,14 +7225,14 @@ async function buildLoop() {
   try {
     // v216: chosen by loopCost (length, the share ridden twice, asphalt), not by length alone; the next direction is tried while
     // nothing good is found — up to 7 requests and about 45 s once there is something to show
-    const t1 = Date.now(); let best = null, req = 0;
+    const t1 = Date.now(), mem = {}; let best = null, req = 0;
     const enough = () => best && (best.good || req >= 7 || Date.now() - t1 > 45000);
     for (const dth of picked ? [0, 25, -25, 60, 120] : [0, 60, 120]) {
       if (enough() || (best && Math.abs(dth) >= 60 && picked)) break;   // a chosen direction is left only when nothing was found there
       const th = th0 + dth, R = {}; let r = L0 / (2 * Math.PI) * 0.8;
       for (let k = 0; k < 4 && !enough(); k++) {
         const C = at(start, th, r), pts = [start, at(C, th - 90, r), at(C, th, r), at(C, th + 90, r), start];
-        let res; req++; try { res = noSpurs(await routeVia(pts, o, { quiet: true }), pts.slice(1, 4)); } catch (e) { break; }   // no way there (sea, closed area): another direction; v161: no tails
+        let res; req++; try { res = noSpurs(await genRoute(pts, o, { quiet: true, timeout: 30000, mem, any: true }), pts.slice(1, 4)); } catch (e) { break; }   // no way there (sea, closed area): another direction; v161: no tails
         const cum = cumDist(res.coords), x = { res, len: cum[cum.length - 1], pts, rep: repShare(res.coords) };
         x.cost = loopCost({ ...res, len: x.len, rep: x.rep }, L0, o); x.good = lenOK(x.len, L0) && x.rep <= REP_OK;
         if (!best || x.cost < best.cost) best = x;
@@ -7245,12 +7246,12 @@ async function buildLoop() {
     if (!$('#pl-fromgps').checked) Plan.wps.unshift({ ll: start, name: 'Старт' });
     renderWps();
     await buildPlan({ r: best.res, name: `Кольцо ${fmtKm(best.len)} км`, loop: true });
-    const warn = [best.res.sub ? SUB_WARN(best.res.sub) : '', best.rep >= .15 ? REP_WARN(best.rep) : ''].filter(Boolean).join(' · ');
+    const warn = [best.res.roads ? ROADS_WARN() : best.res.sub ? SUB_WARN(best.res.sub) : '', best.rep >= .15 ? REP_WARN(best.rep) : ''].filter(Boolean).join(' · ');
     if (warn) $('#r-eng').textContent += ' · ⚠ ' + warn;   // stays on the card
     if (Math.abs(best.len - L0) / L0 > 0.12) toast(PR3(`Ближе всего к ${km} км получилось ${fmtKm(best.len)} км — дороги вокруг не дают точнее`, `The closest to ${km} km is ${fmtKm(best.len)} km — the roads around allow no closer`, `הכי קרוב ל-${km} ק״מ יצא ${fmtKm(best.len)} ק״מ — הדרכים מסביב לא מאפשרות יותר`) + (warn ? ' · ' + warn : ''), 6000);
     else if (warn) toast(warn, 5000);
   } catch (e) {
-    toast('Кольцо не построено: ' + (e.name === 'AbortError' ? 'нет ответа сервера' : e.message) + (Ready.shown.length ? PR3(' — ниже готовые кольца', ' — ready loops are below', ' — למטה מעגלים מוכנים') : ''), 5000);
+    toast('Кольцо не построено: ' + genErr(e) + (Ready.shown.length ? PR3(' — ниже готовые кольца', ' — ready loops are below', ' — למטה מעגלים מוכנים') : ''), 5000);
     if (Ready.shown.length) $('#pl-ready').scrollIntoView({ block: 'start' });
   }
   finally { btn.disabled = false; btn.innerHTML = t0; }
@@ -10310,7 +10311,7 @@ function genScore(q, it, me) {
     const c = it.mid || it.start, dc = hav(me, c);
     if (dc > 1500) { const diff = Math.abs(norm180(bearing(me, c) - q.dir)); if (diff > 75) return null; s += diff / 2.5; }
   }
-  if (it.kind === 'gen' && !q.short) s += repCost(it.rep || 0) + asphCost(it.mix, it.opts || {}) + (it.sub ? 12 : 0);   // v216: ridden twice, asphalt on a dirt bike, another profile — lower in the list
+  if (it.kind === 'gen' && !q.short) s += repCost(it.rep || 0) + asphCost(it.mix, it.opts || {}) + (it.sub ? 12 : 0) + (it.roads ? 30 : 0);   // v216: ridden twice, asphalt on a dirt bike, another profile — lower in the list
   if (it.d != null) s += it.d / 1000 * 4;   // getting to its start
   if (it.ow && it.ow.length) s += 60 + 20 * it.ow.length;   // v177: against a one-way way — the last choice
   const rate = it.asc != null ? it.asc / (len / 1000) : null;   // metres of climb per km
@@ -10377,7 +10378,7 @@ async function genRun(a) {
 function genAdd(my, src, arr) { if (!genLive(my)) return; Gen.items = Gen.items.filter(x => x.gsrc !== src).concat((arr || []).map(x => ({ ...x, gsrc: src }))); }
 function genJob(my, src, p) {
   return p.then(arr => { genAdd(my, src, arr); if (genLive(my)) Gen.st[src] = 'ok'; },
-    e => { if (genLive(my)) Gen.st[src] = 'err:' + ((e && e.message) || e); }).finally(() => { if (genLive(my)) genRenderList(); });
+    e => { if (genLive(my)) Gen.st[src] = 'err:' + genErr(e); }).finally(() => { if (genLive(my)) genRenderList(); });
 }
 async function genMine(q, me) {
   const R = genR(q);
@@ -10504,7 +10505,7 @@ function asphCost(mix, o) { if (!mix || !dirtBike(o)) return 0; const t = mix[0]
 const SUB_WARN = p => PR3(`сервер не дал «${p}» — построено по «trekking»`, `no answer for “${p}” — built with “trekking”`, `אין תשובה ל-${p} — נבנה לפי trekking`);
 const REP_WARN = rep => PR3(`${Math.round(rep * 100)}% дважды по одной дороге`, `${Math.round(rep * 100)}% on the same road twice`, `${Math.round(rep * 100)}% פעמיים באותה דרך`);
 const repCost = rep => Math.max(0, rep - .04) * 150;
-const loopCost = (r, L, o) => Math.abs(Math.log(r.len / L)) * 120 + repCost(r.rep) + asphCost(r.mix, o) + (r.sub ? 12 : 0);
+const loopCost = (r, L, o) => Math.abs(Math.log(r.len / L)) * 120 + repCost(r.rep) + asphCost(r.mix, o) + (r.sub ? 12 : 0) + (r.roads ? 30 : 0);
 const lenOK = (len, L) => Math.abs(len - L) / L <= 0.12, REP_OK = .1;
 // the next size of the circle: between a too short and a too long one when both are known (it jumped to and fro between them)
 function nextR(R, r, len, L) { if (len < L) R.lo = Math.max(R.lo || 0, r); else R.hi = Math.min(R.hi || Infinity, r); return R.lo && R.hi < Infinity && R.lo < R.hi ? (R.lo + R.hi) / 2 : r * Math.max(0.5, Math.min(1.8, L / len)); }
@@ -10513,11 +10514,33 @@ const ontoLine = (pts, c) => pts.map(p => { let b = null, bd = Infinity; for (co
 // Built here: loops through three points on a circle (resized until the length is within ~12 %, as «Кольцо от меня»)
 // and one-way rides towards a point in the chosen direction; three at a time.
 const genAt = (c, b, d) => [c[0] + Math.cos(b * D2R) * d / 110540, c[1] + Math.sin(b * D2R) * d / (111320 * Math.cos(c[0] * D2R))];
-async function genLoopAt(me, th, L, o, sp = 90) {   // sp: how far round the circle the side points are (v184: other shapes)
+// v220: the free trail server (BRouter) is overloaded at times: for minutes it kills the long loops or keeps silent. The search then
+// downloaded every road of the district from OpenStreetMap (up to 600 km², again for each of the 10 loops) for the built-in engine,
+// and mostly ended with nothing. Now: a saved offline region if it covers the route, else the second server — roads only, about a
+// second — and the card says so.
+const genTrailOnly = o => (o.mode || 'bike') === 'bike' && (!o.engine || o.engine === 'auto') && navigator.onLine;   // «Авто» on a bike; any other choice goes the usual way
+async function genRoads(pts) { return { ...await osrmRoute(pts), roads: true }; }
+const genTrails = (pts, o, x) => routeVia(pts, o, { ...x, trails: genTrailOnly(o) });   // the trail server or the saved region; nothing else
+async function genRoute(pts, o, x) {
+  if (!genTrailOnly(o)) return routeVia(pts, o, x);
+  const mem = x.mem || {}; if (mem.down) { try { return await genRoads(pts); } catch {} }   // it has failed in this very search: not waited for again
+  try { return await genTrails(pts, o, x); } catch (e) {
+    if (brDown(e)) mem.down = true; else if (!x.any) throw e;   // «no road near this point» is an answer: the caller moves the point
+    try { return await genRoads(pts); } catch { throw e; }
+  }
+}
+const brNet = e => !!e && !e.status && (e.name === 'TypeError' || /failed to fetch|load failed|network/i.test(e.message || ''));
+const brHung = e => !!e && (e.name === 'AbortError' || /abort|timeout/i.test(e.message || ''));
+const brDown = e => brBusy(e) || brNet(e) || brHung(e) || (!!e && (e.status === 403 || e.status >= 500));
+const genErr = e => brBusy(e) ? PR3('сервер маршрутов сейчас перегружен', 'the route server is overloaded now', 'שרת המסלולים עמוס כרגע')
+  : brNet(e) ? PR3('нет связи с сервером маршрутов', 'no connection to the route server', 'אין חיבור לשרת המסלולים')
+  : brHung(e) ? PR3('сервер маршрутов не отвечает', 'the route server does not answer', 'שרת המסלולים לא עונה') : (e && e.message) || String(e);
+const ROADS_WARN = () => PR3('сервер троп не ответил — построено только по дорогам', 'the trail server did not answer — built on roads only', 'שרת השבילים לא ענה — נבנה בכבישים בלבד');
+async function genLoopAt(me, th, L, o, sp = 90, rt = genRoute) {   // sp: how far round the circle the side points are (v184: other shapes)
   let r = L / (2 * Math.PI) * 0.8, best = null, t = th, R = {};
   for (let k = 0; k < 3; k++) {
     const C = genAt(me, t, r), pts = [me, genAt(C, t - sp, r), genAt(C, t, r), genAt(C, t + sp, r), me];
-    let res; try { res = noSpurs(await routeVia(pts, o, { quiet: true, timeout: 30000 }), pts.slice(1, 4)); } catch (e) { if (best) break; throw e; }   // v161: no tails; v216: a loop already found is kept
+    let res; try { res = noSpurs(await rt(pts, o, { quiet: true, timeout: 30000 }), pts.slice(1, 4)); } catch (e) { if (best) break; throw e; }   // v161: no tails; v216: a loop already found is kept
     const len = cumDist(res.coords).pop(), x = { ...res, len, rep: repShare(res.coords) }; x.cost = loopCost(x, L, o);
     if (!best || x.cost < best.cost) best = x;
     if (lenOK(len, L)) { if (x.rep <= REP_OK) break; t += 15; }   // v216: the length is right but much is ridden twice — turned a little
@@ -10525,10 +10548,10 @@ async function genLoopAt(me, th, L, o, sp = 90) {   // sp: how far round the cir
   }
   return best;
 }
-async function genOneAt(me, th, L, o) {
+async function genOneAt(me, th, L, o, rt = genRoute) {
   let d = L * 0.72, best = null;
   for (let k = 0; k < 2; k++) {
-    const res = noSpurs(await routeVia([me, genAt(me, th, d)], o, { quiet: true, timeout: 30000 })), len = cumDist(res.coords).pop();
+    const res = noSpurs(await rt([me, genAt(me, th, d)], o, { quiet: true, timeout: 30000 })), len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len };
     if (Math.abs(len - L) / L <= 0.15) break;
     d *= Math.max(0.5, Math.min(1.8, L / len));
@@ -10545,26 +10568,36 @@ async function genBuilt(q, me, my) {
     sps.forEach((sp, j) => offs.forEach(x => V.push({ loop: true, th: base + x + (q.dir == null && j ? 36 : 0), sp })));
   } else if (q.type !== 'one') (q.dir != null ? [0, -40, 40] : [0, 120, 240]).forEach(x => V.push({ loop: true, th: base + x }));
   if (q.type !== 'loop') (q.dir != null ? [-15, 15] : q.type === 'one' ? [60, 180, 300] : [60, 180]).forEach(x => V.push({ loop: false, th: base + x }));
-  const out = []; let err = null, i = 0;
+  const out = [], again = []; let err = null, i = 0, bad = 0;
+  const one = async (v, rt) => {
+    const r = v.loop ? await genLoopAt(me, v.th, L, o, v.sp, rt) : await genOneAt(me, v.th, L, o, rt);
+    if (!r || !genLive(my)) return;
+    let name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
+    const same = out.filter(x => x.name === name || x.name.startsWith(name + ' · ')).length; if (same) name += ' · ' + (same + 1);   // v184: several the same way
+    const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, roads: r.roads, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
+    const twin = out.findIndex(x => x.loop === it.loop && Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 300);   // v184: the same roads twice — kept once
+    if (twin >= 0) { if (!out[twin].roads || it.roads) return; out.splice(twin, 1); }   // v220: the trail server's one is the better
+    out.push(it); genAdd(my, 'built', out); genRenderList();
+    // v177: wrong-way stretches from OpenStreetMap; v184: checked after the route is shown — its queue waits behind the
+    // big OpenStreetMap searches, and the list (and «Ещё варианты») waited for it for minutes
+    if (/^BRouter/.test(r.engine || '')) Promise.race([owViol(r.coords), new Promise(z => setTimeout(z, 30000, null))]).catch(() => null)
+      .then(ow => { if (ow && ow.length && genLive(my)) { it.ow = ow; genAdd(my, 'built', out); genRenderList(); } });
+  };
   const worker = async () => {
     while (i < V.length) {
-      const v = V[i++]; if (!genLive(my)) return;
-      try {
-        const r = v.loop ? await genLoopAt(me, v.th, L, o, v.sp) : await genOneAt(me, v.th, L, o);
-        if (!r || !genLive(my)) continue;
-        let name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
-        const same = out.filter(x => x.name === name || x.name.startsWith(name + ' · ')).length; if (same) name += ' · ' + (same + 1);   // v184: several the same way
-        const it = genItem({ kind: 'gen', name, line: r.coords, asc: r.ascent, mix: r.mix, scale: r.scale, sub: r.sub, opts: o, osrmSteps: r.osrmSteps, ow: null }, me);
-        if (out.some(x => x.loop === it.loop && Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 300)) continue;   // v184: the same roads twice — kept once
-        out.push(it); genAdd(my, 'built', out); genRenderList();
-        // v177: wrong-way stretches from OpenStreetMap; v184: checked after the route is shown — its queue waits behind the
-        // big OpenStreetMap searches, and the list (and «Ещё варианты») waited for it for minutes
-        if (/^BRouter/.test(r.engine || '')) Promise.race([owViol(r.coords), new Promise(z => setTimeout(z, 30000, null))]).catch(() => null)
-          .then(ow => { if (ow && ow.length && genLive(my)) { it.ow = ow; genAdd(my, 'built', out); genRenderList(); } });
-      } catch (e) { err = e; }
+      const v = V[i++]; if (!genLive(my) || (bad >= 6 && out.every(x => x.roads))) return;   // six failures and not one answer: the server is down
+      try { await one(v, genTrails); } catch (e) { err = e; bad++; again.push(v); }
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  // v220: nothing after 15 s, or all of it failed — up to three on roads from the second server; the trail server's go on and stand above them
+  let spare = null; const roads = () => spare || (spare = (async () => {
+    if (!genTrailOnly(o)) return; for (const v of V.slice(0, 3)) { if (!genLive(my) || out.some(x => !x.roads)) return; try { await one(v, genRoads); } catch {} }
+  })());
+  const tm = setTimeout(() => { if (!out.length && genLive(my)) roads(); }, 15000);
+  await Promise.all([worker(), worker(), worker()]); clearTimeout(tm);
+  const ok = out.filter(x => !x.roads).length;
+  if (ok < 3 && (ok || bad < 6)) for (const v of again.slice(0, 3)) { if (!genLive(my)) return out; try { await one(v, genTrails); } catch (e) { err = e; } }   // busy for a moment: once more, one at a time
+  if (!out.length) await roads(); else if (spare) await spare;
   if (!out.length && err) throw err;
   return out;
 }
@@ -10586,7 +10619,7 @@ function genRenderList() {
   $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
   $('#gen-more').disabled = false;   // v184: never off — a press while routes are being built starts a new batch at once
   const lvT = it => { if (!q.diff || q.diff === 'any' || it.kind === 'rk' && it.diff) return ''; const l = genLevel(it); return ' · ' + (l == null ? PR3('сложность неизвестна', 'difficulty unknown', 'רמת קושי לא ידועה') : DIFF_N()[l]); };
-  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${lvT(it)}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.sub ? ' · ⚠ ' + SUB_WARN(it.sub) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
+  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${lvT(it)}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${it.roads ? ' · ⚠ ' + ROADS_WARN() : it.sub ? ' · ⚠ ' + SUB_WARN(it.sub) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
     || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
   const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
   $$('#gen-list [data-gg]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.gg]); });
@@ -10636,7 +10669,7 @@ async function genHomeVia(me, H, L, phi, o) {
     const b = Math.sqrt(Math.max(1, a * a - c * c)), x = a * Math.cos(phi * D2R), y = b * Math.sin(phi * D2R);
     const P = genAt(genAt(C, th, x), th + 90, y);
     let res;
-    try { res = noSpurs(await routeVia([me, P, H], o, { quiet: true, timeout: 30000 }), [P]); }
+    try { res = noSpurs(await genRoute([me, P, H], o, { quiet: true, timeout: 30000 }), [P]); }
     catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }   // no way near the point: a little closer to the straight line
     const len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, P };
@@ -10656,7 +10689,7 @@ async function genViaLoop(me, P, L, p1, p2, o) {
   for (let k = 0; k < 4; k++) {
     const A = at(a, p1), B = at(a, p2);
     let res;
-    try { res = noSpurs(await routeVia([me, A, P, B, me], o, { quiet: true, timeout: 30000 }), [A, B], [P]); }
+    try { res = noSpurs(await genRoute([me, A, P, B, me], o, { quiet: true, timeout: 30000 }), [A, B], [P]); }
     catch (e) { lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }
     const len = cumDist(res.coords).pop();
     if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, A, B };
@@ -10689,7 +10722,7 @@ async function genBuiltVia(q, me, my) {
 async function genBuiltHome(q, me, my) {
   const o = genOpts(q), H = q.to, out = [], t = Gen.turn || 0;
   let direct = null, err = null;
-  if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await routeVia([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
+  if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await genRoute([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { err = e; } }
   if (!genLive(my)) return out;
   const toPt = q.type === 'topt', W = toPt ? PR3('Туда', 'There', 'לשם') : tr('Домой');   // v186: to the place of «Маршрут сюда»
   if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), line: direct.coords, asc: direct.ascent, mix: direct.mix, scale: direct.scale, sub: direct.sub, opts: o, osrmSteps: direct.osrmSteps }, me)); genAdd(my, 'built', out); genRenderList(); }
@@ -10775,7 +10808,7 @@ async function genAreaLoop(me, th, L, o, poly, cen, loop) {
     let pts;
     if (loop) { const C = genAt(me, th, r); pts = [me, genAt(C, th - 90, r), genAt(C, th, r), genAt(C, th + 90, r), me].map((p, i) => i === 0 || i === 4 ? p : intoArea(p, poly, cen)); }
     else pts = [me, intoArea(genAt(me, th, r), poly, cen)];
-    const res = noSpurs(await routeVia(pts, o, { quiet: true, timeout: 30000 }), loop ? pts.slice(1, 4) : null), len = cumDist(res.coords).pop(), ins = insideFrac(res.coords, poly);
+    const res = noSpurs(await genRoute(pts, o, { quiet: true, timeout: 30000 }), loop ? pts.slice(1, 4) : null), len = cumDist(res.coords).pop(), ins = insideFrac(res.coords, poly);
     const sc = Math.abs(len - L) / L + (1 - ins) * 2 + (loop ? repShare(res.coords) : 0);   // v216: ridden twice counts too
     if (!best || sc < best.sc) best = { ...res, len, ins, sc };
     if (Math.abs(len - L) / L <= 0.12 && ins >= .85) break;
@@ -10789,7 +10822,7 @@ async function genEdgeLoop(me, poly, cen, o, back) {
   const along = d => { let acc = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], s = hav(a, b); if (acc + s >= d) { const k = s ? (d - acc) / s : 0; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; } acc += s; } return poly[0]; };
   let d0 = 0, bd = Infinity; for (let d = 0; d < per; d += per / 60) { const q = along(d), x = hav(q, me); if (x < bd) { bd = x; d0 = d; } }
   for (let i = 1; i <= n; i++) { const q = along((d0 + (back ? -1 : 1) * per * i / (n + 1) + per * 2) % per); pts.push(intoArea([q[0] + (cen[0] - q[0]) * .15, q[1] + (cen[1] - q[1]) * .15], poly, cen)); }
-  const res = noSpurs(await routeVia([me, ...pts, me], o, { quiet: true, timeout: 30000 }), pts);
+  const res = noSpurs(await genRoute([me, ...pts, me], o, { quiet: true, timeout: 30000 }), pts);
   return { ...res, len: cumDist(res.coords).pop(), ins: insideFrac(res.coords, poly) };
 }
 async function genBuiltArea(q, me, my) {
@@ -12373,12 +12406,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '219';
+const APP_BUILD = '220';
 Life.record(APP_BUILD);
 if (Life.last === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-24', APP_NEWS = "Поиск маршрута больше не читает в память всю историю поездок сразу — из-за этого приложение могло перезапуститься.";
+const APP_DATE = '2026-12-24', APP_NEWS = "Если сервер троп перегружен, поиск больше не остаётся пустым: кольца строятся по дорогам через второй сервер, и это видно в списке.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

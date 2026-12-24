@@ -103,7 +103,7 @@ async def main():
         check('7.4 Google chosen + off road: the ways home built with BRouter, not Google', any('brouter.de' in c for c in calls) and not any('routes.googleapis.com' in c for c in calls) and len(await pg.evaluate(RESULTS)) >= 1, [len([c for c in calls if 'brouter' in c]), len([c for c in calls if 'routes.googleapis' in c])])
         await pg.evaluate("RO.engine = 'auto'")
         # every build failing: the reason in the list
-        m.fail.update({'brouter.de', 'overpass'})
+        m.fail.update({'brouter.de', 'overpass', 'routing.openstreetmap.de'})   # v220: the second server too
         await run_q(pg, 0)
         t = await pg.evaluate("document.getElementById('gen-list').textContent")
         check('7.5 nothing could be built: the list says why, not «try another length»', 'Не удалось построить маршруты' in t and 'другую длину' not in t, t[:140])
