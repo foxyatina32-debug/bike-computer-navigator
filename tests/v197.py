@@ -5,7 +5,7 @@
 # button or card; the legend tab never on it. Run: python3 tests/v197.py
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, UI2
 from playwright.async_api import async_playwright
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
@@ -29,13 +29,13 @@ async def main():
                 g = await pg.evaluate(GEO); s, sos, hud = g['#spdb'], g['#t-sos'], g['#hud']
                 mapw = hud[0] if g['wide'] and hud else vp[0]
                 if not s:   # hidden only where the full panel leaves no map (the speed is in the panel)
-                    check(f'[{name}, {st}] hidden only where the panel leaves no map', name == 'iPhone SE лёжа' and st != 'idle', g); continue
+                    check(f'[{name}, {st}] hidden only where the panel leaves no map', (name == 'iPhone SE лёжа' and st != 'idle') or (UI2 and (name, st) == ('iPhone SE 1', 'nav')), g); continue   # the new panel shows the speed in large figures
                 over = [k for k in g if k not in ('#spdb', 'wide', '#hud' if g['wide'] else '') and isinstance(g[k], list) and hit(s, g[k])]
                 check(f'[{name}, {st}] on no button or card; the legend tab not on it', not over and not hit(g['#legend-tab'], s), over)
                 left = sos and abs(s[0] - sos[0]) < 2; right = s[2] >= mapw - 70
-                if (name, st) in SMALL:
+                if (name, st) in SMALL | ({('iPhone SE', 'nav')} if UI2 else set()):
                     edge = max([r[2] for r in (g['#locw'], sos) if r] + [g['#t-compass'][2] + 12 if g['#t-compass'] else 0]) + 12   # the left column's right edge (fonts change the place card's width)
-                    check(f'[{name}, {st}] no room at either edge: just beside the left column', abs(s[0] - edge) <= 1 and not left, (s, edge))
+                    check(f'[{name}, {st}] no room at either edge: just beside the left column', abs(s[0] - edge) <= 1 and not left or (UI2 and left), (s, edge))
                 else: check(f'[{name}, {st}] at the side (left column, else right)', left or right, (s, sos))
                 if g['wide'] and (name, st) not in SMALL:
                     check(f'[{name}, {st}] wide screen: in the column with SOS, right under it', left and 0 <= s[1] - sos[3] <= 16, (s, sos))

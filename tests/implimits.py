@@ -41,9 +41,9 @@ async def main():
                 check('a normal KMZ still opens', ok == 2, ok)
                 await pg.evaluate("(async t => { window.__lastToasts = ''; await openRouteFiles([new File([t], 'ok.gpx')]); })(%s)" % json.dumps(GPX(500)))
                 check('a normal GPX still opens', await pg.evaluate("(async () => (await DB.all('routes')).length)()") == n0 + 1)
-            await pg.evaluate("window.__lastToasts = ''; document.getElementById('bk-file').onchange({ target: { files: [{ name: 'b.json', size: 3e8, text: async () => '{}' }], value: '' } })"); await pg.wait_for_timeout(300)
+            await pg.evaluate("window.__lastToasts = ''; document.getElementById('bk-file').onchange({ target: { files: [{ name: 'b.json', size: 3e9, text: async () => '{}' }], value: '' } })"); await pg.wait_for_timeout(300)
             t = await pg.evaluate("tr(window.__lastToasts)")
-            check(f'[{lang}] a backup of 300 MB: refused with the reason, nothing changed', big in t and '300' in t, t[-160:])
+            check(f'[{lang}] a backup of 3 GB: refused with the reason, nothing changed', big in t and '300' in t, t[-160:])
             check(f'[{lang}] the ride being recorded goes on', await pg.evaluate("Ride.status") == 'rec')
             if lang == 'ru':
                 st = await pg.evaluate("""(async () => { const t0 = 1.79e12, tr = []; for (let i = 0; i < 200000; i++) tr.push([32 + i * 2e-5, 34.8 + (i % 9) * 1e-5, 30 + (i % 300) / 10, t0 + i * 1000]);

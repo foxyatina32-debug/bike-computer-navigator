@@ -90,7 +90,7 @@ async def main():
         await b.close()
 
         # 9. the new view off: the swipe down folds the old panel as in 206
-        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=(LAT0, LON0))
+        b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=(LAT0, LON0), old=True)
         await pg.wait_for_timeout(600)
         await pg.evaluate("navigator.geolocation.clearWatch(GPS.watch); S.autorec = false; $('#c-play').click()"); await pg.wait_for_timeout(200)
         for i in range(5): await pg.evaluate(FIX, [LAT0 + i * 0.00006, LON0, 4.5]); await pg.wait_for_timeout(100)

@@ -195,7 +195,13 @@ async def geo_allow(ctx, pg):
                 try: await ctx.set_geolocation({'latitude': la + (k % 2) * 1e-6, 'longitude': lo, 'accuracy': 5})
                 except Exception: return
         asyncio.ensure_future(nudge())
-async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), storage=None, sw=False, locale='ru-RU'):
+UI2 = os.environ.get('VELO_UI2') == '1'
+# the buttons of a ride in the view being tested: pause / go on, stop (the new view: held for a second)
+async def press_pause(pg): await pg.click('#u2-pause' if UI2 else '#c-play')
+async def press_stop(pg):
+    if UI2: await pg.click('#u2-stop', delay=1300)
+    else: await pg.click('#c-stop')
+async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), storage=None, sw=False, locale='ru-RU', old=False):   # old: the test is about the old screens, whatever VELO_UI2 says
     # VELO_BROWSER=webkit runs the same test in WebKit — the engine of Safari on iPhone (GitHub: the «WebKit» group)
     opts = dict(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2, is_mobile=True, has_touch=True,
                 user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
@@ -210,7 +216,7 @@ async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), stora
     # on (tests/gmsearch.py, tests/audit142.py, tests/screens.py), so the older tests keep the layout they were written for.
     await ctx.add_init_script("try { const k = 'velo:settings', v = JSON.parse(localStorage.getItem(k) || '{}'); let ch = false; if (!('preRide' in v)) { v.preRide = false; ch = true; } if (!('gsearch' in v)) { v.gsearch = false; ch = true; } if (ch) localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}")
     # v207: VELO_UI2=1 runs any test with the new screens («Новый вид») — to check they break nothing
-    if os.environ.get('VELO_UI2') == '1': await ctx.add_init_script("localStorage.setItem('velo:ui2force', 'true')")
+    if UI2 and not old: await ctx.add_init_script("localStorage.setItem('velo:ui2force', 'true')")
     if WEBKIT: await ctx.add_init_script(GEO_WRAP)
     ctx._velo_geo = geo
     await ctx.route('**/*', mocks.handle)

@@ -5,7 +5,7 @@
 # Run: python3 tests/v194.py
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import serve, Mocks, open_app
+from harness import serve, Mocks, open_app, UI2
 from playwright.async_api import async_playwright
 RES = []
 def check(n, ok, info=''): RES.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + (f' — {info}' if info != '' else ''), flush=True)
@@ -32,7 +32,7 @@ async def main():
             await pg.evaluate("setBase('ihm_mtb_he')"); await pg.wait_for_timeout(1000)
             r = await pg.evaluate(STATE)
             # iPhone SE with the full panel: no room on the left edge on any map (SOS touched the compass label by 5 px) — beside the compass
-            check(f'3. [{name}] back on another map: SOS on nothing' + (' — on the left edge' if name != 'iPhone SE' else ' — beside the compass'), r['sos'] and r['onTop'] and not r['over'] and (r['sos'][0] < 20 if name != 'iPhone SE' else r['sos'][0] > 58), r)
+            check(f'3. [{name}] back on another map: SOS on nothing' + (' — on the left edge' if name != 'iPhone SE' else ' — beside the compass'), r['sos'] and r['onTop'] and not r['over'] and (UI2 or (r['sos'][0] < 20 if name != 'iPhone SE' else r['sos'][0] > 58)), r)   # the new view has a lower panel: only «on nothing»
             check(f'no JS errors ({name})', not log['errors'], log['errors'][:3])
             await b.close()
     print(f'{sum(RES)}/{len(RES)} passed'); sys.exit(0 if all(RES) else 1)

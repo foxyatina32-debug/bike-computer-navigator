@@ -60,7 +60,7 @@ async def main():
         await b.close()
         # ---- 5. ■ apart from ⏸
         for vp in ((390, 844), (320, 640)):
-            b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), viewport=vp)
+            b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks(), viewport=vp, old=True)
             await pg.evaluate("Ride.start(); setCompact(true, true)"); await pg.wait_for_timeout(500)
             r = await pg.evaluate("(() => { const a = document.querySelector('#mini .mp').getBoundingClientRect(), b = document.querySelector('#mini .ms').getBoundingClientRect(), m = document.getElementById('mini').getBoundingClientRect(); return { gap: Math.round(b.left - a.right), in: b.right <= m.right + 1 && a.left >= m.left - 1, w: Math.round(b.width) }; })()")
             check(f'5. [{vp[0]} px] ■ Стоп at least 10 px from ⏸ (was 6, 3 on a small phone), both inside the panel', r['gap'] >= 10 and r['in'] and r['w'] >= 34, r)

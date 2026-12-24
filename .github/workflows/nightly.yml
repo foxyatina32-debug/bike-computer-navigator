@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: '17 23 * * *'   # 23:17 UTC — ночью по Израилю
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Только эти тесты, через пробел (пусто — все)'
+        default: ''
 
 permissions:
   contents: read
@@ -18,12 +22,21 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       tests: ${{ steps.ls.outputs.tests }}
+      webkit: ${{ steps.ls.outputs.webkit }}
     steps:
       - uses: actions/checkout@v4
       - id: ls
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           t=$(ls tests/*.py | xargs -n1 basename | sed 's/\.py$//' | grep -v -x -e harness -e wkdiag | jq -R . | jq -s -c .)
-          echo "tests=$t" >> "$GITHUB_OUTPUT"
+          # the ones that also run in WebKit — the list is in tests.yml
+          w=$(python3 -c "import re, json; t = open('.github/workflows/tests.yml', encoding='utf-8').read(); print(json.dumps(re.search(r't: \[([^\]]*)\]', t[t.index('  webkit:'):]).group(1).replace(',', ' ').split()))")
+          if [ -n "$ONLY" ]; then
+            f='[.[] | select(. as $x | $o | split(" ") | index($x))]'
+            t=$(echo "$t" | jq -c --arg o "$ONLY" "$f"); w=$(echo "$w" | jq -c --arg o "$ONLY" "$f")
+          fi
+          echo "tests=$t" >> "$GITHUB_OUTPUT"; echo "webkit=$w" >> "$GITHUB_OUTPUT"
           echo "Тестов: $(echo "$t" | jq length)"
 
   test:
@@ -44,9 +57,9 @@ jobs:
       - name: Playwright и Chromium
         run: |
           pip install playwright==1.63.0 pillow   # pillow: rideshare.py reads the shared picture
-          # a failed install is retried once; the runner's own Microsoft apt source (not needed for the browser)
+          # a failed (or hanging: 7 min) install is retried once (the hanging apt-get is ended first: it holds the lock); the runner's own Microsoft apt source (not needed for the browser)
           # sometimes answers 403 and breaks apt-get update, so it is dropped before the retry
-          python -m playwright install --with-deps chromium || { sleep 20; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps chromium; }
+          timeout 420 python -m playwright install --with-deps chromium || { sudo pkill -9 -x "apt-get|dpkg" || true; sleep 20; sudo dpkg --configure -a; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps chromium; }
       - name: Исходники Leaflet для тестов (кэш)
         uses: actions/cache@v4
         with:
@@ -56,14 +69,51 @@ jobs:
         run: |
           if python3 tests/${{ matrix.t }}.py; then exit 0; fi
           echo "::warning title=Нестабильный тест::${{ matrix.t }} упал с первого раза, повторяю"
+          echo "⚠ ${{ matrix.t }}: с первого раза упал, выше в журнале — на чём" >> "$GITHUB_STEP_SUMMARY"
+          python3 tests/${{ matrix.t }}.py
+
+  # WebKit — the engine of Safari on iPhone. The same list as in tests.yml.
+  webkit:
+    name: WebKit · ${{ matrix.t }}
+    needs: list
+    if: needs.list.outputs.webkit != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        t: ${{ fromJson(needs.list.outputs.webkit) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Playwright и WebKit
+        run: |
+          pip install playwright==1.63.0
+          # a failed (or hanging: 7 min) install is retried once (the hanging apt-get is ended first: it holds the lock); the runner's own Microsoft apt source (not needed for the browser)
+          # sometimes answers 403 and breaks apt-get update, so it is dropped before the retry
+          timeout 420 python -m playwright install --with-deps webkit || { sudo pkill -9 -x "apt-get|dpkg" || true; sleep 20; sudo dpkg --configure -a; sudo rm -f /etc/apt/sources.list.d/microsoft*; python -m playwright install --with-deps webkit; }
+      - name: Исходники Leaflet для тестов (кэш)
+        uses: actions/cache@v4
+        with:
+          path: tests/.cache/libs
+          key: leaflet-1.9.4-rotate-0.2.8
+      - name: Тест ${{ matrix.t }} в WebKit
+        env:
+          VELO_BROWSER: webkit
+        run: |
+          if python3 tests/${{ matrix.t }}.py; then exit 0; fi
+          echo "::warning title=Нестабильный тест::${{ matrix.t }} упал с первого раза, повторяю"
+          echo "⚠ ${{ matrix.t }}: с первого раза упал, выше в журнале — на чём" >> "$GITHUB_STEP_SUMMARY"
           python3 tests/${{ matrix.t }}.py
 
   all:
     name: Итог ночной проверки
     if: always()
-    needs: test
+    needs: [test, webkit]
     runs-on: ubuntu-24.04
     steps:
       - name: Итог
         run: |
-          if [ "${{ needs.test.result }}" = "success" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi
+          if [ "${{ needs.test.result }}" = "success" ] && [ "${{ needs.webkit.result }}" = "success" -o "${{ needs.webkit.result }}" = "skipped" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi
