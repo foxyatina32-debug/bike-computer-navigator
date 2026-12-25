@@ -1234,14 +1234,17 @@ body.u2r #hud .mini,body.u2r #hud .panel,body.u2r #hud .ctrls,body.u2g #hud .min
 body.u2r{--hud-b:calc(var(--tabs-b) + 30px)}
 body.u2r .tabs{visibility:hidden;pointer-events:none}
 .u2p .up{position:absolute;left:50%;transform:translateX(-50%);top:-18px;width:46px;height:34px;border-radius:12px;background:var(--glass-btn,#1e293b);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;font-size:18px;font-weight:800}
-.u2p .rw{display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
-.u2p .v{display:flex;flex-direction:column;align-items:center;min-width:0}
-.u2p .v b{font-size:clamp(28px,9vw,38px);font-weight:800;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
-.u2p .v.big b{font-size:clamp(46px,15vw,60px);color:#fbbf24}
+/* v223: the speed is the biggest thing here, the two other numbers one under another beside it. --k: u2Fit makes the numbers smaller when long ones do not fit */
+.u2p .rw{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content;column-gap:6px;row-gap:8px;align-items:baseline;padding:4px 4px 0}
+.u2p .v{display:contents}
+.u2p .v b{font-size:calc(clamp(25px,7.7vw,30px)*var(--k,1));font-weight:800;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap;grid-column:3;justify-self:end}
+.u2p .v.big{grid-column:1;grid-row:1/3;align-self:center;display:flex;align-items:baseline;gap:6px}
+.u2p .v.big b{font-size:calc(clamp(72px,23.6vw,92px)*var(--k,1));line-height:.8;letter-spacing:-.04em;color:#fbbf24}
 .u2p .v.d b{color:#34d399}.u2p .v.r b{color:#7dd3fc}
 body.sun .u2p .v.big b{color:#b45309}body.sun .u2p .v.d b{color:#047857}body.sun .u2p .v.r b{color:#0369a1}
-.u2p .v span{font-size:14px;color:var(--muted);font-weight:600;margin-top:3px}
-.u2p .bar{height:8px;border-radius:99px;background:rgba(148,163,184,.22);margin:10px 2px;overflow:hidden}
+.u2p .v span{font-size:14px;color:var(--muted);font-weight:600;white-space:nowrap;grid-column:4}
+.u2p .v.d>*{grid-row:1}.u2p .v.r>*{grid-row:2}.u2p .v.big span{font-size:16px}
+.u2p .bar{height:8px;border-radius:99px;background:rgba(148,163,184,.22);margin:12px 2px 10px;overflow:hidden}
 .u2p .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#10b981,#fbbf24 60%,#ef4444);border-radius:99px;transition:width .4s}
 .u2p .bar i.nav{background:var(--route)}   /* v215: navigating — the part of the route ridden */
 .u2p .bt{display:flex;gap:12px}
@@ -1308,6 +1311,25 @@ body.ui2 #sheet-routes:has(#r-mine:not([hidden])) :is(#rt-home,#rt-home2){displa
 #u2-sum .st b{font-size:24px;font-weight:800}
 #u2-sum .rec{margin:10px 0 0;font-weight:700}
 #u2-sum .bt{display:flex;gap:8px;margin-top:12px}#u2-sum .bt .btn{flex:1;min-height:50px}
+/* v223: the turn card of the new view while riding: a big arrow and big metres (not on a low screen, not off the route: there the
+   card has its buttons, and an arrow back) */
+@media (min-height:501px){
+body.md:is(.u2r,.u2g) #navb:not(.off){grid-template-columns:clamp(62px,20.5vw,80px) minmax(0,1fr) auto auto}
+body.md:is(.u2r,.u2g) #navb:not(.off) #nv-icon{width:100%;height:auto;aspect-ratio:1;border-radius:18px}
+body.md:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{width:80%;height:80%}
+body.md:is(.u2r,.u2g) #navb:not(.off) .d{font-size:clamp(32px,11.4vw,46px);letter-spacing:-.04em;white-space:nowrap}
+body.md:is(.u2r,.u2g) #navb:not(.off) .t{font-size:clamp(16px,4.6vw,18px)}
+}
+/* a small phone on its side: the numbers and the buttons in one row, ✕ beside the sound — the card covered the speed there */
+@media (max-height:500px){
+body:is(.u2r,.u2g) #navb .nv-btns{flex-direction:row}
+.u2p[data-m=ride] [data-on=ride],.u2p[data-m=pause] [data-on=ride]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:center}
+.u2p{padding:10px 14px 8px}.u2p .bar,.u2p .at{grid-column:1/-1}.u2p .bt{grid-row:1;grid-column:2}.u2p .bar{margin:8px 2px 4px}.u2p .at{margin-top:2px}
+.u2p .rw{row-gap:4px;padding:0}.u2p .v.big b{font-size:calc(66px*var(--k,1))}.u2p .v b{font-size:calc(25px*var(--k,1))}
+.u2p .bt button{min-height:56px;min-width:0;font-size:18px;line-height:1.05}.u2p #u2-pause.go{font-size:clamp(12px,2.2vw,17px)}.u2p .up{top:-30px}.u2p .up::after{inset:-11px -2px -1px}   /* the grip clear of ❚❚ */
+}
+@media (max-height:340px){.u2p[data-m=pause] .bar{display:none}}   /* the tabs are out in a pause: room for «где я» */
+body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)}   /* white on yellow was hard to see */
 @media (max-height:700px){.u2p .gt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}.u2p #u2-go{min-height:54px}.u2p .g2{margin-top:8px}.u2p .g2 button{min-height:44px}}
 @media (prefers-reduced-motion: reduce){.u2p #u2-stop.hold::before{transition:none}.u2p .bar i{transition:none}}
 </style>
@@ -12899,12 +12921,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '222';
+const APP_BUILD = '223';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-24', APP_NEWS = "Надёжность: приложение не перезапускается во время поиска и загрузок, маршрут не от того сервера помечен и после сохранения, восстановление копии не теряет маршруты и участки.";
+const APP_DATE = '2026-12-24', APP_NEWS = "Экран поездки: крупная скорость, стрелка и метры до поворота.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -14011,6 +14033,19 @@ function u2Sync() {
     try { placeGpxBtn(); } catch {} setTimeout(() => { try { placeGpxBtn(); legendPos(); const t = $('#toast'); if (!t.hidden) toastPos(t); } catch {} }, 80);
   } else if (m) u2Fill();
 }
+// v223: long numbers (100 km, 2:34:56, a wide fallback font) — all three get smaller together until nothing touches. Measured
+// when their length or the width of the screen has changed, and every 5 s (a font that came later has digits of another width; Safari does not tell); room for «8.8» is always kept, so the size does not jump at 10 km/h.
+function u2Fit() {
+  const w = $('#u2p .rw'), sp = $('#u2-spd'), was = sp.textContent, big = +was >= 100;
+  const k = [...w.querySelectorAll('b, span')].map(e => e === sp ? big : e.id === 'u2-3u' || e.id === 'u2-spu' ? e.textContent : e.textContent.length).join() + innerWidth + '/' + Math.floor(performance.now() / 5000);
+  if (UI2.fit === k || !w.clientWidth) return;
+  const g = sp.parentNode; let f = 1; if (!big) sp.textContent = '8.8';
+  const over = () => { const a = g.getBoundingClientRect(), r = w.getBoundingClientRect(), rtl = getComputedStyle(w).direction === 'rtl';
+    const L = ['#u2-dist', '#u2-3'].map(q => $(q).getBoundingClientRect()), E = [...w.querySelectorAll('.v.d span, .v.r span')].map(e => e.getBoundingClientRect());
+    return rtl ? Math.max(...L.map(x => x.right)) + 8 > a.left || Math.min(...E.map(x => x.left)) < r.left - .5 : Math.min(...L.map(x => x.left)) < a.right + 8 || Math.max(...E.map(x => x.right)) > r.right + .5; };
+  w.style.setProperty('--k', f); while (f > .5 && over()) { f = +(f - .04).toFixed(2); w.style.setProperty('--k', f); }
+  sp.textContent = was; UI2.fit = k;
+}
 function u2Fill() {
   const m = UI2.mode; if (!m) return;
   if (m === 'ride' || m === 'pause') {
@@ -14027,6 +14062,7 @@ function u2Fill() {
     bar.style.width = Math.max(0, Math.min(100, nb ? Nav.pctDone || 0 : kmh / top * 100)).toFixed(1) + '%';
     $('#u2-stop').disabled = !!Ride.stopping;
     $('#u2-at').textContent = $('#attr-name') ? 'Карты: ' + $('#attr-name').textContent : '';
+    u2Fit();
   } else {
     const R = Nav.route, md = curMode(), b = BIKES[RO.bike] || BIKES.xc;
     const v = md === 'car' ? 13 : md === 'foot' ? 1.3 : b.spd[1];
