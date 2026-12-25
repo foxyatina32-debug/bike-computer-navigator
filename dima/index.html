@@ -1854,6 +1854,7 @@ body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)} 
     <p style="margin:0 0 4px;font-weight:700" id="ac-who"></p>
     <p class="note" id="ac-st" style="margin:0 0 10px"></p>
     <div class="row"><button class="btn pri" id="ac-sync"><span class="lp" aria-hidden="true"></span> Синхронизировать сейчас</button><button class="btn" id="ac-out">Выйти</button></div>
+    <div id="ac-ways" hidden><p class="note" id="ac-ways-t" style="margin:10px 0"></p><button class="btn" id="ac-ways-b">Исправить список</button></div>
   </div>
   </details>
   <details class="grp" data-g="data"><summary><span>💾 Данные</span><small>Копия всех поездок и маршрутов, восстановление</small></summary>
@@ -2670,7 +2671,37 @@ function validRide(r) {
   if (r.est != null && (!Array.isArray(r.est) || !r.est.every(e => e && typeof e === 'object' && Number.isFinite(e.t0) && Number.isFinite(e.t1)))) return false;
   return true;
 }
-const validWay = w => okRecId(w) && Array.isArray(w.coords) && w.coords.length >= 2 && w.coords.length <= 20000 && w.coords.every(okLL);
+// v224 (audit 223): own sections of way — one rule for a file, the account and the storage. A section is its line: the same line is one
+// section whatever its id; two different lines under one id both stay. A removed one leaves a mark (gone: line → when), so that joining
+// the lists of two phones loses nothing and brings nothing back; «re» — put back from a file after it had been removed.
+const WAY_MAX = 400000;   // points, as in a route (it was 20 000 for the account only: a longer one never reached the second phone)
+function fixWay(x) {   // the shape is looked at before the numbers: +null is 0, and a missing point became [0, 0]
+  if (!okRecId(x) || !Array.isArray(x.coords) || x.coords.length < 2 || x.coords.length > WAY_MAX) return null;
+  const num = v => typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? +v : NaN, coords = [];
+  for (const q of x.coords) { const p = Array.isArray(q) ? [num(q[0]), num(q[1])] : null; if (!okLL(p)) return null; coords.push(p); }
+  const pos = v => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  return { id: String(x.id), coords, len: Math.round(pos(x.len) ? x.len : cumDist(coords).pop()), at: pos(x.at) ? x.at : 0, ...(pos(x.re) ? { re: x.re } : {}) };
+}
+const wayHash = w => recHash({ coords: w.coords });
+// a list as it is stored or came from the account: the good sections, the marks, the damaged ones apart (n — how many there were)
+function waysRead(v) {
+  const o = { ways: [], gone: {}, rest: [], bad: 0, n: 0 }; if (v == null) return o;
+  if (typeof v !== 'object' || !Array.isArray(v.ways)) return { ...o, bad: 1, n: 1 };
+  for (const x of v.ways) { const w = fixWay(x); o.n++; if (w) o.ways.push(w); else { o.rest.push(x); o.bad++; } }
+  if (v.gone != null) { if (typeof v.gone !== 'object' || Array.isArray(v.gone)) { o.bad++; o.n++; } else for (const [h, t] of Object.entries(v.gone)) if (/^[0-9a-z]{1,16}$/.test(h) && Number.isFinite(t)) o.gone[h] = t; else { o.bad++; o.n++; } }
+  return o;
+}
+// two lists into one; whichever phone does it, the result is the same. own — how many got an id of their own
+function waysJoin(a, b) {
+  const gone = { ...a.gone }, by = new Map(), ids = new Map(); let own = 0;
+  for (const [h, t] of Object.entries(b.gone)) gone[h] = Math.max(t, gone[h] || 0);
+  for (const w of [...a.ways, ...b.ways]) { const h = wayHash(w), o = by.get(h); if (!o) { by.set(h, { ...w }); continue; }
+    if (w.id < o.id) o.id = w.id; if (w.at && (!o.at || w.at < o.at)) o.at = w.at; if (w.len < o.len) o.len = w.len; if (w.re > (o.re || 0)) o.re = w.re; }
+  for (const [h, w] of by) if (gone[h] >= (w.re || 0)) by.delete(h); else ids.set(w.id, [...(ids.get(w.id) || []), h]);
+  for (const L of ids.values()) if (L.length > 1) for (const h of L.sort().slice(1)) { const w = by.get(h); w.id = recAlias(w.id, h); own++; }
+  return { ways: [...by.values()], gone, own };
+}
+const waysSame = (a, b) => { const k = o => JSON.stringify([o.ways.map(w => [wayHash(w), w.id, w.len, w.at, w.re || 0]).sort((x, y) => x[0] < y[0] ? -1 : 1), Object.entries(o.gone).sort((x, y) => x[0] < y[0] ? -1 : 1)]); return k(a) === k(b); };
 function foreignItem(st, id) {
   const u = lsGet('acct', null); if (!u || !u.uid) return false;
   const o = (lsGet('syncOwn', {}) || {})[st + '~' + id]; return !!o && o !== u.uid;
@@ -8296,7 +8327,10 @@ async function openSharedLink() {
   // a saved route is reused only when its line goes the same way (start, finish and three points along within 60 m)
   const near = (q, L) => L.some(z => hav(q, z) < 60), probe = [0.25, 0.5, 0.75].map(f => coords[Math.floor((coords.length - 1) * f)]);
   const sameLine = x => x.coords && x.coords.length > 1 && hav(x.coords[0], coords[0]) < 60 && hav(x.coords[x.coords.length - 1], coords[coords.length - 1]) < 60 && probe.every(q => near(q, x.coords));
-  let rec = (await DB.allStrict('routes').catch(e => { errLog('хранилище: маршруты', e); return []; })).find(x => x.name === name && Math.abs((x.dist || 0) - dist) < Math.max(30, dist * 0.01) && sameLine(x));
+  // v224 (audit 223, R06): the saved routes could not be read — read again, then asked; never taken for «there are none» (the route was saved twice)
+  let have = null; for (let k = 1; !have; k++) { try { have = await DB.allStrict('routes'); } catch (e) { errLog('хранилище: маршруты', e); if (k % 3) { await pause(400); continue; }
+    if (!confirm('Не удалось прочитать сохранённые маршруты. Попробовать ещё раз?')) { toast('Маршрут не сохранён — откройте ссылку ещё раз', 5000); return true; } } }
+  let rec = have.find(x => x.name === name && Math.abs((x.dist || 0) - dist) < Math.max(30, dist * 0.01) && sameLine(x));
   if (!rec) rec = await saveRoute(name, coords, 'Прислали ссылкой', null, { eng: engParse(h.get('e')) });
   // v190: the friend sees the route on the map with its numbers and three ways to use it (ride here, Google Maps, GPX) —
   // it used to open the data page; it is also kept in «Мои маршруты»
@@ -9573,11 +9607,8 @@ async function restoreRun(op, read) {
   routes = plan('routes'); const rides = plan('rides'), count = m => [...m.values()].reduce((n, L) => n + L.length, 0), nt = count(routes), nr = count(rides);
   // Own sections (pieces of way the map does not have): added to the ones already on this phone.
   const myWays = [];
-  if (Array.isArray(d.myWays)) for (const x of d.myWays) {
-    if (!okRecId(x) || !Array.isArray(x.coords) || x.coords.length < 2) continue;
-    const c = x.coords.map(q => [+(q && q[0]), +(q && q[1])]); if (!c.every(okLL)) continue;
-    myWays.push({ id: String(x.id), coords: c, len: Math.round(+x.len || cumDist(c).pop()), at: +x.at || Date.now() });
-  }
+  if (d.myWays != null && !Array.isArray(d.myWays)) bad++;
+  else for (const x of d.myWays || []) { const w = fixWay(x); if (!w) { bad++; continue; } delete w.re; if (!w.at) w.at = Date.now(); myWays.push(w); }   // v224: a damaged one is counted
   const ls = []; let badLs = 0, unkLs = 0;
   if (d.ls && typeof d.ls === 'object') for (const [k, v] of Object.entries(d.ls)) {
     if (BK_SKIP.includes(k)) continue; const c = typeof v === 'string' ? lsClean(k, v) : { v: null, bad: 1, unk: 0 };
@@ -9604,8 +9635,9 @@ async function restoreRun(op, read) {
     if (myWays.length) {   // v222 (audit 221, H): joined to what is in the storage at this very moment; not readable — nothing is written at all
       if (foreignItem('kv', 'myWays')) throw new Error('«Мои участки» на телефоне принадлежат другому аккаунту — повторите восстановление');
       let v; try { v = await idbRq(kv.get('myWays')); } catch { throw new Error('не удалось прочитать «Мои участки» — повторите восстановление'); }
-      const L = v && Array.isArray(v.ways) ? v.ways : [], have = new Set(L.map(x => String(x && x.id))), add = myWays.filter(x => !have.has(x.id) && have.add(x.id));
-      if (add.length) { ways = L.concat(add); nw = add.length; kv.put({ id: 'myWays', ways }); }
+      const cur = waysRead(v), have = new Set(cur.ways.map(wayHash)), add = [];
+      for (const w of myWays) { const h = wayHash(w); if (have.has(h)) continue; have.add(h); add.push(cur.gone[h] != null ? { ...w, re: Math.max(Date.now(), cur.gone[h] + 1) } : w); }
+      if (add.length) { const J = waysJoin(cur, { ways: add, gone: {} }); ways = J.ways.concat(cur.rest); nw = add.length; apart += J.own; kv.put({ id: 'myWays', ways, gone: J.gone }); }
     }
     return { wrote, ways, nw, apart };
   });
@@ -9741,7 +9773,7 @@ const Acct = {
   async signIn(email, pass) { const j = await this.auth('signInWithPassword', { email, password: pass, returnSecureToken: true }); this.gen++; this.rp = null; this.keep(j, email); lsSet('sync', null); },
   reset(email) { return this.auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }); },
   // v147: what was synced with this account stays its own on this phone — another account signed in later never gets it
-  out() { this.gen++; this.rp = null; const u = this.u, m = lsGet('sync', null); if (u && u.uid && m && m.items) { const own = lsGet('syncOwn', {}) || {}; for (const k of Object.keys(m.items)) if (k !== 'ls~all' && !own[k]) own[k] = u.uid; lsSet('syncOwn', own); }
+  out() { this.gen++; this.rp = null; Sync.waysBad = null; Sync.heal = false; const u = this.u, m = lsGet('sync', null); if (u && u.uid && m && m.items) { const own = lsGet('syncOwn', {}) || {}; for (const k of Object.keys(m.items)) if (k !== 'ls~all' && !own[k]) own[k] = u.uid; lsSet('syncOwn', own); }
     if (u && u.uid) lsSet('syncLast', u.uid);
     lsSet('acct', null); lsSet('sync', null); }
 };
@@ -9756,9 +9788,10 @@ const Sync = {
   save(m) { for (const [k, v] of Object.entries(this.pend)) m.items[k] = v; lsSet('sync', m); },
   mark(st, id, del) {
     if (!Acct.u || !Acct.on()) return;
-    const k = st + '~' + id, e = { u: Date.now(), d: del ? 1 : 0, dirty: 1 };
+    const k = st + '~' + id, e = { u: Date.now(), d: del ? 1 : 0, dirty: 1 }, m = this.meta();
+    if (st === 'kv' && m.items[k] && m.items[k].s) e.s = m.items[k].s;
     if (this.busy) { this.pend[k] = e; this.again = true; }
-    const m = this.meta(); m.items[k] = e; lsSet('sync', m); this.soon();
+    m.items[k] = e; lsSet('sync', m); this.soon();
   },
   soon(ms = 4000, auto) { if (!Acct.u || !Acct.on()) return; clearTimeout(this.t); this.t = setTimeout(() => this.run(auto), ms); },
   lsMap() {
@@ -9843,7 +9876,30 @@ const Sync = {
     if (k === 'ls~all') return this.lsMap();
     const st = k.slice(0, k.indexOf('~'));
     if (!ids.has(k)) return null;
-    return (await DB.get(st, ids.get(k))) || null;
+    const v = (await DB.get(st, ids.get(k))) || null;
+    if (k === this.WK && v) { const o = waysRead(v); return { id: 'myWays', ways: o.ways, gone: o.gone }; }
+    return v;
+  },
+  // v224 (audit 223): own sections are one item with a list inside. The newest list used to replace the other one: a section made on each
+  // of two phones, or on a phone before signing in — one of them was gone for good. Now the two lists are joined (s — the version of the account
+  // already joined here), and a list that is not whole changes nothing — neither here nor in the account — until it is put right.
+  WK: 'kv~myWays', waysBad: null, heal: false,
+  async ways(r, m, ids, got, take) {
+    const k = this.WK, l = m.items[k], ss = this.sess, keep = (u, dirty) => { m.items[k] = { u, d: 0, s: r.u, ...(dirty ? { dirty: 1 } : {}) }; this.save(m); };
+    if (r.d) {   // the whole list removed in the account (the app itself never does it): what was changed or made here stays
+      this.waysBad = null; if (l && l.dirty) return keep(Math.max(Date.now(), r.u + 1), true); if (l && l.u >= r.u) return;
+      take(); await this.apply(k, null, ids, got); ids.delete(k); m.items[k] = { u: r.u, d: 1 }; this.save(m); got.ways = true; return;
+    }
+    if (l && (l.s === r.u || (l.s == null && !l.dirty && l.u === r.u))) { this.waysBad = null; return; }
+    const obj = await this.down(k); if (!this.live(ss)) throw Acct.stale(); if (obj == null) return;
+    const R = waysRead(obj); if (R.bad && !this.heal) { this.waysBad = { bad: R.bad, n: R.n, u: r.u }; got.waysBad = true; return; }
+    take();
+    const J = await DB.write(['kv'], async s => {
+      const kv = s('kv'), v = await idbRq(kv.get('myWays')); if (!this.live(ss)) throw Acct.stale();
+      const L = waysRead(v), J = waysJoin(L, R); if (!v || !waysSame(L, J)) { kv.put({ id: 'myWays', ways: J.ways.concat(L.rest), gone: J.gone }); J.wrote = true; } return J;
+    });
+    if (J.wrote) got.ways = true; ids.set(k, 'myWays'); this.waysBad = null;
+    if (!R.bad && waysSame(R, J)) keep(r.u); else keep(Math.max(Date.now(), r.u + 1), true);
   },
   // A version from the account written into this phone (without marking it as a local change).
   async apply(k, obj, ids, got) {
@@ -9856,11 +9912,12 @@ const Sync = {
       return;
     }
     if (obj == null) { if (ids.has(k)) { await DB.raw.del(st, ids.get(k)); got[st] = (got[st] || 0) + 1; } return; }
-    if (st === 'kv') { if (id !== 'myWays' || !Array.isArray(obj.ways)) return; await DB.raw.put('kv', { id: 'myWays', ways: obj.ways.filter(validWay) }); got.ways = true; return; }
+    if (st === 'kv') return;   // own sections: ways()
     obj = fixRec(obj); if (!this.okId(obj) || String(obj.id) !== id) return;
     if (st === 'rides' ? !validRide(obj) : st === 'routes' ? !validRoute(obj) : true) { got.bad = (got.bad || 0) + 1; return; }   // v151 (R10)
     await DB.raw.put(st, obj); got[st] = (got[st] || 0) + 1;
   },
+  badTxt() { return `«Мои участки» в аккаунте повреждены (${this.waysBad.bad} из ${this.waysBad.n}) — на телефоне ничего не изменено`; },
   async run(auto) {
     if (!Acct.on() || !Acct.u) return;
     // v151 (audit R16): an automatic sync (timer, back to the app, back online) with nothing changed here reads the whole list
@@ -9871,6 +9928,7 @@ const Sync = {
     this.busy = true; this.err = ''; renderAcct();
     const got = {}, ss = this.sess = { g: Acct.gen, uid: Acct.u.uid }, chk = () => { if (!this.live(ss)) throw Acct.stale(); };
     try {
+      if (foreignItem('kv', 'myWays')) { try { await waysSwap(ss.uid); } catch (e) { errLog('аккаунт: свои дороги', e); throw new Error('Не удалось прочитать «Мои участки» — синхронизирую позже'); } chk(); }   // v224: another account's sections are put aside first, never joined
       const m = this.meta(), first = !m.at, ids = new Map();
       // whose each item is (v147): synced with an account → that account's; never synced (made while signed out) → free.
       // The phone last synced with another account → its items and its settings are not sent to this one.
@@ -9897,7 +9955,9 @@ const Sync = {
       for (const k of lost) delete m.items[k];
       if (lost.length) got.lost = lost.length;
       const remote = await this.list(), R = new Map(remote.map(r => [r.k, r])); chk();
+      if (!R.has(this.WK)) this.waysBad = null;
       for (const r of remote) {
+        if (r.k === this.WK) { await this.ways(r, m, ids, got, () => { own[r.k] = uid; lsSet('syncOwn', own); }); chk(); continue; }
         const l = m.items[r.k];
         if (l && (l.u > r.u || (l.u === r.u && !l.dirty) || (l.d && r.d))) continue;
         const obj = r.d ? null : await this.down(r.k); chk();
@@ -9908,10 +9968,15 @@ const Sync = {
       }
       for (const [k, l] of Object.entries(m.items)) {
         if (!l.dirty) continue;
-        const r = R.get(k), u = l.u || Date.now();
+        const r = R.get(k), wk = k === this.WK; let u = l.u || Date.now();
+        if (wk) {   // not over a damaged list, nor over one that another phone has written since the list was read — that one is joined first
+          if (got.waysBad) continue; u = Math.max(u, r ? r.u + 1 : 0);
+          const f = ((await this.req('/' + this.docId(k) + '?mask.fieldPaths=u', { miss: true })) || {}).fields; chk();
+          if ((+(f && f.u && f.u.integerValue) || 0) !== (r ? r.u : 0)) { this.again = true; continue; }
+        }
         if (l.d) { if (r && !r.d) await this.up(k, u, null); chk(); if (r || l.d) { m.items[k] = { u, d: 1 }; this.save(m); } continue; }
         const obj = await this.read(k, ids); chk(); if (obj == null) continue;
-        await this.up(k, u, obj); chk(); m.items[k] = { u, d: 0 }; this.save(m); if (k !== 'ls~all') own[k] = uid;
+        await this.up(k, u, obj); chk(); m.items[k] = wk ? { u, d: 0, s: u } : { u, d: 0 }; this.save(m); if (k !== 'ls~all') own[k] = uid;
       }
       chk(); lsSet('syncOwn', own); lsSet('syncLast', uid);
       if (got.ls) m.lsH = this.lsHash();
@@ -9925,7 +9990,8 @@ const Sync = {
       if (Acct.u && Acct.on()) this.soon(300);
       return;
     }
-    renderAcct();
+    this.heal = false; renderAcct();
+    if (got.waysBad && (!auto || this.badSaid !== this.waysBad.u)) { this.badSaid = this.waysBad.u; toast(this.badTxt(), 7000); }
     if (got.rides || got.routes) { try { renderRoutes(); } catch {} try { if (!$('#sheet-history').hidden) renderRides(); } catch {} }
     if (got.ways) { try { NewWays.inited = false; await NewWays.init(); NewWays.segs = null; NewWays.draw(); } catch (e) { errLog('аккаунт: свои дороги', e); } }
     const nr = got.rides || 0, nt = got.routes || 0;
@@ -9956,6 +10022,7 @@ function renderAcct() {
     : at ? 'Синхронизировано: ' + new Date(at).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Ещё не синхронизировано';
   $('#ac-st').classList.toggle('bad', !!Sync.err && !Sync.busy);
   $('#ac-sync').disabled = Sync.busy;
+  $('#ac-ways').hidden = !Sync.waysBad; if (Sync.waysBad) { $('#ac-ways-t').textContent = Sync.badTxt(); $('#ac-ways-b').disabled = Sync.busy; }
 }
 async function acctGo(kind) {
   const email = $('#ac-email').value.trim(), pass = $('#ac-pass').value;
@@ -9975,6 +10042,10 @@ $('#ac-login').onclick = () => acctGo('in');
 $('#ac-forgot').onclick = () => acctGo('reset');
 $('#ac-pass').addEventListener('keydown', e => { if (e.key === 'Enter') acctGo('in'); });
 $('#ac-sync').onclick = () => Sync.run();
+$('#ac-ways-b').onclick = () => {
+  if (!Sync.waysBad || Sync.busy || !confirm('Оставить в аккаунте исправные участки вместе с участками этого телефона? Повреждённые будут убраны из аккаунта.')) return;
+  Sync.heal = true; Sync.run();
+};
 $('#ac-out').onclick = () => { if (!confirm(tr('Выйти из аккаунта? Поездки и маршруты останутся на этом телефоне.'))) return; Acct.out(); clearTimeout(Sync.t); Sync.err = ''; renderAcct(); toast('Вы вышли из аккаунта', 2500); };
 if (ACCOUNTS_ON) renderAcct(); else { const g = document.querySelector('details.grp[data-g=acct]'); if (g) g.remove(); }
 if (ACCOUNTS_ON && Acct.on()) {
@@ -9998,13 +10069,9 @@ async function waysMove(uid) {
   const own = lsGet('syncOwn', {}) || {}, o = own['kv~myWays'];
   const r = await DB.write(['kv'], async s => {
     const kv = s('kv'); let cur = await idbRq(kv.get('myWays')), changed = false; const back = await idbRq(kv.get('myWays@' + uid));
-    if (cur && o && o !== uid) {
-      const put = await idbRq(kv.get('myWays@' + o)), ids = new Set((cur.ways || []).map(w => w.id));
-      kv.put({ id: 'myWays@' + o, ways: (cur.ways || []).concat(((put && put.ways) || []).filter(w => !ids.has(w.id))) }); kv.delete('myWays'); cur = null; changed = true; }
-    if (back) {
-      const L = (cur && cur.ways) || [], ids = new Set(L.map(w => w.id));
-      kv.put({ id: 'myWays', ways: L.concat((back.ways || []).filter(w => !ids.has(w.id))) }); kv.delete('myWays@' + uid); changed = true;
-    }
+    const rec = (id, a, b) => { const A = waysRead(a), B = waysRead(b), J = waysJoin(A, B); return { id, ways: J.ways.concat(A.rest, B.rest), gone: J.gone }; };
+    if (cur && o && o !== uid) { kv.put(rec('myWays@' + o, cur, await idbRq(kv.get('myWays@' + o)))); kv.delete('myWays'); cur = null; changed = true; }
+    if (back) { kv.put(rec('myWays', cur, back)); kv.delete('myWays@' + uid); changed = true; }
     return { changed, any: !!(cur || back) };
   });
   if (r.changed) { const m = lsGet('syncOwn', {}) || {}; m['kv~myWays'] = uid; if (!r.any) delete m['kv~myWays']; lsSet('syncOwn', m); }
@@ -10054,7 +10121,9 @@ const NewWays = {
       if (!(await this.init())) throw new Error('свои участки не прочитаны');
       if (foreignItem('kv', 'myWays')) await waysSwap(Acct.u.uid);
       const ways = await DB.write(['kv'], async s => { const v = await idbRq(s('kv').get('myWays')); if (foreignItem('kv', 'myWays')) throw new Error('участки другого аккаунта');
-        const L = ((v && v.ways) || []).filter(w => w && !del.has(w.id)), have = new Set(L.map(w => w.id)), out = L.concat(add.filter(w => !have.has(w.id))); s('kv').put({ id: 'myWays', ways: out }); return out; });
+        const all = (v && v.ways) || [], L = all.filter(w => w && !del.has(w.id)), have = new Set(L.map(w => w.id)), out = L.concat(add.filter(w => !have.has(w.id))), gone = waysRead(v).gone;
+        for (const w0 of all) { const w = w0 && del.has(w0.id) && fixWay(w0); if (w) gone[wayHash(w)] = Math.max(Date.now(), w.re || 0); }   // v224: the mark of a removed one
+        s('kv').put({ id: 'myWays', ways: out, gone }); return out; });
       this.take(ways); try { Sync.mark('kv', 'myWays'); } catch {}
     } catch (e) { errLog('свои участки: запись', e); this.ways = was; if (this.inited) { this.inited = false; this.init(); } this.segs = null; this.draw(); toast('Не удалось сохранить изменение в «Моих участках» — попробуйте ещё раз', 5000); return false; }
     Graphs.online = null; Graphs.mem.clear();   // the built-in engine picks the change up on its next route
@@ -12921,12 +12990,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '223';
+const APP_BUILD = '224';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-24', APP_NEWS = "Экран поездки: крупная скорость, стрелка и метры до поворота.";
+const APP_DATE = '2026-12-25', APP_NEWS = "«Мои участки» с двух телефонов объединяются и не теряются.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
