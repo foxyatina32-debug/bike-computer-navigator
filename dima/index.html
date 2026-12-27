@@ -3449,17 +3449,25 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => { if (S.wake && !wakeLock && document.visibilityState === 'visible') updateWake(); }, 5000);
 // prio = a turn or wrong-way prompt: it may cut off anything; other messages wait their turn after a prio one
 // instead of cutting it off (a waypoint or reroute message used to swallow «через 200 метров направо»).
-const SAY = { prio: false };
+// v225: the message about a new route («Маршрут построен…», «Маршрут перестроен…») is said first and whole: other messages wait
+// behind it, and the turn is announced after it, from where the rider is by then (they used to cut each other off, turn first).
+const SAY = { prio: false, first: null, until: 0 };
+const sayFirst = () => !!SAY.first && Date.now() < SAY.until;
+const sayHold = () => S.voice && 'speechSynthesis' in window && (Nav.fresh || sayFirst());
+function sayQueue(u, first, prio) {
+  const busy = speechSynthesis.speaking || speechSynthesis.pending, wait = busy && sayFirst();
+  if (first) { SAY.until = (wait ? SAY.until : Date.now()) + 1500 + u.text.length * 110; SAY.first = u; }   // «until»: iOS does not always tell that a phrase is over
+  const end = () => { if (!speechSynthesis.pending) SAY.prio = false; if (SAY.first === u) { SAY.first = null; setTimeout(() => Nav.sayNext(), 0); } };
+  u.onstart = () => { SAY.prio = prio; }; u.onend = u.onerror = end;
+  if (!wait && (prio || !(busy && SAY.prio))) { speechSynthesis.cancel(); SAY.prio = prio; }   // speak now (cutting off) or queue behind
+  speechSynthesis.speak(u);
+}
 function say(text, prio = false) {
   if (!S.voice || !('speechSynthesis' in window)) return;
   try { if (Voice.listening) return; } catch {}
   try {
     const u = new SpeechSynthesisUtterance(tr(text)); u.lang = SPEECH_LANG; u.rate = 1.05;
-    const busy = speechSynthesis.speaking || speechSynthesis.pending;
-    const now = prio || !(busy && SAY.prio);   // speak now (cutting off) or queue behind the prio prompt
-    if (now) { speechSynthesis.cancel(); SAY.prio = prio; }
-    u.onstart = () => { SAY.prio = prio; }; u.onend = u.onerror = () => { if (!speechSynthesis.pending) SAY.prio = false; };
-    speechSynthesis.speak(u);
+    sayQueue(u, !prio && !!Nav.fresh, prio);
   } catch {}
 }
 // «Install»: Android/Chrome shows its own install prompt; iPhone gets the steps. Hidden when already installed.
@@ -5571,6 +5579,17 @@ async function routeVia(points, o = curOpts(), x = {}) {
     try { return { ...await builtinRoute(points, bike, terrain, x), spare: true }; }   // v221 (R02): another engine than asked for — said on the card
     catch (e2) { if (isCancel(e2) || !brDown(e)) throw e2; throw netErr(e.code || 'HTTP', `${genErr(e)}; встроенный движок: ${e2.message}`, { status: e.status }); } }
 }
+// v225: «Поехали домой» — BRouter takes 11–25 s at times (once 36 s in all with its retries): not there in 4 s → the second server,
+// which answers in half a second, is asked too, and whichever comes first is ridden (by roads — marked, as any other replaced engine).
+const SOON_MS = 4000;
+async function routeSoon(points, o) {
+  if ((o.mode || 'bike') !== 'bike' || o.engine !== 'auto' || !navigator.onLine) return routeVia(points, o, { quiet: true });
+  const A = new AbortController(), B = new AbortController(), main = routeVia(points, o, { quiet: true, sig: A.signal });
+  const first = await Promise.race([main.then(r => ({ r }), e => ({ e })), pause(SOON_MS).then(() => null)]);
+  if (first) { if (first.e) throw first.e; return first.r; }
+  const spare = osrmRoute(points, 'bike', B.signal).then(r => ({ ...r, roads: true }));
+  try { return await Promise.any([main, spare]); } catch (e) { throw (e.errors && e.errors[0]) || e; } finally { A.abort(); B.abort(); }
+}
 function rideTime(r, bk, mode = curMode()) {
   if (r.ruler) return r.distance / (mode === 'car' ? 11 : mode === 'foot' ? 1.2 : BIKES[bk].spd[2]);
   if (mode !== 'bike') return r.dur || r.gdur || r.distance / (mode === 'car' ? 11 : 1.3) + (mode === 'foot' && r.ascent ? r.ascent / 350 * 3600 : 0);
@@ -5990,6 +6009,13 @@ function rrRace(ps, cap = RR_CAP, grace = RR_GRACE) {
       e => { out[k] = { status: 'rejected', reason: e }; }).finally(() => { if (--left === 0) finish(); }));
   });
 }
+// v225: a route built by the second server because BRouter was slow is rerouted the same way: 2.5 s for BRouter, then the second one
+function rrVia(r, pts, o, x) {
+  const m = routeVia(pts, o, x);
+  if (x.avoid || (o.mode || 'bike') !== 'bike' || o.engine !== 'auto' || !engFlags(r).roads) return m;
+  let done = false; const ok = v => { done = true; return v; };
+  return Promise.any([m.then(ok), pause(2500).then(() => done ? m : osrmRoute(pts, 'bike').then(q => ({ ...q, roads: true })))]).catch(e => { throw (e.errors && e.errors[0]) || e; });
+}
 function rrOpts(r) {
   const o = r && r.opts, m = curMode();
   if (!o || o.engine === 'osrm' || (o.mode || 'bike') !== m) return curOpts();
@@ -6176,6 +6202,24 @@ function routePtAt(r, d) {
   let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
   const k = cum[hi] > cum[lo] ? (d - cum[lo]) / (cum[hi] - cum[lo]) : 0;
   return [c[lo][0] + (c[hi][0] - c[lo][0]) * k, c[lo][1] + (c[hi][1] - c[lo][1]) * k];
+}
+// v225: the line starts at the rider, off the road: the turns are those of the road itself; the way out to it is no «turn right now»
+function leadCues(r, coords, cum) {
+  const L0 = cum[1], cues = buildCues(coords.slice(1), cum.slice(1).map(d => d - L0), r.osrmSteps).map(c => ({ ...c, d: c.d + L0 }));
+  const foot = r.opts && r.opts.mode === 'foot';
+  if (L0 > 20) cues.unshift({ d: L0, ang: 0, lead: true, named: true, txt: foot ? 'Выходите на дорогу' : 'Выезжайте на дорогу', spoken: foot ? 'выходите на дорогу' : 'выезжайте на дорогу' });
+  return cues;
+}
+// A route built from here: starts where the rider is now (it may have been built for ten seconds), unless they are already on it.
+function fromHere(coords, me) {
+  if (hav(me, coords[0]) <= 3) return { coords };
+  const mx = 111320 * Math.cos(me[0] * D2R), my = 110540; let run = 0;
+  for (let i = 0; i + 1 < coords.length && run < 500; i++) {
+    const a = coords[i], b = coords[i + 1], ax = (a[1] - me[1]) * mx, ay = (a[0] - me[0]) * my, dx = (b[1] - a[1]) * mx, dy = (b[0] - a[0]) * my, L2 = dx * dx + dy * dy;
+    const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0; run += Math.sqrt(L2);
+    if (Math.hypot(ax + t * dx, ay + t * dy) <= 12) return { coords };
+  }
+  return { coords: [[me[0], me[1], null], ...coords], lead: true };
 }
 function buildCues(coords, cum, osrmSteps) {
   const total = cum[cum.length - 1]; const cues = [];
@@ -6385,8 +6429,10 @@ const Nav = {
     const coords = (Array.isArray(r.coords) ? r.coords : []).filter(c => c && isFinite(c[0]) && isFinite(c[1]));
     r = { ...r, wpts: (Array.isArray(r.wpts) ? r.wpts : []).filter(okWpt), startLL: okLL(r.startLL) ? r.startLL : null };   // v221 (R07): checked before anything of the old route is touched
     if (coords.length < 2) { toast('В маршруте нет точек'); return; }
-    const cum = cumDist(coords);
-    this.route = { ...r, coords, cum, total: cum[cum.length - 1], cues: buildCues(coords, cum, r.osrmSteps), asc: ascProfile(coords) };
+    const cum = cumDist(coords), gen = this.gen;
+    this.fresh = true; setTimeout(() => { if (this.gen !== gen) return; this.fresh = false; if (!sayFirst()) this.sayNext(); }, 0);   // v225: what the caller says right after set() comes first
+    const lead = r.lead && coords.length > 2 ? cum[1] : 0;   // v225: the first stretch is a straight line from the rider to the road
+    this.route = { ...r, coords, cum, total: cum[cum.length - 1], leadM: lead, cues: lead ? leadCues(r, coords, cum) : buildCues(coords, cum, r.osrmSteps), asc: ascProfile(coords) };
     this.route.ahead = buildAhead(coords, cum, this.route.cues); this.aheadSaid = {};
     try { RoadAlerts.attach(this.route, !r.keepView && !r.rr && !r.keepAlerts); } catch (e) { errLog('навигация: предупреждения', e); }   // bridges, crossings, steps… along the route
     cueStreetsTry(this.route);
@@ -6401,7 +6447,7 @@ const Nav = {
     this.midSeen = 'midSeen' in r ? !!r.midSeen : r.keepView && !r.restore ? !!this.midSeen : false;   // after a reload: where you are decides
     // A route started by the rider (not a reroute, auto-flip or restore): if they are already somewhere on it, ask how to start.
     this.askPending = !r.keepView && !r.restore && !r.noAsk; this.toStart = false; this.startAt = 0; this.startTxt = null; this.choosing = false; $('#ask-start').hidden = true; $('#ask-join').hidden = true;
-    this.joined = !!(r.keepView || r.restore); this.declined = false;
+    this.joined = !!(r.keepView || r.restore || r.here); this.declined = false;   // v225: here — built from where the rider is: no «Вы не на маршруте»
     if (this.askPending) preArm(); else if (!r.keepView && !r.rr && !r.noPre && !r.restore) preHide(true);   // «Перед выездом»: a route the rider started
     if (!r.keepView) this.offEp = null;   // a new route the rider picked: no «off the route» history carried over
     if ('rid' in r) this.rid = r.rid || null; else if (!r.keepView && !r.noAsk && !r.restore) this.rid = null;
@@ -6435,12 +6481,12 @@ const Nav = {
     }
     if (!r.keepView && !r.restore) setTimeout(retOffer, 0); else if (r.keepView && $('#t-ret').classList.contains('offer') && !navRetOK()) retHide();
     const prevAN = r.rr ? lsGet('activeNav', null) : null; // after a reroute the route is still the same trip: keep its from → to
-    const an = { ...(prevAN && prevAN.from != null ? { from: prevAN.from, to: prevAN.to } : {}), rid: this.rid || null, src: r.source || (prevAN && r.rr ? prevAN.src : null) || null, eng: engClean(r.eng) || (prevAN && r.rr ? engClean(prevAN.eng) : null), name: r.name, coords: coords.map(c => [+c[0].toFixed(6), +c[1].toFixed(6), c[2] != null ? Math.round(c[2]) : null]), opts: r.opts || null, wpts: this.wpts, origTotal: this.origTotal, rr: !!r.rr, startLL: this.startLL, ap: this.route.ap || 0, apTo: this.route.apTo || null, at: Date.now() };
+    const an = { ...(prevAN && prevAN.from != null ? { from: prevAN.from, to: prevAN.to } : {}), rid: this.rid || null, src: r.source || (prevAN && r.rr ? prevAN.src : null) || null, eng: engClean(r.eng) || (prevAN && r.rr ? engClean(prevAN.eng) : null), name: r.name, coords: coords.map(c => [+c[0].toFixed(6), +c[1].toFixed(6), c[2] != null ? Math.round(c[2]) : null]), opts: r.opts || null, wpts: this.wpts, origTotal: this.origTotal, rr: !!r.rr, startLL: this.startLL, ap: this.route.ap || 0, apTo: this.route.apTo || null, lead: !!lead, at: Date.now() };
     // A very long, dense track may not fit in the browser's storage: then keep it thinned (≤ 1.5–4 m off the line, the
     // join point kept), so a reload in the middle of the ride still brings the route back.
     if (!lsSet('activeNav', an)) for (const tol of [1.5, 4, 10]) {
       const idx = simplifyIdx(an.coords, tol); if (an.ap > 0 && !idx.includes(an.ap)) { idx.push(an.ap); idx.sort((x, y) => x - y); }
-      if (lsSet('activeNav', { ...an, coords: idx.map(k => an.coords[k]), ap: an.ap > 0 ? idx.indexOf(an.ap) : 0 })) break;
+      if (lsSet('activeNav', { ...an, coords: idx.map(k => an.coords[k]), ap: an.ap > 0 ? idx.indexOf(an.ap) : 0, lead: an.lead && idx[1] === 1 })) break;
     }
     placeGpxBtn();
   },
@@ -6450,8 +6496,13 @@ const Nav = {
     this.flagMk = L.marker(st, { icon: L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: '<div class="rte-st" aria-label="Старт"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5Z" fill="#fff"/></svg></div>' }), interactive: false, zIndexOffset: 400 }).addTo(map);
     this.finMk = L.marker(fin, { icon: L.divIcon({ className: '', iconSize: [36, 43], iconAnchor: [5, 42], html: '<svg class="rte-fin" viewBox="0 0 30 36" aria-label="Финиш"><path d="M4 2v33" stroke="#1b1f24" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3h22v14H4Z" fill="#fff" stroke="#1b1f24" stroke-width="1.4"/><path d="M4 3h5.5v4.67H4ZM15 3h5.5v4.67H15ZM9.5 7.67H15v4.66H9.5ZM20.5 7.67H26v4.66h-5.5ZM4 12.33h5.5V17H4ZM15 12.33h5.5V17H15Z" fill="#1b1f24"/></svg>' }), interactive: false, zIndexOffset: 500 }).addTo(map);
   },
+  // v225: the message about the route is over — the turn, if it is near, from where the rider is now
+  sayNext() {
+    if (!this.route || !this.joined || this.choosing || this.picking || this.askPending || this.toStart || !GPS.fix || sayHold()) return;
+    this.render(...(this.lastR || []));
+  },
   stop() {
-    this.gen = (this.gen || 0) + 1; this.rejoining = false; this.snap = null;   // v151 (R02): late answers must not bring the route back
+    this.gen = (this.gen || 0) + 1; this.rejoining = false; this.snap = null; this.fresh = false;   // v151 (R02): late answers must not bring the route back
     try { retHide(); aheadCard(null); preHide(true); } catch {}
     if (this.picking) this.pick(false);
     this.askPending = false; this.toStart = false; this.choosing = false; $('#ask-start').hidden = true; $('#ask-join').hidden = true;
@@ -6836,6 +6887,7 @@ const Nav = {
     if (mv != null) this.lastMv = mv;
     let loc = this.locate(p, mv, true, f.acc);
     if (!this.lost && loc.dist > 120) { this.lost = true; loc = this.locate(p, mv, true, f.acc); }
+    if (this.route.leadM && loc.along < this.route.leadM) loc.sameDir = null;   // v225: a straight line to the road, not a way to ride against
     const lim = 35 + Math.min(f.acc, 40) / 2;
     // Riding against the route: even the best match runs the opposite way for several fixes.
     if (loc.dist <= lim && mv != null && loc.sameDir != null && f.spd >= 1.2 && f.acc <= 30) {
@@ -6968,6 +7020,7 @@ const Nav = {
     $('#nv-txt').textContent = tr('Нет свежего GPS — подсказка вернётся с сигналом');
   },
   render(off = false, offDist = 0) {
+    this.lastR = [off, offDist];
     const r = this.route; this.nextD = null; this.nextPt = null; if (!r) { $('#nv-lanes').hidden = true; return; }
     // v155: in a car, the lanes for the next turn (from 1.5 km before it) — decided before the buttons are placed, so the
     // banner's height is final then (hiding the row for a moment placed 🎤 / «Кольцом» over it)
@@ -6994,7 +7047,9 @@ const Nav = {
     this.nextPt = !off && cue.ang !== 'finish' ? routePtAt(r, cue.d) : null;   // v205: the junction, for the close-up
     // «Затем…» (like Google Maps): the next manoeuvre when it comes right after this one, so the second turn is not missed.
     const nx = cue.ang !== 'finish' ? r.cues[i + 1] : null, then = nx && nx.ang !== 'finish' && nx.d - cue.d <= 150 ? nx : null;
-    $('#nv-icon').innerHTML = ARROW(cue.ang); $('#nv-dist').textContent = d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м';
+    if (cue.lead && this.lastMv != null) { const a = norm180(bearing([GPS.fix.lat, GPS.fix.lon], r.coords[1]) - this.lastMv); $('#nv-icon').innerHTML = ARROW(Math.abs(a) > 150 ? (a > 0 ? 'uturn-r' : 'uturn-l') : a); }   // v225: where the road is
+    else $('#nv-icon').innerHTML = ARROW(cue.ang);
+    $('#nv-dist').textContent = d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м';
     const lm = cueLandmark(r, i);   // «у светофора», «после моста»… (like Google Maps)
     $('#nv-txt').innerHTML = `<span class="nv-main">${esc(cue.txt)}</span>` + (lm ? `<small class="nv-lm">${lm[0]} ${esc(lm[1])}</small>` : '') + (cue.from ? `<small>${esc(cue.from)}</small>` : '') + (then ? `<small class="nv-then">затем ${esc(then.txt.charAt(0).toLowerCase() + then.txt.slice(1))}</small>` : '');
     { const n2 = cue.ang !== 'finish' ? r.cues[i + 1] : null;   // the strip under the banner («Как Google Maps»): what comes after this turn
@@ -7004,8 +7059,8 @@ const Nav = {
     const key = i + ':' + stage;
     const sp = lm ? lm[1] + ' ' + cue.spoken : cue.spoken;
     const lh = curMode() === 'car' && cue.lanes ? laneHint(cue.lanes) : '';   // v155: which lanes to take
-    if (stage && !this.said[key] && cue.ang !== 'finish') { this.said[key] = 1; say((d <= 45 ? 'Сейчас ' + sp : `Через ${Math.round(d / 50) * 50} метров ${sp}`) + (lh ? ', ' + lh : '') + (then ? ', затем ' + then.spoken : ''), true); }
-    this.aheadCheck();
+    if (stage && !this.said[key] && cue.ang !== 'finish' && !sayHold()) { this.said[key] = 1; say((d <= 45 ? 'Сейчас ' + sp : `Через ${Math.round(d / 50) * 50} метров ${sp}`) + (lh ? ', ' + lh : '') + (then ? ', затем ' + then.spoken : ''), true); }
+    if (!sayHold()) this.aheadCheck();
     drawElev();
   },
   // v191: is the trip a loop? The rerouted line starts where the rider was, so its own ends no longer meet; the route's real
@@ -7056,18 +7111,18 @@ const Nav = {
       const toB = r.opts && !this.loopTrip() && !(this.wpts || []).some((w, i) => !this.wptSaid[i]) && hav(me, fin) > 150;
       if (toB) { jobs.push({ fin: true, pts: [me, fin] }); if (jobs.some(j => j.avoid)) jobs.push({ fin: true, pts: [me, fin], avoid: jobs.find(j => j.avoid).avoid }); }
       // While riding nobody waits: the first ways found + 2.5 s for the rest (v156, was: every request up to 15 s).
-      const res = await rrRace(jobs.map(j => routeVia(j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));
+      const res = await rrRace(jobs.map(j => rrVia(r, j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));
       let best = null, bestB = null;
       res.forEach((x, k) => {
         if (x.status !== 'fulfilled' || !x.value || !x.value.coords || x.value.coords.length < 2) return;
-        const i = jobs[k].i, c = x.value.coords.slice();
+        const i = jobs[k].i, c = x.value.coords.slice(), lead = hav(me, c[0]) > 3;
         // Routers snap to the nearest road node; start the line exactly where the rider is.
-        if (hav(me, c[0]) > 3) c.unshift([me[0], me[1], null]);
+        if (lead) c.unshift([me[0], me[1], null]);
         if (jobs[k].fin) {
           if (hav(fin, c[c.length - 1]) > 3) c.push(end);
           const cum = cumDist(c), len = cum[cum.length - 1], j = Math.min(c.length - 1, lowerBound(cum, 30));
           const uturn = this.lastMv != null && len > 30 && Math.abs(norm180(bearing(me, c[j]) - this.lastMv)) > 120 ? 150 : 0;
-          if (!bestB || len + uturn < bestB.len + bestB.uturn) bestB = { coords: c, len, uturn, steps: x.value.osrmSteps };
+          if (!bestB || len + uturn < bestB.len + bestB.uturn) bestB = { coords: c, len, uturn, lead, steps: x.value.osrmSteps };
           return;
         }
         const cum = cumDist(c), len = cum[cum.length - 1];
@@ -7078,19 +7133,19 @@ const Nav = {
         // Short way back wins; a little progress counts; skipping more than 700 m of the route costs every metre skipped,
         // so a nearby finish (a horseshoe, a figure-8) never replaces the rest of the route.
         const score = len - 0.9 * Math.min(skip, 500) + Math.max(0, skip - 700) + uturn;
-        if (!best || score < best.score) best = { score, i, coords: c, len, skip, uturn };
+        if (!best || score < best.score) best = { score, i, coords: c, len, skip, uturn, lead };
       });
       // Way back + the rest of the route from where it joins, against the new way to the destination.
       if (!live()) return;   // v151 (R02): another route was chosen, or the navigation stopped, meanwhile
       if (bestB && (!best || bestB.len + bestB.uturn <= best.len + Math.max(0, r.total - r.cum[best.i]) + best.uturn)) {
-        this.set({ name: r.name, coords: bestB.coords, osrmSteps: bestB.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true });
+        this.set({ name: r.name, coords: bestB.coords, osrmSteps: bestB.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true, lead: bestB.lead, eng: r.eng });
         this.lastRejoin = null; setFollow(true); centerOn(me);
         const msg = bestB.uturn ? 'Развернитесь. Маршрут перестроен к финишу' : 'Маршрут перестроен к финишу';
         say(msg); toast('↪ ' + msg + ` · ${fmtKm(bestB.len)} км`, 4000);
         return;
       }
       if (!best) throw new Error('нет пути к маршруту');
-      this.set({ name: r.name, coords: this.joinBack(r, best.coords, base, best.i), opts: r.opts, wpts: this.wpts, keepView: true, rr: true });
+      this.set({ name: r.name, coords: this.joinBack(r, best.coords, base, best.i), opts: r.opts, wpts: this.wpts, keepView: true, rr: true, lead: best.lead, eng: r.eng });
       this.lastRejoin = best;
       setFollow(true); centerOn(me);
       const msg = best.uturn ? 'Развернитесь и вернитесь на маршрут' : 'Маршрут перестроен. Возвращаемся на маршрут';
@@ -7117,22 +7172,22 @@ Nav.toFinish = async function (auto, ownWay) {
       const a = (this.lastMv + 180) * D2R, m = 30, behind = [me[0] + Math.cos(a) * m / 110540, me[1] + Math.sin(a) * m / (111320 * Math.cos(me[0] * D2R)), 22];
       jobs.push({ pts: [me, fin], avoid: [behind] });
     }
-    const res = await rrRace(jobs.map(j => routeVia(j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));   // v156
+    const res = await rrRace(jobs.map(j => rrVia(r, j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));   // v156
     let best = null;
     res.forEach(x => {
       if (x.status !== 'fulfilled' || !x.value || !x.value.coords || x.value.coords.length < 2) return;
-      const c = x.value.coords.slice();
-      if (hav(me, c[0]) > 3) c.unshift([me[0], me[1], null]);
+      const c = x.value.coords.slice(), lead = hav(me, c[0]) > 3;
+      if (lead) c.unshift([me[0], me[1], null]);
       if (hav(fin, c[c.length - 1]) > 3) c.push(end);
       const cum = cumDist(c), len = cum[cum.length - 1];
       const j = Math.min(c.length - 1, lowerBound(cum, 30));
       const uturn = this.lastMv != null && len > 30 && Math.abs(norm180(bearing(me, c[j]) - this.lastMv)) > 120 ? 150 : 0;
       const score = len + uturn;
-      if (!best || score < best.score) best = { score, coords: c, len, uturn, steps: x.value.osrmSteps };
+      if (!best || score < best.score) best = { score, coords: c, len, uturn, lead, steps: x.value.osrmSteps };
     });
     if (!live()) return;   // v151 (R02)
     if (!best) throw new Error('нет пути к финишу');
-    this.set({ name: r.name, coords: best.coords, osrmSteps: best.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true });
+    this.set({ name: r.name, coords: best.coords, osrmSteps: best.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true, lead: best.lead, eng: r.eng });
     setFollow(true); centerOn(me);
     const msg = (ownWay ? 'Едете своей дорогой — маршрут перестроен к финишу' : best.uturn ? 'Развернитесь. Маршрут перестроен к финишу' : 'Маршрут перестроен к финишу').replace('к финишу', fw);
     say(msg); toast('↪ ' + msg + ` · ${fmtKm(best.len)} км`, 4000);
@@ -12293,7 +12348,7 @@ window.addEventListener('online', () => setTimeout(() => runMapUpdate(false), 30
   const an = lsGet('activeNav', null);
   const linkOpen = location.hash === '#add' || /[?&]import=|#import=|#share&/.test(location.search + location.hash);
   if (an && an.coords && an.coords.length > 1) {
-    if (linkOpen || rideWasRec || JUST_UPDATED) Nav.set({ name: an.name, coords: an.coords, opts: an.opts, wpts: an.wpts, restore: true, rid: an.rid, origTotal: an.origTotal, rr: an.rr, startLL: an.startLL || null, ap: an.ap || 0, apTo: an.apTo || null, source: an.src || undefined, eng: engClean(an.eng) || undefined });
+    if (linkOpen || rideWasRec || JUST_UPDATED) Nav.set({ name: an.name, coords: an.coords, opts: an.opts, wpts: an.wpts, restore: true, rid: an.rid, origTotal: an.origTotal, rr: an.rr, startLL: an.startLL || null, ap: an.ap || 0, apTo: an.apTo || null, lead: !!an.lead, source: an.src || undefined, eng: engClean(an.eng) || undefined });
     else askResume(an);
   } else if (!linkOpen && !rideWasRec && !Ride.restored && !(Ride.track && Ride.track.length)) setTimeout(greet, 600);
   if (location.hash === '#add') { openAdd(); try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
@@ -12990,12 +13045,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '224';
+const APP_BUILD = '225';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-25', APP_NEWS = "«Мои участки» с двух телефонов объединяются и не теряются.";
+const APP_DATE = '2026-12-27', APP_NEWS = "«Поехали домой» начинает навигацию сразу, а голос больше не перебивает сам себя.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -13274,7 +13329,7 @@ function askResume(an) {
     for (const [i, col] of [[c.length - 1, '#ef4444'], [0, '#22c55e']]) { const [x, y] = P(i); g.beginPath(); g.arc(x, y, 9, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); }
   } catch {} });
   const done = () => { $('#ask-resume').hidden = true; map.removeLayer(prev); };
-  $('#rs-cont').onclick = () => { done(); Nav.set({ name: an.name, coords: an.coords, opts: an.opts, wpts: an.wpts, restore: true, rid: an.rid, origTotal: an.origTotal, rr: an.rr, startLL: an.startLL || null, ap: an.ap || 0, apTo: an.apTo || null, source: an.src || undefined, eng: engClean(an.eng) || undefined }); };
+  $('#rs-cont').onclick = () => { done(); Nav.set({ name: an.name, coords: an.coords, opts: an.opts, wpts: an.wpts, restore: true, rid: an.rid, origTotal: an.origTotal, rr: an.rr, startLL: an.startLL || null, ap: an.ap || 0, apTo: an.apTo || null, lead: !!an.lead, source: an.src || undefined, eng: engClean(an.eng) || undefined }); };
   $('#rs-new').onclick = () => { done(); lsSet('activeNav', null); if (GPS.fix) { setFollow(true); centerOn([GPS.fix.lat, GPS.fix.lon], Math.max(map.getZoom(), 15)); } openAdd(); };
   // «Без маршрута»: this route is forgotten — the next launch starts clean (a route is remembered again only when the app is closed during navigation).
   $('#rs-x').onclick = () => { done(); lsSet('activeNav', null); if (GPS.fix) { setFollow(true); centerOn([GPS.fix.lat, GPS.fix.lon], Math.max(map.getZoom(), 15)); } };
@@ -13438,13 +13493,11 @@ const Voice = (() => {
   // Spoken answer even when turn-by-turn voice is off: the rider asked by voice.
   // v183 (UX audit): through the same queue as the navigation — a turn prompt being spoken is not cut off by an answer
   // (the answer waits behind it), and the next turn prompt still cuts off a long answer.
-  function speak(text) {
+  function speak(text, first = false) {
     try {
       if (!('speechSynthesis' in window)) return;
       const u = new SpeechSynthesisUtterance(text); u.lang = SPEECH_LANG; u.rate = 1.05;
-      if (!((speechSynthesis.speaking || speechSynthesis.pending) && SAY.prio)) speechSynthesis.cancel();
-      u.onstart = () => { SAY.prio = false; };
-      speechSynthesis.speak(u);
+      sayQueue(u, first || !!Nav.fresh, false);
     } catch {}
   }
   function status(txt, kind) { const s = el('vc-st'); if (!s) return; s.textContent = txt; s.className = 'vc-st' + (kind ? ' ' + kind : ''); }
@@ -13638,6 +13691,12 @@ const Voice = (() => {
     const k = Math.round(m / 100) / 10, ki = Number.isInteger(k);
     return T3(ki ? `${k} ${plural(k, 'километр', 'километра', 'километров')}` : `${String(k).replace('.', ',')} километра`, `${k} kilometer${k === 1 ? '' : 's'}`, k === 1 ? 'קילומטר אחד' : `${k} קילומטרים`);
   };
+  // v225: «4 с половиной километра», not «4.58 километра»
+  const sayKm = m => {
+    if (m < 950) return sayDist(m);
+    const k = m < 9750 ? Math.round(m / 500) / 2 : Math.round(m / 1000), n = Math.floor(k);
+    return k === 1.5 ? 'полтора километра' : k === n ? `${n} ${plural(n, 'километр', 'километра', 'километров')}` : `${n} с половиной ${n < 5 ? 'километра' : 'километров'}`;
+  };
   const sayDur = sec => {
     const mm = Math.max(1, Math.round(sec / 60)), h = Math.floor(mm / 60), m = mm % 60;
     const ru = (h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '') + (h && m ? ' ' : '') + (m || !h ? `${m} ${plural(m, 'минута', 'минуты', 'минут')}` : '');
@@ -13827,7 +13886,7 @@ const Voice = (() => {
         dest = [+j[0].lat, +j[0].lon]; name = shortName(j[0]); src = j[0].src;
         alts = j.slice(1, 4);
       }
-      await go(dest, name, src, my); if (my !== gen) return;
+      await go(dest, name, src, my, cmd.kind === 'home' ? { home: true } : {}); if (my !== gen) return;
       if (cmd.kind === 'place' && alts.length) {
         el('vc-alts').innerHTML = `<div class="vc-lbl">${T3('Не то место?', 'Wrong place?', 'מקום לא נכון?')}</div>` + alts.map((r, i) => `<button class="btn sm" data-i="${i}">${esc(r.display_name.split(',').slice(0, 2).join(','))}</button>`).join('');
         el('vc-alts').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const r = alts[+b.dataset.i]; el('vc-alts').innerHTML = ''; busy = true; try { await go([+r.lat, +r.lon], shortName(r), r.src); } catch (e) { fail(e); } finally { busy = false; } });
@@ -13981,22 +14040,22 @@ const Voice = (() => {
   }
   async function go(dest, name, src, g = gen, x = {}) {   // v211: x.via — остановки по пути, x.terrain — покрытие (ИИ-помощник)
     if (src === 'google') ensureGoogleBase();
+    if (x.home && !(GPS.fix && hav([GPS.fix.lat, GPS.fix.lon], dest) < 60)) speak('Строю маршрут домой', true);   // v225: at once — the server may take ten seconds
     const f = await waitFix(), me = [f.lat, f.lon]; if (g !== gen) return;
     if (hav(me, dest) < 60) { status(T3('Вы уже на месте', "You're already there", 'אתם כבר שם'), 'ok'); speak(T3('Вы уже на месте', "You're already there", 'אתם כבר שם')); return; }
     const via = x.via || [], wp = via.length ? { wpts: via.map(v => ({ ll: v.ll, name: v.name })) } : {};
     status(T3('Строю маршрут: ', 'Building the route: ', 'בונה מסלול: ') + name + (via.length ? T3(' через ', ' via ', ' דרך ') + via.map(v => v.name).join(', ') : '') + '…');
     const o = x.terrain ? { ...curOpts(), terrain: x.terrain } : curOpts();
-    const r = await routeVia([me, ...via.map(v => v.ll), dest], o, { quiet: true }); if (g !== gen) return;
+    const r = x.home ? await routeSoon([me, dest], o) : await routeVia([me, ...via.map(v => v.ll), dest], o, { quiet: true }); if (g !== gen) return;
     if (r.google) ensureGoogleBase();
     try { clearCandidate(); } catch {}
-    if (previewNext) { previewNext = false; close(); routeView({ kind: 'plan', kindTxt: tr('Путь') + ' · ' + name, name, line: r.coords, ...engFlags(r) }, () => { showTab('routes'); routeSeg('plan'); },
-      () => { Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp, ...engMark(r) }); engSay(r); showTab('rec'); setFollow(true); centerOn(me, 16); }); return; }
-    Nav.set({ name: name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, ...wp, ...engMark(r) }); engSay(r);
+    const at = GPS.fix ? [GPS.fix.lat, GPS.fix.lon] : me;
+    Nav.set({ name: name, ...fromHere(r.coords, at), osrmSteps: r.osrmSteps, opts: o, noAsk: true, here: true, ...wp, ...engMark(r) }); engSay(r);
     if (!Nav.route) throw new Error(T3('в маршруте нет точек', 'the route has no points', 'אין נקודות במסלול'));
     const dist = Nav.route.total, km = fmtKm(dist), time = fmtHM(r.gdur || rideTime({ ...r, distance: dist }, o.bike));
     showTab('rec'); setFollow(true); centerOn(me, 16);
     status(T3(`Едем: ${name} · ${km} км · ~${time}`, `Going: ${name} · ${km} km · ~${time}`, `נוסעים: ${name} · ${km} ק״מ · ~${time}`), 'ok');
-    speak(T3(`Маршрут построен. ${km} километра`, `Route ready. ${km} kilometers`, `המסלול מוכן. ${km} קילומטר`));
+    speak(T3(`Маршрут построен. ${sayKm(dist)}`, `Route ready. ${km} kilometers`, `המסלול מוכן. ${km} קילומטר`));
     // The route is on: the panel moves below the turn banner at once and closes by itself 2.5 s later (never left over it).
     routed = true; place(); clearTimeout(idleT); idleT = setTimeout(() => { if (!listening && !el('vc').hidden && !el('vc-q').value && document.activeElement !== el('vc-q')) close(); }, 2500);
   }
@@ -14054,7 +14113,6 @@ const Voice = (() => {
   init();
   // «🏠 Поехали домой» on the Routes tab: a route home from wherever you are, in one tap. No home yet → the panel opens with «Мой дом — здесь»
   // and the address field (type the address, pick it with 🏠 in the suggestions).
-  let previewNext = false;
   async function goHome() {
     if (busy) return;
     wakeStop(); clearTimeout(idleT);
@@ -14064,8 +14122,8 @@ const Voice = (() => {
       return;
     }
     el('rt-home').classList.add('busy');
-    previewNext = true;   // v180: the button shows the way home first («Поехали» / «Назад»)
-    try { await run(LANG === 'he' ? 'הביתה' : LANG === 'ru' ? 'домой' : 'home'); } finally { el('rt-home').classList.remove('busy'); previewNext = false; }
+    // v225: rides at once, as the button says (v180 showed a card first, with one more «Поехали» on it)
+    try { await run(LANG === 'he' ? 'הביתה' : LANG === 'ru' ? 'домой' : 'home'); } finally { el('rt-home').classList.remove('busy'); }
   }
   return { open, close, parse, run, goHome, coords, wakeRx: WAKE, dead: false, get supported() { return !!SR; }, get waking() { return !!wrec; }, get listening() { return listening; }, get lang() { return recLang; }, setLang,
     off() { this.dead = true; wakeStop(); stop(); } };
