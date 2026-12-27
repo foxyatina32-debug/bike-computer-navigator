@@ -71,10 +71,9 @@ async def main():
         check('4j. «Поехали» → navigation along the variant', await pg.evaluate("!!Nav.route")); await pg.evaluate("Nav.stop()")
         # «🏠 Поехали домой»
         await pg.evaluate("lsSet('home', { ll: [32.1, 34.9], name: 'Дом' }); showTab('routes'); routeSeg('plan')"); await pg.wait_for_timeout(300)
-        await pg.click('#rt-home'); await pg.wait_for_function("!document.getElementById('nr-pv').hidden", timeout=20000); r = await pg.evaluate(PV)
-        check('4k. «🏠 Поехали домой»: the way home first, with «Поехали» / «← Назад», not started', r['card'] and not r['nav'] and r['go'] == 'Поехали', r)
-        await pg.click('#nr-pv-go'); await pg.wait_for_timeout(600)
-        check('4l. «Поехали» → home', await pg.evaluate("!!Nav.route")); await pg.evaluate("Nav.stop()")
+        await pg.click('#rt-home'); await pg.wait_for_function("!!Nav.route", timeout=20000); r = await pg.evaluate(PV)
+        check('4k. «🏠 Поехали домой» rides at once (v225): no card', not r['card'] and r['nav'], r)
+        await pg.evaluate("Nav.stop()")
         check('no JS errors (previews)', not log['errors'], log['errors'][:3])
         await b.close()
         # v187: the app is Russian only — the English / Hebrew translation checks are gone
