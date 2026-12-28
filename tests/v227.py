@@ -32,7 +32,7 @@ TIMED = "async js => { const a = Nav.route, t = performance.now(); let e = ''; t
 async def hang(p):
     m, b, ctx, pg, log = await opened(p, 9611)
     for nm, js, top, word in (('the way to the route', 'Nav.joinNearest()', 7, 'запасной сервер'), ('the way to its start', 'Nav.routeToStart()', 7, 'запасной сервер'), ('to the start and back', 'Nav.routeHere()', 7, 'запасной сервер'),
-                              ('on foot instead of the bike', "remodeRoute('foot')", 7, None), ('«Кольцом»', "navReturn('loop')", 16, None), ('a new stop', "addStop({ name: 'S', ll: [32.125, 34.9] })", 7, None)):
+                              ('on foot instead of the bike', "remodeRoute('foot')", 7, None), ('«Кольцом»', "navReturn('loop')", 16, None), ('a new stop', "addStop({ name: 'S', ll: [32.125, 34.9] })", 7, 'запасной сервер'), ('the start moved aside', "Nav.startFrom([32.13, 34.9])", 7, 'запасной сервер')):
         m.hung = False; await pg.evaluate(f"document.querySelectorAll('.ask').forEach(a => a.hidden = true); setMode('bike'); Nav.set({RT}); 0"); await pg.wait_for_timeout(300); m.hung = True
         r = await pg.evaluate(TIMED, js)
         check(f'1.1 BRouter silent, {nm}: ready within {top} s', r['changed'] and r['s'] < top and not r['err'] and not r['rejoining'] and (not word or word in r['toast']), r)

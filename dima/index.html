@@ -5806,7 +5806,7 @@ async function addStop(p) {
   const c = R.coords, cum = R.cum, n = nearOn(c, cum, wp.ll), here = Nav.joined && !Nav.lost ? Nav.progress : 0, total0 = R.total;
   toast(PR3(`Добавляю остановку «${nm}»…`, `Adding the stop “${nm}”…`, `מוסיף את העצירה „${nm}”…`), 2500);
   try {
-    let coords = c, steps = R.osrmSteps;
+    let coords = c, steps = R.osrmSteps, by = '';
     if (n.d > 30) {
       // the route's own router settings when it has them (not the car-only OSRM), else the current ones for its transport
       const o = R.opts && R.opts.engine && R.opts.engine !== 'osrm' ? R.opts : { ...curOpts(), ...(R.opts && R.opts.mode ? { mode: R.opts.mode } : {}) };
@@ -5814,6 +5814,7 @@ async function addStop(p) {
       const leg = await routeSoon([ptAlong(c, cum, a1), wp.ll, ptAlong(c, cum, a2)], o);
       if (!leg || !leg.coords || leg.coords.length < 2) throw new Error(PR3('маршрут не построен', 'no route', 'המסלול לא נבנה'));
       if (Nav.route !== R) return false;
+      if (leg.roads) by = RR_SAID;
       coords = c.slice(0, lowerBound(cum, a1)).concat(leg.coords, c.slice(lowerBound(cum, a2)));
       if (cum[cum.length - 1] < a2 + 1) coords = c.slice(0, lowerBound(cum, a1)).concat(leg.coords);
       // turn instructions: the route's own before and after the detour, the router's on it (else from the shape)
@@ -5826,7 +5827,7 @@ async function addStop(p) {
     riderPOIsClear();
     Nav.set({ name: R.name, coords, osrmSteps: steps, opts: R.opts, wpts, rid: Nav.rid, noAsk: true, noPre: true, keepAlerts: true, keepView: !!Nav.joined, startLL: Nav.startLL, source: R.source, eng: R.eng });
     const extra = Nav.route ? Nav.route.total - total0 : 0;
-    toast(PR3(`📍 Остановка «${nm}» в маршруте`, `📍 Stop “${nm}” added`, `📍 העצירה „${nm}” במסלול`) + (extra > 50 ? ` · +${fmtKm(extra)} ${tr('км')}` : ''), 3500);
+    toast(PR3(`📍 Остановка «${nm}» в маршруте`, `📍 Stop “${nm}” added`, `📍 העצירה „${nm}” במסלול`) + (extra > 50 ? ` · +${fmtKm(extra)} ${tr('км')}` : '') + by, 3500);
     try { if (!$('#ask-pre').hidden) preRender(); } catch {}
     return true;
   } catch (e) { toast(tr('Маршрут не построен: ') + (e.name === 'AbortError' ? tr('нет ответа сервера') : e.message), 5000); return false; }
@@ -7485,17 +7486,17 @@ async function moveStart(c, p, opts, wpts, loop) {
   const n = near(p), at = n.at;
   if (n.dist < 30 && (at < 30 || (loop && total - at < 30))) { toast(PR3('Это и так старт маршрута', 'This is the start already', 'זאת כבר נקודת ההתחלה')); return null; }
   if (!loop && total - at < 50) { toast(PR3('Это финиш маршрута — выберите точку раньше', 'This is the finish — pick a point before it', 'זה הסיום — בחרו נקודה לפניו')); return null; }
-  let lead = [], how = '';
+  let lead = [], how = '', by = '';
   if (n.dist > 40) {
     toast(PR3('Прокладываю путь от этой точки до маршрута…', 'Routing from here to the route…', 'מחשב דרך מכאן אל המסלול…'));
     try {
       const res = await routeSoon([[p[0], p[1]], [n.pt[0], n.pt[1]]], opts || curOpts());
       if (!res || !res.coords || res.coords.length < 2) throw new Error('нет пути');
-      lead = res.coords.slice();
+      lead = res.coords.slice(); if (res.roads) by = RR_SAID;
     } catch (e) { lead = [[p[0], p[1], null], n.pt]; how = PR3('до маршрута по прямой', 'straight to the route', 'בקו ישר אל המסלול'); }
     if (hav(lead[0], p) > 3) lead.unshift([p[0], p[1], null]);
     if (hav(lead[lead.length - 1], n.pt) > 3) lead.push(n.pt);
-    if (!how) how = PR3('до маршрута', 'to the route', 'אל המסלול') + ' ' + fmtKm(cumDist(lead).pop()) + ' ' + tr('км');
+    if (!how) how = PR3('до маршрута', 'to the route', 'אל המסלול') + ' ' + fmtKm(cumDist(lead).pop()) + ' ' + tr('км') + by;
   }
   const main = loop ? [n.pt].concat(c.slice(n.seg + 1), c.slice(1, n.seg + 1), [n.pt]) : [n.pt].concat(c.slice(n.seg + 1));
   let coords = lead.length ? lead.slice(0, -1).concat(main, loop ? lead.slice(0, -1).reverse() : []) : main;
