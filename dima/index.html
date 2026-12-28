@@ -3547,7 +3547,15 @@ $('#voice-test').onclick = () => {
   try { const u = new SpeechSynthesisUtterance(tr('Проверка голоса. Через двести метров поверните направо')); u.lang = SPEECH_LANG; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
   toast(S.voice ? '🔊 Если не слышно — проверьте громкость и беззвучный режим' : '🔊 Проверка. Подсказки в пути сейчас выключены — включите «Звук» выше', 4500);
 };
-function unlockSpeech() { try { if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} }
+// An empty phrase in a tap makes iPhone allow the voice from then on. v227: only then — it was given at every route set, also in the middle of a
+// phrase; two of them waiting behind it stopped the whole page in WebKit inside speechSynthesis.speak (the browser's own fault, found by tests/v227.py)
+function unlockSpeech() {
+  try {
+    if (!('speechSynthesis' in window) || speechSynthesis.speaking || speechSynthesis.pending) return;
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  } catch {}
+}
 
 /* ================= GPS ================= */
 const GPS = { denied: false, fix: null, spdEma: 0, watch: null, follow: true, lastT: 0, good: null, jumpRun: [] };
