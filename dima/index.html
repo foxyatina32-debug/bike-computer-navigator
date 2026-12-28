@@ -13870,7 +13870,7 @@ const Voice = (() => {
     if (RX.home.test(q) || RX.home.test(t)) return { kind: 'home' };
     const c = coords(q) || coords(t); if (c) return { kind: 'point', ll: c };
     if (!q || q.length < 2) return null;
-    return { kind: 'place', q, bare: !RX.lead.test(t) };   // bare: only a name, without «поехали …»
+    return { kind: 'place', q };
   }
 
   /* ---- doing it ---- */
@@ -13939,7 +13939,7 @@ const Voice = (() => {
         if (!j.length) { const box = el('vc-alts'); box.innerHTML = gmRow(cmd.q); bindGm(box, cmd.q); throw new Error(T3('не нашёл место «', 'place not found: «', 'לא מצאתי את «') + cmd.q + '»'); }
         dest = [+j[0].lat, +j[0].lon]; name = shortName(j[0]); src = j[0].src;
         // v227 (D-05): only a name was heard while a route is being followed — the route is not thrown away without a question
-        if (cmd.bare && Nav.route) {
+        if (!RX.lead.test(norm(said)) && Nav.route) {
           const box = el('vc-alts'); box.innerHTML = `<button class="btn pri" data-swap="1">${esc(T3('Поехать туда', 'Go there', 'לנסוע לשם'))}</button><button class="btn" data-swap="0">${esc(T3('Нет, прежний маршрут', 'No, keep my route', 'לא, המסלול הקודם'))}</button>`;
           box.querySelectorAll('[data-swap]').forEach(b => b.onclick = async () => {
             box.innerHTML = ''; if (b.dataset.swap === '0') { status(T3('Маршрут прежний', 'The route stays', 'המסלול נשאר'), 'ok'); clearTimeout(idleT); idleT = setTimeout(() => { if (!busy && !listening && !el('vc').hidden) close(); }, 1500); return; }
