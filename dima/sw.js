@@ -1,9 +1,9 @@
 // Velokomp service worker: keeps the app shell and libraries available offline.
 // Map tiles are cached by the page itself (Cache Storage "velo-tiles-v1").
-const SHELL = 'velo-me-shell-v3';   // v174   // v167: + the splash pictures   // v129: pages never wait for a slow network more than 4 s
+const SHELL = 'velo-me-shell-v4';   // v228: one copy of the page, see pageKey()   // v174   // v167: + the splash pictures   // v129: pages never wait for a slow network more than 4 s
 // v182: the page now checks the map libraries' integrity (SRI) — an old opaque copy would fail that check, so a fresh cache
 const LIBS = 'velo-libs-v2';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash.jpg', './russo-cyr.woff2', './russo-lat.woff2', './unbounded-cyr.woff2', './unbounded-lat.woff2'];
+const SHELL_FILES = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './off.html', './splash.jpg', './russo-cyr.woff2', './russo-lat.woff2', './unbounded-cyr.woff2', './unbounded-lat.woff2'];
 const LIB_HOSTS = ['cdn.jsdelivr.net'];
 // Libraries are cached at install, so the app opens with no network even on the second ever launch.
 const LIB_URLS = [
@@ -17,9 +17,13 @@ const LIB_URLS = [
   'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css'
 ];
 
+// v228 (audit 226, D-11, D-15): the app is one page whatever stands after «?» in its address. Each address had its own copy, and without a network the
+// first one saved was opened — at times an old build. Now they all read and write one copy.
+const pageKey = url => { const u = new URL(url.href); u.search = ''; u.hash = ''; u.pathname = u.pathname.replace(/\/index\.html$/, '/'); return u.href; };
+
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
-    caches.open(SHELL).then(c => c.addAll(SHELL_FILES)),
+    caches.open(SHELL).then(c => c.addAll(SHELL_FILES.map(u => new Request(u, { cache: 'reload' })))),
     // v182: a readable copy from the previous libraries cache is moved over (offline starts keep working after the update)
     caches.open(LIBS).then(c => Promise.all(LIB_URLS.map(u => c.match(u).then(async hit => {
       if (hit) return;
@@ -42,7 +46,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(LIBS).then(async c => {
       // an opaque copy cannot answer a request that checks integrity (crossorigin) — the browser would refuse it: ask the network
       const hit = await c.match(req.url); if (hit && !(hit.type === 'opaque' && req.mode === 'cors')) return hit;
-      const res = await fetch(req); if (res.ok || res.type === 'opaque') c.put(req.url, res.clone()); return res;
+      const res = await fetch(req); if (res.ok || res.type === 'opaque') e.waitUntil(c.put(req.url, res.clone()).catch(() => {})); return res;
     }));
     return;
   }
@@ -55,14 +59,16 @@ self.addEventListener('fetch', e => {
     // (Network-first without a time limit gave a white screen for as long as a bad connection hung.)
     const doc = req.mode === 'navigate' || /\/(index\.html|sw\.js|manifest\.webmanifest|off\.html)?$/.test(url.pathname);
     const fresh = doc ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : req;
+    const key = doc ? pageKey(url) : req; let saved = null;
     const net = fetch(fresh).then(res => {
       // v174 (audit 4): the app's page answered with a server error (503 / 504…) → like no network: the copy on the phone opens
       if (doc && res.status >= 500) throw new Error('server ' + res.status);
-      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then(c => c.put(req, copy)); }
+      if (res.ok) { const copy = res.clone(); saved = caches.open(SHELL).then(c => c.put(key, copy)).catch(() => {}); }
       return res;
     });
-    net.catch(() => {});
-    const cached = () => caches.match(req, { ignoreSearch: true }).then(r => r || (doc ? caches.match('./index.html').then(x => x || caches.match('./')) : null));
+    // the worker is kept alive until the fresh copy is written — also when the page was answered from the phone long before
+    e.waitUntil(net.then(() => saved, () => {}));
+    const cached = () => doc ? caches.match(key).then(r => r || caches.match('./')) : caches.match(req, { ignoreSearch: true });
     // Safari refuses a page answered with a redirected response (blank page): hand over a clean copy of it.
     const clean = res => res && res.redirected ? res.blob().then(b => new Response(b, { status: res.status, statusText: res.statusText, headers: res.headers })) : res;
     if (doc) {

@@ -218,6 +218,9 @@ async def open_app(p, url, mocks, viewport=(390, 844), geo=(32.09, 34.88), stora
     # v207: VELO_UI2=1 runs any test with the new screens («Новый вид») — to check they break nothing
     if UI2 and not old: await ctx.add_init_script("localStorage.setItem('velo:ui2force', 'true')")
     if WEBKIT: await ctx.add_init_script(GEO_WRAP)
+    # v228: the app checks the fingerprint of MapLibre; a short stand-in of a test cannot have the real one (tests with the real file, as nav3d.py, and v228.py keep the check on)
+    st = mocks.pages.get('maplibre-gl@5.24.0/dist/maplibre-gl.js')
+    if st and len(st[0]) < 100000: await ctx.add_init_script("Object.defineProperty(HTMLScriptElement.prototype, 'integrity', { configurable: true, set() {}, get() { return ''; } })")
     ctx._velo_geo = geo
     await ctx.route('**/*', mocks.handle)
     pg = await ctx.new_page()
