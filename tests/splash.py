@@ -101,7 +101,7 @@ async def main():
         m = json.load(open(os.path.join(DIMA, 'manifest.webmanifest'), encoding='utf-8'))
         check('the manifest: «Велобанда»', m['name'] == 'Велобанда' and m['short_name'] == 'Велобанда', m['name'])
         b, ctx, pg, log = await open_app(p, url, Mocks(), sw=True); await pg.wait_for_timeout(2500)
-        c = await pg.evaluate("caches.open('velo-me-shell-v3').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.split('/').pop()))")
+        c = await pg.evaluate("caches.open('velo-me-shell-v4').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.split('/').pop()))")
         check('the service worker keeps the picture and the fonts for offline starts', 'splash.jpg' in c and 'russo-cyr.woff2' in c and 'russo-lat.woff2' in c and 'unbounded-cyr.woff2' in c and 'unbounded-lat.woff2' in c, c)
         check('no JS errors (service worker page)', not log['errors'], log['errors'][:3])
         await b.close()
