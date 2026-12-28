@@ -6009,13 +6009,22 @@ function rrRace(ps, cap = RR_CAP, grace = RR_GRACE) {
       e => { out[k] = { status: 'rejected', reason: e }; }).finally(() => { if (--left === 0) finish(); }));
   });
 }
-// v225: a route built by the second server because BRouter was slow is rerouted the same way: 2.5 s for BRouter, then the second one
-function rrVia(r, pts, o, x) {
-  const m = routeVia(pts, o, x);
-  if (x.avoid || (o.mode || 'bike') !== 'bike' || o.engine !== 'auto' || !engFlags(r).roads) return m;
-  let done = false; const ok = v => { done = true; return v; };
-  return Promise.any([m.then(ok), pause(2500).then(() => done ? m : osrmRoute(pts, 'bike').then(q => ({ ...q, roads: true })))]).catch(e => { throw (e.errors && e.errors[0]) || e; });
+// v226: the ways of a reroute. BRouter is asked for all of them at once; not one there in 2.5 s (or all failed) → the second server,
+// which answers in half a second, is asked too (v225 did so only for a route that server had built itself). Its ways are extra
+// jobs marked `spare`: a way from BRouter that comes while the rest is waited for is preferred (it knows the trails better).
+// The second server cannot go round a point; and it never replaces the whole rest of a trail route by its own way to the
+// finish (`fin`, or back to the line only far ahead: `far`) — it leads back to the line near by, unless the route is by roads anyway.
+const RR_SPARE = 2500;
+function rrWays(r, jobs, o) {
+  const main = jobs.map(j => routeVia(j.pts, o, { quiet: true, avoid: j.avoid, timeout: RR_REQ }));
+  if ((o.mode || 'bike') !== 'bike' || o.engine !== 'auto' || !navigator.onLine) return { jobs, ps: main };
+  const roads = engFlags(r).roads || o.terrain === 'road' || !!(BIKES[o.bike] || {}).paved, extra = jobs.filter(j => !j.avoid && (roads || !(j.fin || j.far))).map(j => ({ ...j, spare: true }));
+  const inTime = Promise.race([Promise.any(main).then(() => true, () => false), pause(RR_SPARE).then(() => false)]);
+  return { jobs: jobs.concat(extra), ps: main.concat(extra.map(j => inTime.then(ok => { if (ok) throw new Error('не нужен'); return osrmRoute(j.pts, 'bike'); }).then(q => ({ ...q, roads: true })))) };
 }
+const rrGot = x => x.status === 'fulfilled' && x.value && x.value.coords && x.value.coords.length > 1;
+const rrEng = v => { const e = engFlags(v); return Object.keys(e).length ? e : undefined; };   // the marks of a way that replaces the whole rest of the route
+const RR_SAID = ' · запасной сервер';
 function rrOpts(r) {
   const o = r && r.opts, m = curMode();
   if (!o || o.engine === 'osrm' || (o.mode || 'bike') !== m) return curOpts();
@@ -6836,7 +6845,7 @@ const Nav = {
     if (!auto) toast(r.apTo === 'start' ? 'Строю путь до начала маршрута…' : 'Строю путь до маршрута…');
     try {
       const opts = rrOpts(r);
-      const res = (await rrRace([routeVia([me, [tgt[0], tgt[1]]], opts, { quiet: true, timeout: RR_REQ })]))[0];   // v156
+      const w = rrWays(r, [{ pts: [me, [tgt[0], tgt[1]]] }], opts), got = await rrRace(w.ps), res = got.find(rrGot) || got[0];   // v156; v226: the second server too
       if (res.status !== 'fulfilled') throw res.reason;
       const v = res.value;
       if (!v || !v.coords || v.coords.length < 2) throw new Error('нет пути');
@@ -7095,7 +7104,7 @@ const Nav = {
     try {
       // Plain way back to each point ahead, plus a variant that first keeps going the way the rider is heading
       // (next parallel street / trail), so a forward alternative is found when one exists.
-      const jobs = targets.map(i => ({ i, pts: [me, [r.coords[i][0], r.coords[i][1]]] }));
+      const jobs = targets.map(i => ({ i, far: r.cum[i] - base > 700, pts: [me, [r.coords[i][0], r.coords[i][1]]] }));
       if (this.lastMv != null) {
         // Same targets, but the road just behind the rider is closed: the router has to find another street/trail forward.
         const a = (this.lastMv + 180) * D2R, m = 30, behind = [me[0] + Math.cos(a) * m / 110540, me[1] + Math.sin(a) * m / (111320 * Math.cos(me[0] * D2R)), 22];
@@ -7111,18 +7120,18 @@ const Nav = {
       const toB = r.opts && !this.loopTrip() && !(this.wpts || []).some((w, i) => !this.wptSaid[i]) && hav(me, fin) > 150;
       if (toB) { jobs.push({ fin: true, pts: [me, fin] }); if (jobs.some(j => j.avoid)) jobs.push({ fin: true, pts: [me, fin], avoid: jobs.find(j => j.avoid).avoid }); }
       // While riding nobody waits: the first ways found + 2.5 s for the rest (v156, was: every request up to 15 s).
-      const res = await rrRace(jobs.map(j => rrVia(r, j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));
-      let best = null, bestB = null;
+      const w = rrWays(r, jobs, opts), res = await rrRace(w.ps);
+      let best = null, bestB = null; const own = fin => res.some((x, k) => !w.jobs[k].spare && !w.jobs[k].fin === !fin && rrGot(x)), ownWay = own(false), ownFin = own(true);
       res.forEach((x, k) => {
-        if (x.status !== 'fulfilled' || !x.value || !x.value.coords || x.value.coords.length < 2) return;
-        const i = jobs[k].i, c = x.value.coords.slice(), lead = hav(me, c[0]) > 3;
+        const job = w.jobs[k]; if (!rrGot(x) || (job.spare && (job.fin ? ownFin : ownWay))) return;   // v226
+        const i = job.i, c = x.value.coords.slice(), lead = hav(me, c[0]) > 3;
         // Routers snap to the nearest road node; start the line exactly where the rider is.
         if (lead) c.unshift([me[0], me[1], null]);
-        if (jobs[k].fin) {
+        if (job.fin) {
           if (hav(fin, c[c.length - 1]) > 3) c.push(end);
           const cum = cumDist(c), len = cum[cum.length - 1], j = Math.min(c.length - 1, lowerBound(cum, 30));
           const uturn = this.lastMv != null && len > 30 && Math.abs(norm180(bearing(me, c[j]) - this.lastMv)) > 120 ? 150 : 0;
-          if (!bestB || len + uturn < bestB.len + bestB.uturn) bestB = { coords: c, len, uturn, lead, steps: x.value.osrmSteps };
+          if (!bestB || len + uturn < bestB.len + bestB.uturn) bestB = { coords: c, len, uturn, lead, steps: x.value.osrmSteps, eng: rrEng(x.value), spare: job.spare };
           return;
         }
         const cum = cumDist(c), len = cum[cum.length - 1];
@@ -7133,15 +7142,15 @@ const Nav = {
         // Short way back wins; a little progress counts; skipping more than 700 m of the route costs every metre skipped,
         // so a nearby finish (a horseshoe, a figure-8) never replaces the rest of the route.
         const score = len - 0.9 * Math.min(skip, 500) + Math.max(0, skip - 700) + uturn;
-        if (!best || score < best.score) best = { score, i, coords: c, len, skip, uturn, lead };
+        if (!best || score < best.score) best = { score, i, coords: c, len, skip, uturn, lead, spare: job.spare };
       });
       // Way back + the rest of the route from where it joins, against the new way to the destination.
       if (!live()) return;   // v151 (R02): another route was chosen, or the navigation stopped, meanwhile
       if (bestB && (!best || bestB.len + bestB.uturn <= best.len + Math.max(0, r.total - r.cum[best.i]) + best.uturn)) {
-        this.set({ name: r.name, coords: bestB.coords, osrmSteps: bestB.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true, lead: bestB.lead, eng: r.eng });
+        this.set({ name: r.name, coords: bestB.coords, osrmSteps: bestB.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true, lead: bestB.lead, eng: bestB.eng });
         this.lastRejoin = null; setFollow(true); centerOn(me);
         const msg = bestB.uturn ? 'Развернитесь. Маршрут перестроен к финишу' : 'Маршрут перестроен к финишу';
-        say(msg); toast('↪ ' + msg + ` · ${fmtKm(bestB.len)} км`, 4000);
+        say(msg); toast('↪ ' + msg + ` · ${fmtKm(bestB.len)} км` + (bestB.spare ? RR_SAID : ''), 4000);
         return;
       }
       if (!best) throw new Error('нет пути к маршруту');
@@ -7149,7 +7158,7 @@ const Nav = {
       this.lastRejoin = best;
       setFollow(true); centerOn(me);
       const msg = best.uturn ? 'Развернитесь и вернитесь на маршрут' : 'Маршрут перестроен. Возвращаемся на маршрут';
-      say(msg); toast('↪ ' + msg + ` · ${Math.round(best.len)} м до маршрута`, 4000);
+      say(msg); toast('↪ ' + msg + ` · ${Math.round(best.len)} м до маршрута` + (best.spare ? RR_SAID : ''), 4000);
     } catch (e) { if (!live()) return; this.rrFailed = true; this.lastReroute = Date.now() - RR_PAUSE + RR_RETRY;   // v156: no way found — try again in 6 s
       if (ep && ep.n > 0) ep.n--;   // nothing was offered: a failed try does not count as a way back the rider ignored
       if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); if (GPS.fix) this.onFix(GPS.fix); else this.render(true, 0); }
@@ -7172,10 +7181,10 @@ Nav.toFinish = async function (auto, ownWay) {
       const a = (this.lastMv + 180) * D2R, m = 30, behind = [me[0] + Math.cos(a) * m / 110540, me[1] + Math.sin(a) * m / (111320 * Math.cos(me[0] * D2R)), 22];
       jobs.push({ pts: [me, fin], avoid: [behind] });
     }
-    const res = await rrRace(jobs.map(j => rrVia(r, j.pts, opts, { quiet: true, avoid: j.avoid, timeout: RR_REQ })));   // v156
-    let best = null;
-    res.forEach(x => {
-      if (x.status !== 'fulfilled' || !x.value || !x.value.coords || x.value.coords.length < 2) return;
+    const w = rrWays(r, jobs, opts), res = await rrRace(w.ps);   // v156; v226: the second server too
+    let best = null; const own = res.some((x, k) => !w.jobs[k].spare && rrGot(x));
+    res.forEach((x, k) => {
+      if (!rrGot(x) || (w.jobs[k].spare && own)) return;
       const c = x.value.coords.slice(), lead = hav(me, c[0]) > 3;
       if (lead) c.unshift([me[0], me[1], null]);
       if (hav(fin, c[c.length - 1]) > 3) c.push(end);
@@ -7183,14 +7192,14 @@ Nav.toFinish = async function (auto, ownWay) {
       const j = Math.min(c.length - 1, lowerBound(cum, 30));
       const uturn = this.lastMv != null && len > 30 && Math.abs(norm180(bearing(me, c[j]) - this.lastMv)) > 120 ? 150 : 0;
       const score = len + uturn;
-      if (!best || score < best.score) best = { score, coords: c, len, uturn, lead, steps: x.value.osrmSteps };
+      if (!best || score < best.score) best = { score, coords: c, len, uturn, lead, steps: x.value.osrmSteps, eng: rrEng(x.value), spare: w.jobs[k].spare };
     });
     if (!live()) return;   // v151 (R02)
     if (!best) throw new Error('нет пути к финишу');
-    this.set({ name: r.name, coords: best.coords, osrmSteps: best.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true, lead: best.lead, eng: r.eng });
+    this.set({ name: r.name, coords: best.coords, osrmSteps: best.steps, opts: r.opts, wpts: this.wpts, keepView: true, rr: true, lead: best.lead, eng: best.eng });
     setFollow(true); centerOn(me);
     const msg = (ownWay ? 'Едете своей дорогой — маршрут перестроен к финишу' : best.uturn ? 'Развернитесь. Маршрут перестроен к финишу' : 'Маршрут перестроен к финишу').replace('к финишу', fw);
-    say(msg); toast('↪ ' + msg + ` · ${fmtKm(best.len)} км`, 4000);
+    say(msg); toast('↪ ' + msg + ` · ${fmtKm(best.len)} км` + (best.spare ? RR_SAID : ''), 4000);
   } catch (e) { if (!live()) return; if (ownWay) this.rrFailed = true; if (auto) this.lastReroute = Date.now() - RR_PAUSE + RR_RETRY;
     if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); this.render(true, 0); }
   finally { if (this.gen === g) this.rejoining = false; }
@@ -13045,12 +13054,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '225';
+const APP_BUILD = '226';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-27', APP_NEWS = "«Поехали домой» начинает навигацию сразу, а голос больше не перебивает сам себя.";
+const APP_DATE = '2026-12-27', APP_NEWS = "Съехали с маршрута, а сервер троп молчит — путь назад за несколько секунд построит запасной сервер.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
