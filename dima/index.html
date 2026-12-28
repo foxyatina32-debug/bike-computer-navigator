@@ -1900,6 +1900,8 @@ body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)} 
   <p class="note" style="margin-top:0">Сбои, которые приложение пережило без остановки, — последние 50. Если что-то работает не так, скопируйте журнал и пришлите его.</p>
   <div id="err-list" class="life-list"></div>
   <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="err-copy">Скопировать журнал ошибок</button><button class="btn sm" id="err-clear">Очистить</button></div>
+  <label class="chk"><input type="checkbox" id="err-send"> Отправлять ошибки разработчику</label>
+  <p class="note" style="margin-top:0">Выключено, пока вы не включите. Уходят в сервис Sentry (серверы в ЕС): место и текст ошибки, сборка и браузер. Координаты, поездки, маршруты и данные аккаунта приложение не прикладывает; адреса, имена в кавычках и дробные числа из текста ошибки убирает.</p>
   <p class="note">Карты: Israel Hiking Map (CC BY-NC-SA 3.0), CyclOSM, OpenTopoMap, Esri, © участники OpenStreetMap. Маршруты: BRouter, OSRM. Поиск: Nominatim. Трассы: Overpass API.</p>
   </details>
 </section>
@@ -2293,6 +2295,7 @@ const ErrLog = {
       const L = this.list(), now = Date.now(), i = L.slice(0, 10).findIndex(x => x.w === w && x.m === m);
       if (i >= 0) { const x = L.splice(i, 1)[0]; x.n = (x.n || 1) + 1; x.t = now; L.unshift(x); }
       else { L.unshift({ t: now, w, m, b }); if (L.length > this.N) L.length = this.N; }
+      ErrSend.mark(L[0], e, b);
       if (!this.tm) this.tm = setTimeout(() => this.flush(), 2000);
       try { console.warn('[' + w + ']', e); } catch {}
       try { if (typeof renderErrLog === 'function') renderErrLog(true); } catch {}
@@ -2305,6 +2308,42 @@ const ErrLog = {
     return `${dt} — ${e.w}: ${e.m}${e.n > 1 ? ` (×${e.n})` : ''}${e.b ? ` · сборка ${e.b}` : ''}`; }
 };
 const errLog = (where, e) => ErrLog.add(where, e);
+// Error reports to the developer (Sentry, servers in the EU). Off until the rider turns it on in «Журнал ошибок»; only failures
+// after that are sent. No Sentry library: it would collect the addresses of requests, and those of maps carry coordinates. Sent: where it failed, the text of
+// the error without quoted names, links, e-mails and fractional numbers (coordinates), the places in the app's code, the build, the browser.
+// The journal is the queue: without a network a report waits in it. The same failure goes once per build from one phone.
+const ErrSend = {
+  K: 'velo:errsend', DSN: 'https://21ef175a4ab4c0ea959a2719f5de7492@o4512677604884480.ingest.de.sentry.io/4512677685887056', MAX: 10, sent: 0, tm: 0, busy: false, stop: false,
+  on() { try { return localStorage.getItem(this.K) === '1'; } catch { return false; } },
+  set(v) { try { if (v) localStorage.setItem(this.K, '1'); else localStorage.removeItem(this.K); } catch {} if (!v) { for (const x of ErrLog.list()) { delete x.q; delete x.s; } ErrLog.flush(); } return this.on() === !!v; },
+  clean(t) { return String(t || '').replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<адрес>').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '<почта>').replace(/«[^»]*(»|$)|"[^"]*("|$)|“[^”]*(”|$)|`[^`]*(`|$)/g, '<имя>').replace(/-?\d+[.,]\d+/g, '<число>').slice(0, 200); },
+  frames(st) { const out = [];   // Chrome: «at name (file:1:2)», Safari: «name@file:1:2»; of the address only the file name stays
+    for (const l of String(st || '').split('\n').slice(0, 30)) { const m = /^\s*(?:at\s+)?(?:(.*?)\s*[@(])?((?:https?|blob):[^\s()]*?):(\d+):(\d+)\)?\s*$/.exec(l); if (!m) continue;
+      out.push({ function: (m[1] || '?').replace(/[^\w$.<> ]/g, '').slice(0, 80) || '?', filename: m[2].split(/[?#]/)[0].split('/').pop() || 'index.html', lineno: +m[3], colno: +m[4], in_app: true }); }
+    return out.reverse(); },
+  mark(x, e, b) { if (!this.on() || x.r === (b || '?')) return; x.q = 1; x.k = String((e && e.name) || 'Error').slice(0, 40); x.b = b || x.b; x.s = String((e && e.stack) || '').slice(0, 3000); this.soon(); },
+  soon() { if (!this.tm) this.tm = setTimeout(() => { this.tm = 0; this.run(); }, 3000); },
+  event(x) { const w = this.clean(x.w), v = this.clean(x.m), fr = this.frames(x.s), ua = navigator.userAgent, own = x.w === 'ошибка на странице' || x.w === 'необработанный сбой';
+    return { event_id: Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''), timestamp: x.t / 1000, platform: 'javascript', level: 'error', release: 'velobanda@' + (x.b || '?'),
+      environment: location.hostname.endsWith('.github.io') ? 'production' : 'development', tags: { where: w }, fingerprint: [w, x.k || 'Error', v], request: { headers: { 'User-Agent': ua } },
+      exception: { values: [{ type: x.k || 'Error', value: v, mechanism: { type: 'generic', handled: !own }, ...(fr.length ? { stacktrace: { frames: fr } } : {}) }] },
+      sdk: { name: 'velobanda.errsend', version: '1.0.0', settings: { infer_ip: 'never' } } }; },
+  async run() {
+    if (this.busy || this.stop || !this.on() || navigator.onLine === false) return; this.busy = true;
+    try {
+      for (const x of ErrLog.list().filter(y => y.q)) {
+        if (this.sent >= this.MAX || !this.on()) break;
+        const ev = this.event(x), u = new URL(this.DSN), b = x.b || '?';
+        const r = await fetch(`https://${u.host}/api${u.pathname}/envelope/`, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+          body: JSON.stringify({ event_id: ev.event_id, dsn: this.DSN }) + '\n' + JSON.stringify({ type: 'event' }) + '\n' + JSON.stringify(ev) + '\n' });
+        if (!r.ok) { this.stop = true; break; }   // refused or the quota is used up: no more tries until the next start
+        this.sent++; x.r = b; delete x.q; delete x.s; ErrLog.flush();
+      }
+    } catch {} finally { this.busy = false; }   // no network: waits for «online» or the next start
+  }
+};
+addEventListener('online', () => ErrSend.soon());
+if (ErrSend.on()) ErrSend.soon();
 addEventListener('error', e => errLog('ошибка на странице', (e && (e.error || e.message)) || 'ошибка'));
 addEventListener('unhandledrejection', e => errLog('необработанный сбой', e && e.reason));
 addEventListener('pagehide', () => ErrLog.flush());
@@ -9605,7 +9644,7 @@ $('#act-file').onchange = Busy.wrap('job', 'импорт тренировок', 
 
 // ---- backup: all rides, routes and settings in one file ----
 /* ---- Backup: one file with rides, routes and settings through the share menu (the rider chooses where) ---- */
-const BK_SKIP = ['ui2force', 'onbforce', 'sumforce', 'offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts', 'errlog'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
+const BK_SKIP = ['ui2force', 'onbforce', 'sumforce', 'offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts', 'errlog', 'errsend'];   // errsend: the consent is given on each phone; v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
 const BK_KEYS = ['gkey', 'tfkey', 'mapykey', 'worker', 'lastFix'];   // v172 (audit 3): your proxy's address holds its access key; the last position is not needed   // personal API keys: not written into the file (it may be sent to someone)
 try { localStorage.removeItem('velo:bkNag'); } catch {}
 async function makeBackupFile() {
@@ -9844,7 +9883,7 @@ const Acct = {
 // What goes to the account: rides, routes, own sections of way, and the settings (localStorage, as in the backup file — here
 // with the map keys too: the account is private). Each item is one document users/{uid}/items/{id}, the newest version wins.
 // Big rides are gzipped and split into parts of 700 KB (a Firestore document holds at most 1 MB).
-const SYNC_SKIP = ['offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList', 'errlog'];
+const SYNC_SKIP = ['offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList', 'errlog', 'errsend'];
 const Sync = {
   busy: false, again: false, t: null, err: '', CH: 700000,
   meta() { const m = lsGet('sync', null); return m && m.items ? m : { items: {}, at: 0 }; },
@@ -13235,6 +13274,7 @@ function renderErrLog(live) { const el = $('#err-list'), h = $('#err-h'); if (!e
 $('#err-copy').onclick = async () => { const t = `Велобанда, сборка ${APP_BUILD}, ${navigator.userAgent}\n` + (ErrLog.list().map(e => ErrLog.line(e)).join('\n') || 'Ошибок не было');
   try { await navigator.clipboard.writeText(t); toast('Журнал ошибок скопирован'); } catch { toast('Не удалось скопировать — выделите текст в списке', 3500); } };
 $('#err-clear').onclick = () => { ErrLog.clear(); renderErrLog(); toast('Журнал ошибок очищен'); };
+{ const c = $('#err-send'); c.checked = ErrSend.on(); c.onchange = () => { const ok = ErrSend.set(c.checked); c.checked = ErrSend.on(); toast(!ok ? 'Не удалось сохранить настройку' : c.checked ? 'Новые ошибки будут отправляться разработчику' : 'Отправка ошибок выключена'); }; }
 // v221 (audit R03): the only place where the app reloads itself — an update, settings from the account, a restored copy. Not while
 // something would be lost: a ride, a navigation, a route being searched or built, a file being read or written, an area being
 // downloaded, results or a window the rider is looking at. Asked again right before the reload (a ride started while the
