@@ -1117,7 +1117,7 @@ body.ridemode #t-ret.offer{opacity:1!important;pointer-events:auto!important}
 .vc-s button{flex:none;width:40px;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font-size:16px}
 .vc-s button.go{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:800}
 .vc-empty{font-size:12.5px;color:var(--muted);padding:2px 4px}
-.vc-alts{display:flex;flex-wrap:wrap;gap:6px}.vc-alts:empty{display:none}
+.vc-alts{display:flex;flex-wrap:wrap;gap:6px}.vc-alts:empty{display:none}.vc-alts [data-swap]{flex:1 1 40%;min-height:48px}
 .vc-langs{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
 .vc-langs button{height:30px;min-width:46px;padding:0 10px;border-radius:15px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-weight:800;font-size:14px}
 .vc-langs button.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
@@ -5581,14 +5581,26 @@ async function routeVia(points, o = curOpts(), x = {}) {
 }
 // v225: «Поехали домой» — BRouter takes 11–25 s at times (once 36 s in all with its retries): not there in 4 s → the second server,
 // which answers in half a second, is asked too, and whichever comes first is ridden (by roads — marked, as any other replaced engine).
-const SOON_MS = 4000;
-async function routeSoon(points, o) {
-  if ((o.mode || 'bike') !== 'bike' || o.engine !== 'auto' || !navigator.onLine) return routeVia(points, o, { quiet: true });
-  const A = new AbortController(), B = new AbortController(), main = routeVia(points, o, { quiet: true, sig: A.signal });
-  const first = await Promise.race([main.then(r => ({ r }), e => ({ e })), pause(SOON_MS).then(() => null)]);
-  if (first) { if (first.e) throw first.e; return first.r; }
-  const spare = osrmRoute(points, 'bike', B.signal).then(r => ({ ...r, roads: true }));
-  try { return await Promise.any([main, spare]); } catch (e) { throw (e.errors && e.errors[0]) || e; } finally { A.abort(); B.abort(); }
+// v227 (audit 226, D-01): the same for every route asked for on the way — to the route, «Кольцом», another transport, a stop, by voice. With
+// BRouter silent they waited 45 s for each of its profiles in turn: 90 s to the route and 180 s for the way back, both in vain. Now for any
+// transport, also when BRouter has refused at once, and never longer than SOON_CAP in all (SOON_HAND when BRouter was picked by hand:
+// it is not swapped for another). x.avoid — places to go round: only BRouter can. x.wait — how long BRouter is waited for alone.
+const SOON_MS = 4000, SOON_CAP = 18000, SOON_HAND = 30000, SOON_AVOID = 12000;
+async function routeSoon(points, o, x = {}) {
+  const mode = o.mode || 'bike', auto = o.engine === 'auto', avoid = x.avoid ? { avoid: x.avoid } : {};
+  if (!navigator.onLine || !(auto || o.engine === 'brouter')) return routeVia(points, o, { quiet: true, ...avoid });
+  const A = new AbortController(), B = new AbortController(), t0 = Date.now(), cap = x.cap || (auto ? SOON_CAP : SOON_HAND);
+  const main = routeVia(points, o, { quiet: true, sig: A.signal, ...avoid }), can = auto && !x.avoid;
+  // the car's own first server is OSRM (with a Google map — Google): the other one is its spare
+  const spare = () => mode === 'bike' ? osrmRoute(points, 'bike', B.signal).then(r => ({ ...r, roads: true }))
+    : (mode === 'foot' ? osrmRoute(points, 'foot', B.signal) : gKey() && /^google/.test(baseKey) ? osrmRoute(points, 'car', B.signal) : brouterMode(points, 'car', { quiet: true, sig: B.signal })).then(r => ({ ...r, other: r.engine || true }));
+  try {
+    const first = await Promise.race([main.then(r => ({ r }), e => ({ e })), pause(Math.min(x.wait || SOON_MS, cap)).then(() => null)]);
+    if (first && first.r) return first.r;
+    if (first && !can) throw first.e;
+    const late = pause(Math.max(0, cap - (Date.now() - t0))).then(() => { throw netErr('TIMEOUT', 'сервер маршрутов не отвечает'); });
+    return await Promise.race([can ? Promise.any([main, spare()]) : main, late]);
+  } catch (e) { throw (e.errors && e.errors[0]) || e; } finally { A.abort(); B.abort(); }
 }
 function rideTime(r, bk, mode = curMode()) {
   if (r.ruler) return r.distance / (mode === 'car' ? 11 : mode === 'foot' ? 1.2 : BIKES[bk].spd[2]);
@@ -5799,7 +5811,7 @@ async function addStop(p) {
       // the route's own router settings when it has them (not the car-only OSRM), else the current ones for its transport
       const o = R.opts && R.opts.engine && R.opts.engine !== 'osrm' ? R.opts : { ...curOpts(), ...(R.opts && R.opts.mode ? { mode: R.opts.mode } : {}) };
       const a1 = Math.max(here, n.along - 60), a2 = Math.max(a1 + 1, Math.min(R.total, n.along + 60));
-      const leg = await routeVia([ptAlong(c, cum, a1), wp.ll, ptAlong(c, cum, a2)], o, { quiet: true });
+      const leg = await routeSoon([ptAlong(c, cum, a1), wp.ll, ptAlong(c, cum, a2)], o);
       if (!leg || !leg.coords || leg.coords.length < 2) throw new Error(PR3('маршрут не построен', 'no route', 'המסלול לא נבנה'));
       if (Nav.route !== R) return false;
       coords = c.slice(0, lowerBound(cum, a1)).concat(leg.coords, c.slice(lowerBound(cum, a2)));
@@ -5828,7 +5840,7 @@ async function riderPOIGo(p) {
   const fin = Nav.route ? Nav.route.coords[Nav.route.coords.length - 1] : null, name = Nav.route ? Nav.route.name : p.name;
   toast('Строю маршрут через «' + p.name + '»…', 3000);
   try {
-    const r = await routeVia(fin && hav(fin, p.ll) > 80 ? [me, p.ll, fin] : [me, p.ll], o, { quiet: true });
+    const r = await routeSoon(fin && hav(fin, p.ll) > 80 ? [me, p.ll, fin] : [me, p.ll], o);
     if (r.google) ensureGoogleBase();
     riderPOIsClear();
     Nav.set({ name, coords: r.coords, osrmSteps: r.osrmSteps, opts: o, noAsk: true, wpts: fin ? [{ ll: p.ll, name: p.name }] : undefined, ...engMark(r) }); engSay(r);
@@ -5971,7 +5983,7 @@ async function remodeRoute(m) {
   const o = { ...curOpts(), mode: m };
   toast(`${MODES[m].ic} ${tr('Перестраиваю маршрут')} ${tr(MODE_HOW[m] || '')}…`, 3000);
   try {
-    const res = await routeVia([me, ...via, [dest[0], dest[1]]], o, { quiet: true });
+    const res = await routeSoon([me, ...via, [dest[0], dest[1]]], o);
     if (Nav.route !== r) return;
     if (!res || !res.coords || res.coords.length < 2) throw new Error(tr('нет пути'));
     if (res.google) ensureGoogleBase();
@@ -5980,7 +5992,7 @@ async function remodeRoute(m) {
     setFollow(true); centerOn(me);
     say(`Маршрут перестроен ${MODE_HOW[m]}`);
     toast(`${MODES[m].ic} ${tr('Маршрут перестроен')} ${tr(MODE_HOW[m])}: ${fmtKm(Nav.route.total)} ${tr('км')}`, 4000);
-  } catch (e) { toast(`${tr('Не удалось перестроить')}: ${e.name === 'AbortError' ? tr('нет ответа сервера') : e.message}`, 5000); }
+  } catch (e) { if (Nav.route !== r) return; toast(`${tr('Не удалось перестроить')}: ${e.name === 'AbortError' ? tr('нет ответа сервера') : e.message}`, 5000); }
 }
 $('#rm-yes').onclick = () => { const m = $('#ask-remode').dataset.m; $('#ask-remode').hidden = true; remodeRoute(m); };
 $('#rm-no').onclick = () => { $('#ask-remode').hidden = true; };
@@ -6665,21 +6677,21 @@ const Nav = {
     const c = r.coords, s0 = c[0], e0 = c[c.length - 1], gap = hav(s0, e0);
     const head = c.slice(0, at.seg + 1), tail = c.slice(at.seg + 1);
     if (hav(at.pt, s0) < 30 && gap <= 300) { toast('Это и так старт маршрута'); return; }
-    let join = [], how = '';
+    let join = [], how = '', by = null;
     if (gap > 300) {
       toast('Маршрут не кольцевой — строю путь от конца к началу…');
       try {
         const opts = rrOpts(r);
-        const res = await routeVia([[e0[0], e0[1]], [s0[0], s0[1]]], opts, { quiet: true });
+        const res = await routeSoon([[e0[0], e0[1]], [s0[0], s0[1]]], opts);
         if (!res || !res.coords || res.coords.length < 2) throw new Error('нет пути');
-        join = res.coords.slice(1, -1); how = `от конца к началу проложено ${fmtKm(cumDist(res.coords).pop())} км`;
+        by = res; join = res.coords.slice(1, -1); how = `от конца к началу проложено ${fmtKm(cumDist(res.coords).pop())} км`;
       } catch (e) { join = c.slice(1, -1).reverse(); how = 'от конца к началу — обратно по этому же треку'; }
       if (this.route !== r) return;
     }
     let coords = [at.pt].concat(tail, join, head, [at.pt]);
     coords = coords.filter((p, i) => i === 0 || hav(p, coords[i - 1]) > 0.5);
     const base = r.name.replace(/ · новый старт$/, '');
-    this.set({ name: base + ' · новый старт', coords, opts: r.opts, wpts: this.wpts, noAsk: true, flag: true });
+    this.set({ name: base + ' · новый старт', coords, opts: r.opts, wpts: this.wpts, noAsk: true, flag: true, ...engMark({ eng: engFlags(r, by) }) });
     if (GPS.fix && hav([GPS.fix.lat, GPS.fix.lon], at.pt) > 80) { this.toStart = true; this.lost = false; this.onFix(GPS.fix); }
     say('Старт и финиш перенесены');
     toast(`🔁 Старт и финиш здесь · ${fmtKm(this.route.total)} км` + (how ? ' · ' + how : ''), 5000);
@@ -6776,14 +6788,15 @@ const Nav = {
     this.showRemaining(this.route.total, 0);
   },
   // Build a way from here to the route: to its nearest point (then on to the finish) or to its start (then the whole route).
+  // v227 (audit 226, D-04): the navigation stopped or another route chosen meanwhile — a late refusal of the server says and changes nothing
   async joinNearest(to) {
     const r = this.route; if (!r || !GPS.fix) { toast('Нужен сигнал GPS'); return; }
     if (to === 'start') return this.routeToStart();
-    const me = [GPS.fix.lat, GPS.fix.lon], n = this.nearest(me);
+    const me = [GPS.fix.lat, GPS.fix.lon], n = this.nearest(me), g = this.gen;
     this.rejoining = true; $('#nv-txt').textContent = 'Строю путь до маршрута…'; $('#nv-dist').textContent = '…'; toast('Строю путь до маршрута…');
     try {
       const opts = rrOpts(r);
-      const res = await routeVia([me, [n.pt[0], n.pt[1]]], opts, { quiet: true });
+      const res = await routeSoon([me, [n.pt[0], n.pt[1]]], opts);
       if (!res || !res.coords || res.coords.length < 2) throw new Error('нет пути');
       const c = res.coords.slice(); if (hav(me, c[0]) > 3) c.unshift([me[0], me[1], null]);
       const len = cumDist(c).pop();
@@ -6791,9 +6804,9 @@ const Nav = {
       this.set({ name: r.name, opts: r.opts, wpts: this.wpts, noAsk: true, keepView: true, rr: true, ap: c.length, apTo: 'near', coords: c.concat([n.pt], r.coords.slice(n.seg + 1)) });
       this.startAt = len; this.startTxt = 'Вы на маршруте'; this.said.startMark = 0;
       setFollow(true); fitB(L.polyline(c.map(x => [x[0], x[1]])).getBounds());
-      say('Путь до маршрута построен'); toast(`↪ До маршрута ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем по маршруту`, 4000);
-    } catch (e) { toast('Не удалось построить путь до маршрута: ' + e.message, 5000); this.declined = true; if (GPS.fix) this.renderAway([GPS.fix.lat, GPS.fix.lon]); }
-    finally { this.rejoining = false; }
+      say('Путь до маршрута построен'); toast(`↪ До маршрута ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем по маршруту` + (res.roads ? RR_SAID : ''), 4000);
+    } catch (e) { if (this.route !== r) return; toast('Не удалось построить путь до маршрута: ' + e.message, 5000); this.declined = true; if (GPS.fix) this.renderAway([GPS.fix.lat, GPS.fix.lon]); }
+    finally { if (this.gen === g) this.rejoining = false; }
   },
   async routeToStart() {
     const r = this.route; if (!r || !GPS.fix) { toast('Нужен сигнал GPS'); return; }
@@ -6801,7 +6814,7 @@ const Nav = {
     $('#nv-txt').textContent = 'Строю путь до начала маршрута…'; $('#nv-dist').textContent = '…'; toast('Строю путь до начала маршрута…');
     try {
       const opts = rrOpts(r);
-      const res = await routeVia([me, [s[0], s[1]]], opts, { quiet: true });
+      const res = await routeSoon([me, [s[0], s[1]]], opts);
       if (!res || !res.coords || res.coords.length < 2) throw new Error('нет пути');
       const c = res.coords.slice(); if (hav(me, c[0]) > 3) c.unshift([me[0], me[1], null]);
       const len = cumDist(c).pop();
@@ -6809,19 +6822,19 @@ const Nav = {
       this.set({ name: r.name, opts: r.opts, wpts: this.wpts, noAsk: true, keepView: true, rr: true, ap: c.length, apTo: 'start', coords: c.concat(r.coords) });
       this.startAt = len; this.said.startMark = 0;
       setFollow(true); fitB(L.polyline(c.map(x => [x[0], x[1]])).getBounds());
-      say('Путь до начала маршрута построен'); toast(`↪ До старта ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем весь маршрут`, 4000);
-    } catch (e) { toast('Не удалось построить путь до старта: ' + e.message, 5000); this.declined = true; if (GPS.fix && !this.joined) this.renderAway([GPS.fix.lat, GPS.fix.lon]); else this.render(); }
+      say('Путь до начала маршрута построен'); toast(`↪ До старта ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем весь маршрут` + (res.roads ? RR_SAID : ''), 4000);
+    } catch (e) { if (this.route !== r) return; toast('Не удалось построить путь до старта: ' + e.message, 5000); this.declined = true; if (GPS.fix && !this.joined) this.renderAway([GPS.fix.lat, GPS.fix.lon]); else this.render(); }
   },
   // v156: «Старт и финиш — где я сейчас»: from here to the route's start, the whole route, and from its finish back here.
   // The way there is the usual way to the start (ap / apTo 'start': straying on it rebuilds only that way); the way back
   // is part of the route, so the finish (and «Вы прибыли») is where the rider is now.
   async routeHere() {
     const r = this.route; if (!r || !GPS.fix) { toast('Нужен сигнал GPS'); return; }
-    const me = [GPS.fix.lat, GPS.fix.lon], s = r.coords[0], e = r.coords[r.coords.length - 1];
+    const me = [GPS.fix.lat, GPS.fix.lon], s = r.coords[0], e = r.coords[r.coords.length - 1], g = this.gen;
     this.rejoining = true; $('#nv-txt').textContent = 'Строю путь до старта и обратно…'; $('#nv-dist').textContent = '…'; toast('Строю путь до старта и обратно…');
     try {
       const opts = rrOpts(r);
-      const [a, b] = await Promise.all([routeVia([me, [s[0], s[1]]], opts, { quiet: true }), routeVia([[e[0], e[1]], me], opts, { quiet: true })]);
+      const [a, b] = await Promise.all([routeSoon([me, [s[0], s[1]]], opts), routeSoon([[e[0], e[1]], me], opts)]);
       if (!a || !a.coords || a.coords.length < 2 || !b || !b.coords || b.coords.length < 2) throw new Error('нет пути');
       const c1 = a.coords.slice(); if (hav(me, c1[0]) > 3) c1.unshift([me[0], me[1], null]);
       const c2 = b.coords.slice(); if (hav(me, c2[c2.length - 1]) > 3) c2.push([me[0], me[1], null]);
@@ -6831,16 +6844,16 @@ const Nav = {
       this.startAt = len1; this.said.startMark = 0;
       setFollow(true); fitB(this.line.getBounds());
       const km = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d) + ' м';
-      say('Путь до старта и обратно построен'); toast(`↪ До старта ${km(len1)}, весь маршрут, обратно ${km(len2)}`, 5000);
-    } catch (err) { toast('Не удалось построить путь: ' + err.message, 5000); this.declined = true; if (GPS.fix && !this.joined) this.renderAway([GPS.fix.lat, GPS.fix.lon]); else this.render(); }
-    finally { this.rejoining = false; }
+      say('Путь до старта и обратно построен'); toast(`↪ До старта ${km(len1)}, весь маршрут, обратно ${km(len2)}` + (a.roads || b.roads ? RR_SAID : ''), 5000);
+    } catch (err) { if (this.route !== r) return; toast('Не удалось построить путь: ' + err.message, 5000); this.declined = true; if (GPS.fix && !this.joined) this.renderAway([GPS.fix.lat, GPS.fix.lon]); else this.render(); }
+    finally { if (this.gen === g) this.rejoining = false; }
   },
   // Still on the way to the route (built by «до старта» / «до маршрута»)? Until the rider gets there, the route itself stays untouched.
   approaching() { const r = this.route; return !!(r && r.ap > 0 && r.ap < r.coords.length && this.progress < r.cum[r.ap] - 30); },
   // Strayed on the way to the route: rebuild only the way to the same point of the route (its start or the joining point).
   // Never a way straight to the finish — that dropped the whole route and, on a loop, ended the ride at its start.
   async reApproach(auto) {
-    const r = this.route, ap = r.ap, tgt = r.coords[ap], me = [GPS.fix.lat, GPS.fix.lon], txt = this.startTxt;
+    const r = this.route, ap = r.ap, tgt = r.coords[ap], me = [GPS.fix.lat, GPS.fix.lon], txt = this.startTxt, g = this.gen;
     this.rejoining = true; $('#nv-txt').textContent = r.apTo === 'start' ? 'Строю путь до начала маршрута…' : 'Строю путь до маршрута…'; $('#nv-dist').textContent = '…';
     if (!auto) toast(r.apTo === 'start' ? 'Строю путь до начала маршрута…' : 'Строю путь до маршрута…');
     try {
@@ -6857,8 +6870,8 @@ const Nav = {
       setFollow(true); centerOn(me);
       if (r.apTo === 'start') { say('Путь до начала маршрута построен'); toast(`↪ До старта ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем весь маршрут`, 4000); }
       else { say('Путь до маршрута построен'); toast(`↪ До маршрута ${len >= 1000 ? fmtKm(len) + ' км' : Math.round(len) + ' м'}, затем по маршруту`, 4000); }
-    } catch (e) { if (auto) this.lastReroute = Date.now() - RR_PAUSE + RR_RETRY; if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); this.render(true, 0); }
-    finally { this.rejoining = false; }
+    } catch (e) { if (this.route !== r) return; if (auto) this.lastReroute = Date.now() - RR_PAUSE + RR_RETRY; if (!auto) toast('Не удалось перестроить: ' + e.message, 5000); this.render(true, 0); }
+    finally { if (this.gen === g) this.rejoining = false; }
   },
   onFix(f) {
     if (!this.route || f.jump) return;
@@ -7247,7 +7260,7 @@ async function navReturn(kind) {
     Nav.set({ name: r.name + (kind === 'loop' ? PR3(' · кольцом', ' · loop', ' · מעגלי') : PR3(' · туда и обратно', ' · there and back', ' · הלוך ושוב')), coords, opts: r.opts, wpts: Nav.wpts, rid: Nav.rid, keepView: true, noAsk: true, startLL: Nav.startLL, rr: !!r.rr, ap, apTo: ap ? r.apTo : null, source: r.source, ...engMark({ eng: engFlags(r, x.back) }) }); engSay(x.back);
     toast((kind === 'loop' ? '🔁 Обратно другой дорогой' : '⇄ Туда и обратно') + ` · ${fmtKm(Nav.route.total - Nav.route.cum[ap])} км` + (x.note ? ' · ' + x.note : ''), 5000);
     say(kind === 'loop' ? 'Маршрут: туда и обратно другой дорогой' : 'Маршрут: туда и обратно');
-  } catch (e) { toast('Не получилось построить обратный путь: ' + e.message, 5000); }
+  } catch (e) { if (Nav.route === r) toast('Не получилось построить обратный путь: ' + e.message, 5000); }
   finally { btns.forEach((b, i) => { b.disabled = false; b.innerHTML = t0[i]; }); }
 }
 // «↻ Кольцом» after a one-way route is picked: 15 s on the map, one tap — the way back by other roads.
@@ -7323,9 +7336,10 @@ async function returnRoute(coords, kind, opts) {
   const avoid = [0.25, 0.4, 0.55, 0.7].map(f => { const i = Math.min(out.length - 1, lowerBound(cum, total * f)); return [out[i][0], out[i][1], rad]; });
   let o = { ...(opts || curOpts()) }; if (o.engine === 'google' || o.engine === 'osrm') o = { ...o, engine: 'auto' };
   const s = out[0], e = out[out.length - 1];
-  let back, note = '';
-  try { back = await routeVia([[e[0], e[1]], [s[0], s[1]]], o, { quiet: true, avoid }); }
-  catch { back = await routeVia([[e[0], e[1]], [s[0], s[1]]], o, { quiet: true }); }
+  // v227 (D-01): 12 s for another way; the trail server silent → any way back, at once also from the second server
+  let back, note = '', mute = false;
+  try { back = await routeSoon([[e[0], e[1]], [s[0], s[1]]], o, { avoid, cap: SOON_AVOID }); }
+  catch (er) { mute = brDown(er); back = await routeSoon([[e[0], e[1]], [s[0], s[1]]], o, mute ? { wait: 300, cap: 7000 } : {}); }
   const b = back.coords.slice(); if (hav(b[0], e) > 3) b.unshift(e); if (hav(b[b.length - 1], s) > 3) b.push(s);
   // How much of the way back runs along the way there: a sample every ~50 m, closer than 25 m to the outbound line.
   const bc = cumDist(b); let same = 0, n = 0;
@@ -7337,7 +7351,7 @@ async function returnRoute(coords, kind, opts) {
     for (let j = 0; j < out.length - 1 && !near; j++) near = segD(b[i], out[j], out[j + 1]) < 25;
     if (near) same++;
   }
-  if (n && same / n > 0.7) note = 'Другой дороги назад рядом нет — обратно почти тем же путём';
+  if (n && same / n > 0.7) note = mute ? 'Сервер троп не ответил — обратно почти тем же путём' : 'Другой дороги назад рядом нет — обратно почти тем же путём';
   return { coords: out.concat(b.slice(1)), note, back };
 }
 const wpIcon = n => L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 28], html: `<div class="wp"><span>${n}</span></div>` });
@@ -7475,7 +7489,7 @@ async function moveStart(c, p, opts, wpts, loop) {
   if (n.dist > 40) {
     toast(PR3('Прокладываю путь от этой точки до маршрута…', 'Routing from here to the route…', 'מחשב דרך מכאן אל המסלול…'));
     try {
-      const res = await routeVia([[p[0], p[1]], [n.pt[0], n.pt[1]]], opts || curOpts(), { quiet: true });
+      const res = await routeSoon([[p[0], p[1]], [n.pt[0], n.pt[1]]], opts || curOpts());
       if (!res || !res.coords || res.coords.length < 2) throw new Error('нет пути');
       lead = res.coords.slice();
     } catch (e) { lead = [[p[0], p[1], null], n.pt]; how = PR3('до маршрута по прямой', 'straight to the route', 'בקו ישר אל המסלול'); }
@@ -9837,7 +9851,7 @@ const Acct = {
   async signIn(email, pass) { const j = await this.auth('signInWithPassword', { email, password: pass, returnSecureToken: true }); this.gen++; this.rp = null; this.keep(j, email); lsSet('sync', null); },
   reset(email) { return this.auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }); },
   // v147: what was synced with this account stays its own on this phone — another account signed in later never gets it
-  out() { this.gen++; this.rp = null; Sync.waysBad = null; Sync.heal = false; const u = this.u, m = lsGet('sync', null); if (u && u.uid && m && m.items) { const own = lsGet('syncOwn', {}) || {}; for (const k of Object.keys(m.items)) if (k !== 'ls~all' && !own[k]) own[k] = u.uid; lsSet('syncOwn', own); }
+  out() { this.gen++; this.rp = null; Sync.waysBad = null; Sync.skip = 0; Sync.heal = false; const u = this.u, m = lsGet('sync', null); if (u && u.uid && m && m.items) { const own = lsGet('syncOwn', {}) || {}; for (const k of Object.keys(m.items)) if (k !== 'ls~all' && !own[k]) own[k] = u.uid; lsSet('syncOwn', own); }
     if (u && u.uid) lsSet('syncLast', u.uid);
     lsSet('acct', null); lsSet('sync', null); }
 };
@@ -9904,7 +9918,7 @@ const Sync = {
     const out = []; let pt = '';
     do {
       const j = await this.req('?pageSize=300&mask.fieldPaths=k&mask.fieldPaths=u&mask.fieldPaths=d' + (pt ? '&pageToken=' + encodeURIComponent(pt) : ''));
-      for (const d of (j && j.documents) || []) { const f = d.fields || {}; if (!f.k) continue; out.push({ k: f.k.stringValue, u: +(f.u && f.u.integerValue) || 0, d: !!(f.d && f.d.booleanValue) }); }
+      for (const d of (j && j.documents) || []) { const f = d.fields || {}; if (!f.k || typeof f.k.stringValue !== 'string') continue; out.push({ k: f.k.stringValue, u: +(f.u && f.u.integerValue) || 0, d: !!(f.d && f.d.booleanValue) }); }
       pt = j && j.nextPageToken;
     } while (pt);
     return out;
@@ -9927,13 +9941,21 @@ const Sync = {
     }
     for (const pid of this.partIds(id, old)) if (!fresh.includes(pid)) { try { await this.req('/' + pid, { method: 'DELETE', miss: true }); } catch {} }
   },
-  async down(k) {
-    const id = this.docId(k), f = ((await this.req('/' + id)) || {}).fields || {};
-    if (f.d && f.d.booleanValue) return null;
-    const parts = [this.unb64(f.b && f.b.bytesValue)];
-    for (const pid of this.partIds(id, f)) { const c = await this.req('/' + pid); parts.push(this.unb64(c.fields.c.bytesValue)); }
-    const all = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
-    return this.unpack(all, f.z && f.z.stringValue);
+  // v227 (audit 226, D-02): an item that is damaged in the account (no part of it, not to be unpacked) is an error of that one item (`broken`)
+  // — read once more first: another phone may be writing it at this very moment.
+  async down(k) { try { return await this.down0(k); } catch (e) { if (!(e && e.broken) || !this.live()) throw e; return this.down0(k); } },
+  async down0(k) {
+    const id = this.docId(k), broken = () => Object.assign(new Error('Запись в аккаунте повреждена'), { broken: true });
+    const doc = await this.req('/' + id, { miss: true }); if (!doc) throw broken();
+    const f = doc.fields || {}; if (f.d && f.d.booleanValue) return null;
+    if (+(f.n && f.n.integerValue) > 5000) throw broken();
+    const raw = [f.b && f.b.bytesValue];
+    for (const pid of this.partIds(id, f)) { const c = await this.req('/' + pid, { miss: true }); if (!c || !c.fields || !c.fields.c) throw broken(); raw.push(c.fields.c.bytesValue); }
+    const z = f.z && f.z.stringValue; if (z === 'gzip' && typeof DecompressionStream !== 'function') throw new Error('Этот браузер не умеет распаковывать записи аккаунта — обновите iOS');
+    let v = null;
+    try { const parts = raw.map(b => this.unb64(b)), all = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } v = await this.unpack(all, z); } catch {}
+    if (v == null) throw broken();
+    return v;
   },
   okId: r => r && (typeof r.id === 'string' ? /^[\w.:-]{1,80}$/.test(r.id) : Number.isFinite(r.id)),
   async read(k, ids) {
@@ -9947,7 +9969,9 @@ const Sync = {
   // v224 (audit 223): own sections are one item with a list inside. The newest list used to replace the other one: a section made on each
   // of two phones, or on a phone before signing in — one of them was gone for good. Now the two lists are joined (s — the version of the account
   // already joined here), and a list that is not whole changes nothing — neither here nor in the account — until it is put right.
-  WK: 'kv~myWays', waysBad: null, heal: false,
+  // damaged items of the last sync: skipped and named, asked again next time — the rest is synced (one of them used to stop everything)
+  WK: 'kv~myWays', waysBad: null, heal: false, skip: 0,
+  skipTxt() { const n = this.skip; return `${tr('В аккаунте повреждено записей')}: ${n} — ${tr('пропущено, остальное синхронизировано')}`; },
   async ways(r, m, ids, got, take) {
     const k = this.WK, l = m.items[k], ss = this.sess, keep = (u, dirty) => { m.items[k] = { u, d: 0, s: r.u, ...(dirty ? { dirty: 1 } : {}) }; this.save(m); };
     if (r.d) {   // the whole list removed in the account (the app itself never does it): what was changed or made here stays
@@ -9984,6 +10008,7 @@ const Sync = {
   badTxt() { return `«Мои участки» в аккаунте повреждены (${this.waysBad.bad} из ${this.waysBad.n}) — на телефоне ничего не изменено`; },
   async run(auto) {
     if (!Acct.on() || !Acct.u) return;
+    const skip = new Set();
     // v151 (audit R16): an automatic sync (timer, back to the app, back online) with nothing changed here reads the whole list
     // at most every 15 min — it used to every 5 min (48 × N reads in 4 hours). A tap on «Синхронизировать» always syncs.
     if (auto && !this.busy) { const m = this.meta(); if (m.at && Date.now() - m.at < 15 * 60000 && !Object.values(m.items).some(l => l && l.dirty) && this.lsHash() === m.lsH) return; }
@@ -10020,7 +10045,7 @@ const Sync = {
       if (lost.length) got.lost = lost.length;
       const remote = await this.list(), R = new Map(remote.map(r => [r.k, r])); chk();
       if (!R.has(this.WK)) this.waysBad = null;
-      for (const r of remote) {
+      for (const r of remote) try {
         if (r.k === this.WK) { await this.ways(r, m, ids, got, () => { own[r.k] = uid; lsSet('syncOwn', own); }); chk(); continue; }
         const l = m.items[r.k];
         if (l && (l.u > r.u || (l.u === r.u && !l.dirty) || (l.d && r.d))) continue;
@@ -10029,9 +10054,9 @@ const Sync = {
         if (r.k !== 'ls~all') { own[r.k] = uid; lsSet('syncOwn', own); }
         await this.apply(r.k, obj, ids, got); chk();
         m.items[r.k] = { u: r.u, d: r.d ? 1 : 0 }; this.save(m);
-      }
+      } catch (e) { if (!(e && e.broken) || !this.live(ss)) throw e; skip.add(r.k); }   // v227: only this item; a copy of it here is not sent over it
       for (const [k, l] of Object.entries(m.items)) {
-        if (!l.dirty) continue;
+        if (!l.dirty || skip.has(k)) continue;
         const r = R.get(k), wk = k === this.WK; let u = l.u || Date.now();
         if (wk) {   // not over a damaged list, nor over one that another phone has written since the list was read — that one is joined first
           if (got.waysBad) continue; u = Math.max(u, r ? r.u + 1 : 0);
@@ -10044,6 +10069,7 @@ const Sync = {
       }
       chk(); lsSet('syncOwn', own); lsSet('syncLast', uid);
       if (got.ls) m.lsH = this.lsHash();
+      const bad = [...skip].sort().join(); if (bad && (!auto || bad !== m.bad)) got.skip = true; m.bad = bad; this.skip = skip.size;
       m.at = Date.now(); this.save(m); this.pend = {};
     } catch (e) { if (this.live(ss) && !(e && e.stale)) this.err = (e && e.message) || 'Ошибка синхронизации'; }
     this.busy = false; this.sess = null;
@@ -10059,6 +10085,7 @@ const Sync = {
     if (got.rides || got.routes) { try { renderRoutes(); } catch {} try { if (!$('#sheet-history').hidden) renderRides(); } catch {} }
     if (got.ways) { try { NewWays.inited = false; await NewWays.init(); NewWays.segs = null; NewWays.draw(); } catch (e) { errLog('аккаунт: свои дороги', e); } }
     const nr = got.rides || 0, nt = got.routes || 0;
+    if (got.skip) setTimeout(() => toast('☁️ ' + this.skipTxt(), 6000), nr || nt ? 3700 : 0);
     if (got.badLs) { got.badLs = 0; toast('☁️ Часть настроек в аккаунте повреждена — они не применены', 5000); }
     if (got.cleared) setTimeout(() => toast(tr('Ключи карт, свой прокси и дом прежнего аккаунта убраны с телефона — они остались в его аккаунте'), 6000), 3600);
     if (got.lost) setTimeout(() => toast(`☁️ ${tr('Пропавшее с телефона восстановлено из аккаунта — в аккаунте ничего не удалено')} (${got.lost})`, 6000), nr || nt ? 3700 : 0);
@@ -10083,7 +10110,7 @@ function renderAcct() {
   $('#ac-who').textContent = u.email || '';
   const at = Sync.meta().at;
   $('#ac-st').textContent = Sync.busy ? 'Синхронизация…' : Sync.err ? Sync.err
-    : at ? 'Синхронизировано: ' + new Date(at).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Ещё не синхронизировано';
+    : at ? 'Синхронизировано: ' + new Date(at).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (Sync.skip ? ' · ' + Sync.skipTxt() : '') : 'Ещё не синхронизировано';
   $('#ac-st').classList.toggle('bad', !!Sync.err && !Sync.busy);
   $('#ac-sync').disabled = Sync.busy;
   $('#ac-ways').hidden = !Sync.waysBad; if (Sync.waysBad) { $('#ac-ways-t').textContent = Sync.badTxt(); $('#ac-ways-b').disabled = Sync.busy; }
@@ -13054,12 +13081,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '226';
+const APP_BUILD = '227';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-27', APP_NEWS = "Съехали с маршрута, а сервер троп молчит — путь назад за несколько секунд построит запасной сервер.";
+const APP_DATE = '2026-12-28', APP_NEWS = "Сервер троп молчит — любой путь в дороге за несколько секунд построит запасной; язык голосового ввода меняется сразу; одна повреждённая запись больше не останавливает синхронизацию.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -13680,6 +13707,18 @@ const Voice = (() => {
     setHomeAddr: /^(?:запомни|сохрани|установи|задай)\s+(?:мой\s+)?дом\s+(?:на|в|по адресу|адрес)?\s*(.+)$|^(?:мой дом|дом)\s*(?:это|—|-|:|на|в)\s*(.+)$|^(?:זכור|שמור)\s+(?:את\s+)?(?:ה)?בית\s+(?:ב|ב-)?\s*(.+)$|^(?:set|remember|save)\s+(?:my\s+)?home\s+(?:to|at|as)\s+(.+)$/,
     home: /^(?:домой|дома|до дома|к дому|ко мне домой|домой ко мне|обратно домой|הביתה|home|back home|my home)$/,   // the whole destination, not a word in a name («Home Center»)
     stopNav: /^(?:(?:останови|остановить|выключи|выключить|закончи|закончить|заверши|завершить|прекрати|прекратить|отключи|отмени|отменить|стоп)\s+(?:навигацию|навигация|маршрут|ведение)|(?:stop|end|cancel|exit|quit)\s+(?:the\s+)?(?:navigation|route|guidance)|(?:עצור|הפסק|סיים|בטל|תעצור|תפסיק)\s+(?:את\s+)?(?:ה)?(?:ניווט|מסלול))$/,
+    // v227 (audit 226, D-05): commands the app does not have (recording, sound, the map, questions about the speed or the time) — said so, not looked for as a place
+    other: new RegExp('^(?:' + [
+      '(?:останови|остановить|останавливай|начни|начать|начинай|продолжи|продолжить|продолжай|возобнови|возобновить|закончи|закончить|заверши|завершить|запусти|запустить|включи|включить|выключи|выключить|прекрати|прекратить|поставь|поставить|сохрани|сохранить|стоп|старт|пауза)\\s+(?:на\\s+паузу|(?:мою\\s+|эту\\s+)?(?:запись|записи|записывать|поездку|трек|заезд|тренировку)(?:\\s+(?:поездки|трека))?(?:\\s+на\\s+паузу)?)',
+      'пауза|паузу|на паузу|продолжить|продолжи|продолжай|запись|записывай|старт|финиш',
+      '(?:сделай\\s+|говори\\s+)?(?:по)?(?:громче|тише)|(?:включи|выключи|отключи|убери|верни)\\s+(?:звук|голос|озвучку|подсказки|голосовые подсказки|микрофон|экран|свет|фонарь|музыку)|замолчи|молчи|тихо',
+      '(?:какая|какова|покажи|скажи)\\s+(?:у меня\\s+|моя\\s+|сейчас\\s+|средняя\\s+|максимальная\\s+)*скорость|скорость|который(?:\\s+сейчас)?\\s+час|сколько(?:\\s+сейчас)?\\s+времени|сколько\\s+(?:я\\s+)?проехал[аи]?|какая\\s+(?:сейчас\\s+)?погода|погода',
+      '(?:приблизь|отдали|увеличь|уменьши|поверни|покажи|открой|закрой|убери)\\s+(?:карту|историю|настройки|маршруты|меню)|ближе|дальше|спасибо(?:\\s+большое)?|привет|повтори',
+      '(?:עצור|עצרי|תעצור|הפסק|תפסיק|התחל|תתחיל|המשך|תמשיך|סיים|תסיים|שמור|תשמור|השהה|תשהה)\\s+(?:את\\s+)?ה?(?:הקלטה|נסיעה|רכיבה)|השהה|השהיה|הפסקה|המשך|תמשיך|הקלטה',
+      '(?:יותר\\s+(?:חזק|שקט|בשקט))|(?:חזק|שקט)\\s+יותר|הגבר|הנמך|השתק|שקט|מה\\s+השעה|מה\\s+המהירות(?:\\s+שלי)?|מה\\s+מזג\\s+האוויר|תודה(?:\\s+רבה)?|שלום|(?:הגדל|הקטן|קרב|הרחק)\\s+(?:את\\s+)?המפה',
+      '(?:start|stop|pause|resume|continue|finish|end|save)(?:\\s+(?:the\\s+|my\\s+)?(?:recording|record|ride|track|trip|workout))|start|pause|resume|continue|record',
+      '(?:louder|quieter|volume\\s+(?:up|down)|mute|unmute|be\\s+quiet|turn\\s+(?:on|off)\\s+(?:the\\s+)?(?:sound|voice))|what(?:\\s+is|\'?s)?\\s+(?:the\\s+time|my\\s+speed|the\\s+weather)|what\\s+time\\s+is\\s+it|speed|zoom\\s+(?:in|out)|thanks|thank\\s+you|hello'
+    ].join('|') + ')$'),
     cancel: /^(?:отмена|отмени|отменить|стоп|хватит|отбой|не надо|ничего|cancel|stop|never ?mind|forget it|בטל|ביטול|עצור|די|עזוב)$/,
     neg: /^(?:не|нет|не надо|не нужно|не хочу|не едь|не езжай|не веди|не строй|don'?t|do not|no|לא|אל)(?:\s|$)/,
     lead: /^(?:(?:ну|давай|давайте|пожалуйста|окей|ok|ok,|hey|ey)\s+)*(?:поехали|поедем|едем|еду|езжай|едь|веди|вези|отвези|довези|проложи|построй|постройте|покажи|навигация|маршрут|дорога|дорогу|путь|как доехать|как проехать|go|ride|navigate|take me|route|let's go|lets go|drive|directions|סע|ניסע|נסע|נוסעים|קח אותי|תיקח אותי|נווט|תנווט|מסלול|דרך|בוא ניסע|יאללה)(?:\s+(?:маршрут|дорогу|путь|до|ко мне|мне|меня)(?=\s|$))*\s*/,
@@ -13739,8 +13778,8 @@ const Voice = (() => {
   }
   Voice_last = null;
   async function ask(what) {
-    const R = Nav.route, f = GPS.fix || lsGet('lastFix', null);
-    const say = (txt, kind = 'ok') => { status(txt, kind); speak(txt); clearTimeout(idleT); idleT = setTimeout(() => { if (!busy && !listening && !el('vc').hidden && !el('vc-q').value) close(); }, 9000); };
+    const g0 = gen, R = Nav.route, f = GPS.fix || lsGet('lastFix', null);
+    const say = (txt, kind = 'ok') => { if (g0 !== gen) return; status(txt, kind); speak(txt); clearTimeout(idleT); idleT = setTimeout(() => { if (!busy && !listening && !el('vc').hidden && !el('vc-q').value) close(); }, 9000); };
     const noNav = T3('Навигация не идёт — постройте маршрут', 'No navigation — start a route first', 'אין ניווט — התחילו מסלול');
     if (what === 'finish') {
       if (!R) return say(noNav, 'err');
@@ -13824,12 +13863,13 @@ const Voice = (() => {
     // Questions on the way (not «поехали …», which is a destination): the climb before «how far», water before both.
     if (RQ.addstop.test(t)) return { kind: 'ask', what: 'addstop' };
     if (!RX.lead.test(t)) for (const w of ['climb', 'water', 'sunset', 'ahead', 'finish']) if (RQ[w].test(t)) return { kind: 'ask', what: w };
+    if (RX.other.test(t.replace(RX.filler, ''))) return { kind: 'other' };
     { const g = genParse(t); if (g) return { kind: 'gen', q: g }; }   // v157: «кольцо 30 км на север» → the route generator
     let q = t.replace(RX.lead, '').replace(RX.prep, '').replace(RX.filler, '').trim();
     if (RX.home.test(q) || RX.home.test(t)) return { kind: 'home' };
     const c = coords(q) || coords(t); if (c) return { kind: 'point', ll: c };
     if (!q || q.length < 2) return null;
-    return { kind: 'place', q };
+    return { kind: 'place', q, bare: !RX.lead.test(t) };   // bare: only a name, without «поехали …»
   }
 
   /* ---- doing it ---- */
@@ -13868,7 +13908,11 @@ const Voice = (() => {
       clearTimeout(idleT); idleT = setTimeout(() => { if (!busy && !listening && !el('vc').hidden && !el('vc-q').value) close(); }, 2000); return;
     }
     if (!cmd) { status(T3('Не понял команду. Например: «поехали домой»', "Didn't get that. For example: «go home»", 'לא הבנתי. למשל: «סע הביתה»'), 'err'); return; }
-    if (cmd.kind === 'ask') { busy = true; try { await ask(cmd.what); } catch (e) { fail(e); } finally { busy = false; } return; }
+    if (cmd.kind === 'other') {
+      status(T3('Такой голосовой команды нет. Умею: «поехали домой», «поехали в …», «где вода?», «сколько до финиша?», «останови навигацию»', 'There is no such voice command. I know: «go home», «go to …», «where is water?», «how far to the finish?», «stop navigation»', 'אין פקודה קולית כזאת. אפשר: «סע הביתה», «סע ל…», «איפה יש מים?», «עצור ניווט»'), 'err');
+      speak(T3('Такой команды нет', 'No such command', 'אין פקודה כזאת')); idleClose(7000); return;
+    }
+    if (cmd.kind === 'ask') { const g = ++gen; busy = true; try { await ask(cmd.what); } catch (e) { if (g === gen) fail(e); } finally { if (g === gen) busy = false; } return; }
     if (cmd.kind === 'gen') { speak(T3('Подбираю маршруты', 'Finding routes', 'מחפש מסלולים')); close(); genVoice(cmd.q); return; }
     const my = ++gen; busy = true; el('vc-alts').innerHTML = ''; routed = false;
     try {
@@ -13893,6 +13937,14 @@ const Voice = (() => {
         const j = await findPlace(cmd.q); if (my !== gen) return;
         if (!j.length) { const box = el('vc-alts'); box.innerHTML = gmRow(cmd.q); bindGm(box, cmd.q); throw new Error(T3('не нашёл место «', 'place not found: «', 'לא מצאתי את «') + cmd.q + '»'); }
         dest = [+j[0].lat, +j[0].lon]; name = shortName(j[0]); src = j[0].src;
+        // v227 (D-05): only a name was heard while a route is being followed — the route is not thrown away without a question
+        if (cmd.bare && Nav.route) {
+          const box = el('vc-alts'); box.innerHTML = `<button class="btn pri" data-swap="1">${esc(T3('Поехать туда', 'Go there', 'לנסוע לשם'))}</button><button class="btn" data-swap="0">${esc(T3('Нет, прежний маршрут', 'No, keep my route', 'לא, המסלול הקודם'))}</button>`;
+          box.querySelectorAll('[data-swap]').forEach(b => b.onclick = async () => {
+            box.innerHTML = ''; if (b.dataset.swap === '0') { status(T3('Маршрут прежний', 'The route stays', 'המסלול נשאר'), 'ok'); clearTimeout(idleT); idleT = setTimeout(() => { if (!busy && !listening && !el('vc').hidden) close(); }, 1500); return; }
+            const g = ++gen; busy = true; try { await go(dest, name, src, g); } catch (e) { if (g === gen) fail(e); } finally { if (g === gen) busy = false; } });
+          status(T3(`Сменить маршрут на «${name}»?`, `Change the route to «${name}»?`, `להחליף את המסלול ל«${name}»?`)); speak(T3(`Сменить маршрут на ${name}? Нажмите кнопку`, `Change the route to ${name}? Tap the button`, `להחליף את המסלול ל${name}?`)); return;
+        }
         alts = j.slice(1, 4);
       }
       await go(dest, name, src, my, cmd.kind === 'home' ? { home: true } : {}); if (my !== gen) return;
@@ -13910,7 +13962,7 @@ const Voice = (() => {
   function aiWants(cmd, said) {
     if (!Ai.on() || navigator.onLine === false) return false;
     const t = norm(said);
-    if (!cmd) return true;
+    if (!cmd || cmd.kind === 'other') return true;
     if (cmd.kind === 'place') return !RX.lead.test(t) || COND.test(t.replace(RX.lead, ''));
     if (cmd.kind === 'neg') return t.split(' ').length > 3;
     if (cmd.kind === 'gen') return !cmd.q.km;   // «покататься часок по грунту» — длину поймёт ИИ, без вопросов генератора
@@ -13961,7 +14013,7 @@ const Voice = (() => {
   }
   const TABS = { map: 'rec', routes: 'routes', history: 'history', settings: 'profile' };
   const DIRS = { north: 0, east: 90, south: 180, west: 270 };
-  async function aiAsk(what) { busy = true; try { await ask(what); } finally { busy = false; } }
+  async function aiAsk(what) { const g = ++gen; busy = true; try { await ask(what); } finally { if (g === gen) busy = false; } }
   async function aiDo(a) {
     const km = +a.km > 0 && +a.km < 400 ? Math.round(+a.km) : 0;
     if (a.type === 'route') return aiRoute(a);
@@ -14055,7 +14107,7 @@ const Voice = (() => {
     const via = x.via || [], wp = via.length ? { wpts: via.map(v => ({ ll: v.ll, name: v.name })) } : {};
     status(T3('Строю маршрут: ', 'Building the route: ', 'בונה מסלול: ') + name + (via.length ? T3(' через ', ' via ', ' דרך ') + via.map(v => v.name).join(', ') : '') + '…');
     const o = x.terrain ? { ...curOpts(), terrain: x.terrain } : curOpts();
-    const r = x.home ? await routeSoon([me, dest], o) : await routeVia([me, ...via.map(v => v.ll), dest], o, { quiet: true }); if (g !== gen) return;
+    const r = await routeSoon([me, ...via.map(v => v.ll), dest], o, x.terrain === 'off' ? { wait: 12000 } : {}); if (g !== gen) return;   // v227: any place, not only home; asked for trails — the trail server is waited for longer
     if (r.google) ensureGoogleBase();
     try { clearCandidate(); } catch {}
     const at = GPS.fix ? [GPS.fix.lat, GPS.fix.lon] : me;
@@ -14088,7 +14140,7 @@ const Voice = (() => {
     el('vc-mic').onclick = () => { if (listening) { stop(); status(STOPPED()); } else again(); };
     el('vc-x').onclick = close;
     renderLang();
-    el('vc-langs').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setLang(b.dataset.l); if (SR && !busy) listen(); });
+    el('vc-langs').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setLang(b.dataset.l); if (SR) again(); });   // v227 (the owner; audit 226, D-03): as 🎤 — what is still being searched in the wrong language is dropped
     el('vc-sethome').onclick = () => { if (!busy) run(LANG === 'he' ? 'זכור בית' : LANG === 'ru' ? 'запомни дом' : 'remember home'); };
     // «→»: what is typed; while the phone is still listening (iPhone can take a while to finish) — what it has heard so far.
     const submit = () => {
