@@ -92,15 +92,26 @@ async def settings(p):
     check('settings: no JS errors', not la['errors'] and not lb['errors'], (la['errors'][:2], lb['errors'][:2])); await b1.close(); await b2.close()
 
 VER = "document.documentElement.dataset.ver || 'old'"
+def down_server(port):
+    import http.server, threading
+    net = {'down': False}
+    class D(harness.H):
+        def do_GET(s):
+            if net['down']: s.close_connection = True; return   # no answer at all: for the browser it is a lost network
+            super().do_GET()
+    harness.ensure_libs()
+    try: srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), D)
+    except OSError: srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), D)
+    threading.Thread(target=srv.serve_forever, daemon=True).start(); return f'http://127.0.0.1:{srv.server_address[1]}/app/', net
 async def sw(p):
     tmp = tempfile.mkdtemp(prefix='v228sw-'); app = os.path.join(tmp, 'dima'); shutil.copytree(harness.APP, app); keep = harness.APP; harness.APP = app
     try:
-        url = serve(9807); b, ctx, pg, log = await open_app(p, url + '?import=', Mocks(), sw=True); await pg.wait_for_function("navigator.serviceWorker.ready.then(() => true)", timeout=15000); await pg.wait_for_timeout(1500)
+        url, net = down_server(9807); b, ctx, pg, log = await open_app(p, url + '?import=', Mocks(), sw=True); await pg.wait_for_function("navigator.serviceWorker.ready.then(() => true)", timeout=15000); await pg.wait_for_timeout(1500)
         await pg.goto(url + '?from=link'); await pg.wait_for_function(READY, timeout=20000); await pg.wait_for_timeout(800)
         f = os.path.join(app, 'index.html'); s = open(f, encoding='utf-8').read(); open(f, 'w', encoding='utf-8').write(s.replace('<html', '<html data-ver="new"', 1))
         await pg.goto(url); await pg.wait_for_function(READY, timeout=20000); await pg.wait_for_timeout(1500); on = await pg.evaluate(VER)
         keys = await pg.evaluate("caches.keys().then(async n => { const o = []; for (const k of n.filter(x => x.startsWith('velo-me-shell'))) for (const r of await (await caches.open(k)).keys()) { const u = new URL(r.url); if (/\\/(index\\.html)?$/.test(u.pathname)) o.push(u.pathname + u.search); } return o; })")
-        await ctx.set_offline(True); off = {}
+        net['down'] = True; off = {}   # the server is gone (set_offline breaks the navigation itself in the test WebKit)
         for q in ('', '?from=link', '?other=1', 'index.html'): await pg.goto(url + q, wait_until='commit', timeout=15000); await pg.wait_for_timeout(500); off[q or './'] = await pg.evaluate(VER)
         check('11.1 after an update the start without a network opens the new version by any address', on == 'new' and set(off.values()) == {'new'}, (on, off)); check('15.1 one copy of the page is kept, whatever stands after «?»', len(keys) == 1, keys); await b.close()
     finally: harness.APP = keep; shutil.rmtree(tmp, ignore_errors=True)

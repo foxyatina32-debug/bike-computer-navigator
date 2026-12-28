@@ -29,10 +29,10 @@ const sb = { self: { addEventListener: (t, f) => { listeners[t] = f; }, location
   caches: { open: async () => cacheObj, match: async k => store.get(typeof k === 'string' ? k : k.url) || null, keys: async () => [], delete: async () => true },
   fetch: async () => net(), Request: class { constructor(u) { this.url = u; this.method = 'GET'; } }, Response: Resp, URL, setTimeout, Promise, console };
 vm.createContext(sb); vm.runInContext(src, sb);
-store.set('https://x.test/app/index.html', new Resp('COPY'));
+store.set('https://x.test/app/', new Resp('COPY'));   // v228: one copy of the page, under its address without «index.html»
 async function go(fn) {
   net = fn; let p;
-  listeners.fetch({ request: { method: 'GET', url: 'https://x.test/app/index.html', mode: 'navigate', headers: { has: () => false } }, respondWith: x => { p = x; } });
+  listeners.fetch({ request: { method: 'GET', url: 'https://x.test/app/index.html', mode: 'navigate', headers: { has: () => false } }, respondWith: x => { p = x; }, waitUntil: x => { Promise.resolve(x).catch(() => {}); } });
   const r = await p; return r && r.body;
 }
 (async () => {
