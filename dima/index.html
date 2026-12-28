@@ -2338,8 +2338,14 @@ const Rep = {
       this.sc = new V.Scope(); this.sc.setClient(this.cl); this.cl.init();
     });
   },
+  // the phone's system and browser with their versions
+  env(ua = navigator.userAgent) {
+    const m = r => (ua.match(r) || [])[1] || '', os = m(/(?:iPhone )?OS (\d+[_\d]*) like Mac/).replace(/_/g, '.'), an = m(/Android (\d+[.\d]*)/), cr = m(/(?:CriOS|Chrome)\/(\d+)/), sf = m(/Version\/(\d+[.\d]*)/);
+    return { os: { name: os ? 'iOS' : an ? 'Android' : 'другая', version: os || an }, browser: { name: cr ? 'Chrome' : sf ? 'Safari' : 'другой', version: cr || sf } };
+  },
   strip(ev) {
-    const o = {}; for (const k of ['event_id', 'timestamp', 'level', 'platform', 'release', 'environment', 'fingerprint', 'sdk']) if (ev[k] != null) o[k] = ev[k];
+    // Sentry works out the country and the region from the connection when «geo» is empty — so it is not left empty
+    const o = { user: { geo: { region: 'не передаётся' } }, contexts: this.env() }; for (const k of ['event_id', 'timestamp', 'level', 'platform', 'release', 'environment', 'fingerprint', 'sdk']) if (ev[k] != null) o[k] = ev[k];
     if (ev.message) o.message = this.clean(ev.message);
     o.tags = {}; for (const k in ev.tags || {}) o.tags[k] = this.clean(ev.tags[k]).slice(0, 190);
     if (ev.exception) o.exception = { values: (ev.exception.values || []).map(x => ({ type: x.type, value: this.clean(x.value), ...(x.stacktrace ? { stacktrace: { frames: (x.stacktrace.frames || []).map(f => ({ filename: String(f.filename || '').replace(/[?#].*$/, ''), function: f.function, lineno: f.lineno, colno: f.colno, in_app: f.in_app })) } } : {}) })) };
