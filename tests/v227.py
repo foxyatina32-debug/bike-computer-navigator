@@ -2,7 +2,7 @@
 # place by voice are ready in seconds from the second server (90–180 s before). D-02: one damaged item of the account does not stop the sync of the
 # others. D-03: a tap on the voice language listens in it at once. D-04: a late refusal of the server does not touch another navigation. D-05: a
 # command the app does not have is not looked for as a place, and a bare place name does not replace the route without a question.
-# Run: python3 tests/v227.py [hang quick dead late lang words swap sync]
+# Run: python3 tests/v227.py [hang quick unlock dead late lang words swap sync]
 import asyncio, base64, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import *
@@ -44,6 +44,12 @@ async def quick(p):
     await pg.evaluate("window.__p = pause; 0"); m.hung = True; m.calls.clear()
     r = await pg.evaluate("Promise.race([routeSoon([[32.09, 34.88], [32.12, 34.9]], { bike: 'xc', terrain: 'mixed', engine: 'brouter', mode: 'bike' }, { cap: 6000 }).then(() => 'route', e => e.message), new Promise(r => setTimeout(() => r('waits'), 9000))])")
     check('1.3 BRouter picked by hand: not replaced, and not waited for without end', r == 'сервер маршрутов не отвечает' and not any('routing.openstreetmap' in c for c in m.calls), (r, m.calls)); await b.close()
+SAYS = "(() => { const L = window.__ph = [], ss = { speaking: false, pending: false, paused: false, getVoices: () => [], cancel() { ss.speaking = false; }, pause() {}, resume() {}, speak(u) { L.push(u.text); ss.speaking = true; } }; Object.defineProperty(window, 'speechSynthesis', { value: ss, configurable: true }); Object.defineProperty(navigator, 'userActivation', { value: { get isActive() { return !!window.__tap; } }, configurable: true }); })()"   # a command of the test counts as a tap, so it is told by hand
+async def unlock(p):
+    m, b, ctx, pg, log = await opened(p, 9620, script=SAYS)
+    await pg.evaluate(f"window.__ph.length = 0; Nav.set({RT}); say('фраза'); Nav.set({RT}); Nav.set({RT}); 0"); r = await pg.evaluate('__ph')
+    check('6.1 a route set without a tap or while the voice speaks: no empty phrase for the browser (it stopped the page in WebKit)', '' not in r and 'фраза' in r, r)
+    await pg.evaluate("window.__ph.length = 0; window.__tap = true; speechSynthesis.speaking = false; const t = document.createElement('button'); t.id = 'tt'; t.style.cssText = 'position:fixed;left:0;top:0;width:90px;height:90px;z-index:99999'; t.onclick = () => unlockSpeech(); document.body.append(t); 0"); await pg.click('#tt'); r = await pg.evaluate('__ph'); check('6.2 a tap still wakes the voice (iPhone needs it once)', r == [''], r); await b.close()
 async def dead(p):
     m, b, ctx, pg, log = await opened(p, 9613); await pg.evaluate(f"Nav.set({RT}); 0"); m.hung = m.dead = True
     r = await pg.evaluate(TIMED, 'Nav.joinNearest()'); check('1.4 both servers silent: said within 20 s, the route stays, a new try is possible', not r['changed'] and r['s'] < 20 and 'Не удалось построить путь до маршрута' in r['toast'] and not r['rejoining'], r)
@@ -138,7 +144,7 @@ async def sync(p):
     async def no(route): await route.fulfill(status=503, json={'error': {'status': 'UNAVAILABLE'}}, headers={'Access-Control-Allow-Origin': '*'})
     await ctx.route('**://firestore.googleapis.com/**', no); await run(A); e = await A.evaluate('Sync.err'); check('2.6 the server itself refuses: still an error, not «damaged items»', bool(e) and 'повреждено' not in e, e); await b1.close()
 
-PARTS = dict(hang=hang, quick=quick, dead=dead, late=late, lang=lang, words=words, swap=swap, sync=sync)
+PARTS = dict(hang=hang, quick=quick, unlock=unlock, dead=dead, late=late, lang=lang, words=words, swap=swap, sync=sync)
 async def main():
     async with async_playwright() as p:
         for k in sys.argv[1:] or list(PARTS):
