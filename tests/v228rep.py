@@ -40,7 +40,7 @@ async def send(p):
     check('6 Sentry is asked not to keep the network address', all((x.get('sdk', {}).get('settings') or {}).get('infer_ip') == 'never' for x in E), [x.get('sdk') for x in E][:1])
     # no internet: it waits on the phone and goes out at the next start
     got['raw'].clear(); got['fail'] = True; await pg.evaluate("errLog('без сети', new Error('ждёт'))"); await pg.wait_for_timeout(1500); await pg.reload(); await pg.wait_for_function(READY); got['fail'] = False
-    await pg.evaluate("errLog('потом', new Error('второй'))"); await until(pg, lambda: any('ждёт' in d for _, d in got['raw']), 20); check('7 a report made without the internet goes out later', any('ждёт' in d for _, d in got['raw']), len(got['raw']))
+    await pg.evaluate("errLog('потом', new Error('второй'))"); await until(pg, lambda: any('без сети' in d for _, d in got['raw']), 20); check('7 a report made without the internet goes out later', any('без сети' in d for _, d in got['raw']), len(got['raw']))
     check('send: no JS errors', not log['errors'], log['errors'][:3]); await b.close()
 
 async def off(p):

@@ -1901,7 +1901,7 @@ body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)} 
   <div id="err-list" class="life-list"></div>
   <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="err-copy">Скопировать журнал ошибок</button><button class="btn sm" id="err-clear">Очистить</button></div>
   <label class="chk"><input type="checkbox" id="s-errSend" checked> Отправлять отчёты об ошибках разработчику</label>
-  <p class="note">Уходит только техническое: что сломалось, номер сборки, браузер и чем было занято приложение. Место, маршруты, адреса, почта и ключи не отправляются. Отчёты хранит сервис Sentry.</p>
+  <p class="note">Уходит только техническое: вид ошибки, место в коде, номер сборки, браузер и чем было занято приложение. Место, маршруты, адреса, почта, ключи и введённый текст не отправляются. Если выключить — неотправленные отчёты сразу удаляются. Отчёты хранит сервис Sentry.</p>
   <p class="note">Карты: Israel Hiking Map (CC BY-NC-SA 3.0), CyclOSM, OpenTopoMap, Esri, © участники OpenStreetMap. Маршруты: BRouter, OSRM. Поиск: Nominatim. Трассы: Overpass API.</p>
   </details>
 </section>
@@ -2178,7 +2178,7 @@ const norm180 = a => ((a + 540) % 360) - 180;
 const fmtKm = m => { const k = m/1000; return k < 10 ? k.toFixed(2) : k.toFixed(1); };
 const fmtDur = ms => { const s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`; };
 const fmtClock = ms => { const s = Math.floor(ms/1000), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`; };
-const fmtHM = sec => { const h = Math.floor(sec/3600), m = Math.round(sec%3600/60); return h ? `${h} ч ${m} мин` : `${m} мин`; };
+const fmtHM = sec => { const t = Math.round(sec/60), h = Math.floor(t/60), m = t%60; return h ? `${h} ч ${m} мин` : `${m} мин`; };
 const kmh = ms => (ms*3.6).toFixed(1);
 const kmh0 = ms => { const v = ms*3.6; return v < 10 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v).toString(); };
 const compass = d => ['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][Math.round(d/45)%8];
@@ -2309,12 +2309,32 @@ const ErrLog = {
 // v228: reports about failures go to the owner's Sentry (asked for by the owner): the lines of the error journal and «the page fell over» of the
 // restart log. Only from the published site, at most 20 a start, each failure once. Never sent: where you are, routes, places, addresses, mail,
 // keys — the text is cleaned (Rep.clean) and the report is put together again from a short list of fields (Rep.strip). Without the internet a report
-// waits on the phone. sentry.js — the official library (@sentry/browser), only the parts used here. Off: Settings → «О приложении».
+// waits on the phone. v229 (audit 228, 02, 04, 05): the switch is read from the storage before every single request, repeated ones too, and what
+// was collected before it was off is never sent; the text of an error goes only when it is one of the known ones; a library that did not load is asked for again. sentry.js — the official library (@sentry/browser), only the parts used here. Off: Settings → «О приложении».
 const Rep = {
   DSN: 'https://21ef175a4ab4c0ea959a2719f5de7492@o4512677604884480.ingest.de.sentry.io/4512677685887056',
-  q: [], n: 0, seen: new Set(), cl: null, sc: null, ld: null, off: false,
+  q: [], n: 0, seen: new Set(), cl: null, sc: null, ld: null, tm: 0, fails: 0,
   here: () => location.hostname === 'foxyatina32-debug.github.io' || window.__repTest === true,
-  on() { try { return this.here() && S.errSend !== false; } catch { return this.here(); } },   // S is not there yet while the page starts: asked again before sending
+  stored() { try { return (JSON.parse(localStorage.getItem('velo:settings') || 'null') || {}).errSend; } catch { return undefined; } },   // another open copy may have switched it
+  on() { if (!this.here() || this.stored() === false) return false; try { return S.errSend !== false; } catch { return true; } },   // S is not there yet while the page starts: asked again before sending
+  from: () => +lsGet('repFrom', 0) || 0,   // nothing older than the last switching on
+  may(env) { try { const t = this.from(); return this.on() && (env[1] || []).every(i => !(i[1] && i[1].timestamp * 1000 < t)); } catch { return false; } },
+  // the switch was touched — here, in another open copy, by the account: off — everything collected is thrown away
+  sync(here) {
+    try {
+      const v = this.stored(), c = $('#s-errSend'); if (!here && typeof v === 'boolean' && v !== S.errSend) S.errSend = v; if (c) c.checked = S.errSend !== false;
+      if (S.errSend === false) { lsSet('repOff', 1); this.q = []; clearTimeout(this.tm); this.tm = 0; this.wipe(); }
+      else if (lsGet('repOff', null)) { lsSet('repFrom', Date.now()); lsSet('repOff', null); this.seen.clear(); }
+    } catch {}
+  },
+  wipe() {
+    try { const r = indexedDB.open('velo-reports'); r.onupgradeneeded = () => r.transaction.abort(); r.onerror = e => e.preventDefault();   // there was no queue: none is made
+      r.onsuccess = () => { const d = r.result; try { const t = d.transaction('queue', 'readwrite'); t.objectStore('queue').clear(); t.oncomplete = t.onabort = () => d.close(); } catch { d.close(); } }; } catch {}
+  },
+  // the browser's own words about a mistake in the code; any other text may hold what the rider typed — then only the kind of the error and the place in the code go
+  KNOWN: [/^Cannot (?:read|set) propert(?:y|ies) of (?:null|undefined)(?: \((?:reading|setting) '[\w$]{1,40}'\))?$/, /^(?:null|undefined) is not an object \(evaluating '[\w$.[\]()]{1,80}'\)$/, /^[\w$.]{1,60} is not (?:a function|defined|iterable|a constructor)$/, /^Can't find variable: [\w$]{1,40}$/,
+    /^Cannot access '[\w$]{1,40}' before initialization$/, /^Assignment to constant variable\.$/, /^Maximum call stack size exceeded\.?$/, /^Out of memory$/, /^Invalid array length$/, /^Array buffer allocation failed$/, /^Script error\.?$/, /^страница упала на экране$/],
+  known(t) { t = String(t == null ? '' : t); return this.KNOWN.some(r => r.test(t)) ? t : 'текст не передаётся'; },
   clean(t) {
     return String(t == null ? '' : t).slice(0, 600).replace(/«[^]*»|«[^]*$/, '«…»').replace(/"[^]*"|"[^]*$/, '"…"').replace(/[“„][^]*[”“]|[“„][^]*$/, '"…"')   // from the first quotation mark to the last: quotes inside quotes
       .replace(/\b(https?|blob|data|wss?):[^\s)'",]*/gi, u => { try { return new URL(u).host || '…'; } catch { return '…'; } })
@@ -2326,15 +2346,22 @@ const Rep = {
       const m = String((e && e.message) || e || ''), c = e && e.code;
       if (c === 'NETWORK' || c === 'TIMEOUT' || c === 'CANCELLED' || (e && e.name === 'AbortError') || /Failed to fetch|Load failed|NetworkError|нет интернета|нет связи/i.test(m)) return;   // no connection is not a failure of the app
       const k = where + '|' + m; if (this.seen.has(k)) return; this.seen.add(k); this.n++;
-      this.q.push({ where, e, m, o, t: Date.now() / 1000 }); if (this.cl) this.send(); else if (this.n === 1) this.later();
+      this.q.push({ where, e, m, o, t: Date.now() / 1000 }); if (this.cl) this.send(); else this.later();
     } catch {}
   },
-  later() { const go = () => setTimeout(() => this.load().then(() => this.send()).catch(() => {}), 3000); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); },
+  later(ms = 3000) {
+    if (this.tm || this.cl || this.fails >= 7) return;
+    const go = () => { this.tm = setTimeout(() => { this.tm = 0; if (!this.on()) { this.q = []; return; }
+      this.load().then(() => this.send(), () => { this.ld = null; this.fails++; this.later(Math.min(5000 * 4 ** (this.fails - 1), 600000)); }); }, ms); };
+    if (document.readyState === 'complete') go(); else if (!this.wait) { this.wait = true; addEventListener('load', go, { once: true }); }
+  },
+  again() { if (!this.cl && this.q.length && this.fails) { this.fails = Math.min(this.fails, 5); clearTimeout(this.tm); this.tm = 0; this.later(1000); } },   // the internet is back
   load() {
     return this.ld = this.ld || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sentry.js'; s.onload = ok; s.onerror = () => { this.ld = null; s.remove(); no(new Error('sentry.js')); }; document.head.appendChild(s); }).then(() => {
       const V = window.VeloSentry, no = { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, graphQL: { document: false, variables: false }, genAI: { inputs: false, outputs: false }, mcp: { inputs: false, outputs: false }, databaseQueryData: false, queues: false, stackFrameVariables: false, frameContextLines: 0 };
-      this.cl = new V.BrowserClient({ dsn: this.DSN, release: 'velobanda@' + APP_BUILD, environment: window.__repTest ? 'test' : 'production', transport: V.makeBrowserOfflineTransport(V.makeFetchTransport), transportOptions: { dbName: 'velo-reports', flushAtStartup: true, maxQueueSize: 30 },
-        stackParser: V.defaultStackParser, integrations: [], sendClientReports: false, dataCollection: no, beforeSend: ev => S.errSend === false ? null : this.strip(ev) });
+      const net = o => { const t = V.makeFetchTransport(o); return { ...t, send: env => this.may(env) ? t.send(env) : Promise.resolve({}) }; };   // the last gate: old reports and repeats pass here too
+      this.cl = new V.BrowserClient({ dsn: this.DSN, release: 'velobanda@' + APP_BUILD, environment: window.__repTest ? 'test' : 'production', transport: V.makeBrowserOfflineTransport(net), transportOptions: { shouldStore: env => this.may(env), dbName: 'velo-reports', flushAtStartup: true, maxQueueSize: 30 },
+        stackParser: V.defaultStackParser, integrations: [], sendClientReports: false, dataCollection: no, beforeSend: ev => this.on() ? this.strip(ev) : null });
       this.sc = new V.Scope(); this.sc.setClient(this.cl); this.cl.init();
     });
   },
@@ -2346,18 +2373,19 @@ const Rep = {
   strip(ev) {
     // Sentry works out the country and the region from the connection when «geo» is empty — so it is not left empty
     const o = { user: { geo: { region: 'не передаётся' } }, contexts: this.env() }; for (const k of ['event_id', 'timestamp', 'level', 'platform', 'release', 'environment', 'fingerprint', 'sdk']) if (ev[k] != null) o[k] = ev[k];
-    if (ev.message) o.message = this.clean(ev.message);
+    if (ev.message) o.message = this.clean(ev.message).slice(0, 190);
     o.tags = {}; for (const k in ev.tags || {}) o.tags[k] = this.clean(ev.tags[k]).slice(0, 190);
-    if (ev.exception) o.exception = { values: (ev.exception.values || []).map(x => ({ type: x.type, value: this.clean(x.value), ...(x.stacktrace ? { stacktrace: { frames: (x.stacktrace.frames || []).map(f => ({ filename: String(f.filename || '').replace(/[?#].*$/, ''), function: f.function, lineno: f.lineno, colno: f.colno, in_app: f.in_app })) } } : {}) })) };
+    if (ev.exception) o.exception = { values: (ev.exception.values || []).map(x => ({ type: /^[A-Za-z]{1,40}$/.test(x.type) ? x.type : 'Error', value: this.known(x.value), ...(x.stacktrace ? { stacktrace: { frames: (x.stacktrace.frames || []).map(f => ({ filename: String(f.filename || '').replace(/[?#].*$/, ''), function: f.function, lineno: f.lineno, colno: f.colno, in_app: f.in_app })) } } : {}) })) };
     return o;
   },
   send() {
     if (!this.cl || !this.on()) { this.q = []; return; }
-    for (const x of this.q.splice(0)) try {
-      const sc = this.sc.clone(), tags = { where: x.where, app: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ? 'icon' : 'browser', ...(x.o.tags || {}) }; let was = ''; try { was = x.o.was || Life.ctx(); } catch {}
+    const t0 = this.from(); for (const x of this.q.splice(0)) try {
+      if (x.t * 1000 < t0) continue;
+      const sc = this.sc.clone(), tags = { where: x.where, app: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ? 'icon' : 'browser', ...(/^[A-Z][A-Z0-9_]{1,30}$/.test(x.e && x.e.code) ? { code: x.e.code } : {}), ...(x.o.tags || {}) }; let was = ''; try { was = x.o.was || Life.ctx(); } catch {}
       sc.setTags({ ...tags, was }); if (x.o.print) sc.setFingerprint(x.o.print);
       sc.addEventProcessor(ev => (ev.timestamp = x.t, ev));
-      if (x.e instanceof Error) sc.captureException(x.e); else sc.captureMessage(x.where + ': ' + x.m, 'error');
+      if (x.e instanceof Error) sc.captureException(x.e); else sc.captureMessage(x.where + ': ' + this.known(x.m), 'error');
     } catch {}
   }
 };
@@ -2365,6 +2393,10 @@ const errLog = (where, e) => { Rep.add(where, e); return ErrLog.add(where, e); }
 addEventListener('error', e => errLog('ошибка на странице', (e && (e.error || e.message)) || 'ошибка'));
 addEventListener('unhandledrejection', e => errLog('необработанный сбой', e && e.reason));
 addEventListener('pagehide', () => ErrLog.flush());
+addEventListener('storage', e => { if (!e.key || e.key === 'velo:settings') Rep.sync(); });
+addEventListener('pageshow', e => { if (e.persisted) Rep.sync(); });
+addEventListener('online', () => Rep.again());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Rep.sync(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ErrLog.flush(); });
 
 // v195: the restart log — why the app started again («it restarts by itself»): an update, iPhone closing it in the
@@ -2468,6 +2500,26 @@ const Busy = {
     const L = [...this.jobs.values()]; return L.filter(j => j.kind === 'search').pop() || L.pop() || null; },
   wrap(kind, what, fn, max) { return async function (...a) { const end = Busy.on(kind, what, max); try { return await fn.apply(this, a); } finally { end(); } }; }
 };
+// v229 (audit 228, 03): what was typed and not saved yet — it holds a restart back for as long as it takes, not for three minutes as looking at the
+// screen does. A field with «Сохранить» — until it is what is saved or is emptied; in a window — until it is closed; any other — until it is left (then it is saved).
+const Typed = {
+  base: new WeakMap(), els: new Set(), box: '.ask, #gq-kmin, #ac-email, #ac-pass',
+  saved: { 'g-key': () => gKey(), 'k-tf': () => lsGet('tfkey', '') || '', 'k-mapy': () => lsGet('mapykey', '') || '', 'wk-url': () => lsGet('worker', '') || '', 's-aikey': () => '', 'st-url': () => '' },
+  field: el => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|file|color|hidden)$/.test(el.type))),
+  is() {
+    for (const el of this.els) { const b = this.base.get(el) ?? el.defaultValue, f = this.saved[el.id];
+      if (el.isConnected) {
+        if (f) { if (el.value.trim().replace(/\/+$/, '') !== f()) return true; }
+        else if (el.value !== b && (el === document.activeElement || (el.closest(this.box) && el.getClientRects().length))) return true;
+      }
+      if (el !== document.activeElement) this.els.delete(el);
+    }
+    return false;
+  }
+};
+addEventListener('focusin', e => { if (Typed.field(e.target) && !Typed.els.has(e.target)) Typed.base.set(e.target, e.target.value); }, true);
+addEventListener('input', e => { if (Typed.field(e.target)) Typed.els.add(e.target); }, true);
+addEventListener('change', e => { const el = e.target; if (Typed.field(el) && !Typed.saved[el.id] && !el.closest(Typed.box)) setTimeout(() => Typed.base.set(el, el.value), 0); }, true);
 for (const ev of ['pointerdown', 'keydown', 'input', 'wheel']) addEventListener(ev, () => { Busy.touch = Date.now(); }, { capture: true, passive: true });
 function cumDist(coords) { const c = [0]; for (let i = 1; i < coords.length; i++) c.push(c[i-1] + hav(coords[i-1], coords[i])); return c; }
 // v166 (audit 2): the one climb count — the route summary, the analysis, a saved route and navigation all use it (the summary
@@ -2538,6 +2590,8 @@ const recHash = v => { const { id, routeId, ...x } = v, s = JSON.stringify(Objec
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const recAlias = (id, h) => String(id).slice(0, 60) + '-' + h;
+// v229 (audit 228, 01): the first number of that kind nobody has; the same for the same data on every phone
+const freeAlias = (id, h, busy) => { let n = recAlias(id, h), i = 2; while (busy(n)) n = recAlias(id, h + '-' + i++); return n; };
 // another version of the same ride or route (renamed, for example), not another one that happens to have its id
 const recSame = (st, a, b) => { const eq = k => a[k] != null && a[k] === b[k], j = k => JSON.stringify(a[k]) === JSON.stringify(b[k]);
   return st === 'rides' ? eq('start') && (eq('end') || eq('name') || j('track')) : j('coords') || (eq('created') && eq('name')); };
@@ -2549,7 +2603,9 @@ async function recPlace(os, st, v, o = {}) {
   if (!ex && !o.alt) return put(v.id);
   if (ex && recHash(ex) === h) { if ((ex.routeId ?? null) === (v.routeId ?? null)) { taken.add(v.id); return { id: v.id, wrote: false }; } if (!taken.has(v.id)) return put(v.id); }
   if (ex && !o.alt && o.over && !taken.has(v.id) && recSame(st, ex, v)) return put(v.id);
-  const id = recAlias(v.id, o.h || h), was = await idbRq(os.get(id));
+  // v229: a number made here may belong to another record already — that one is never written over, the next free number is taken
+  const mark = o.h || h; let id = recAlias(v.id, mark), was = await idbRq(os.get(id));
+  for (let i = 2; was && recHash(was) !== h && !(o.over && !taken.has(id) && recSame(st, was, v)); i++) { id = recAlias(v.id, mark + '-' + i); was = await idbRq(os.get(id)); }
   if (was && recHash(was) === h && (was.routeId ?? null) === (v.routeId ?? null)) { taken.add(id); return { id, wrote: false }; }
   return { ...put(id), own: !was };
 }
@@ -2753,14 +2809,24 @@ function waysRead(v) {
 }
 // two lists into one; whichever phone does it, the result is the same. own — how many got an id of their own
 function waysJoin(a, b) {
-  const gone = { ...a.gone }, by = new Map(), ids = new Map(); let own = 0;
+  const gone = { ...a.gone }, by = new Map();
   for (const [h, t] of Object.entries(b.gone)) gone[h] = Math.max(t, gone[h] || 0);
   for (const w of [...a.ways, ...b.ways]) { const h = wayHash(w), o = by.get(h); if (!o) { by.set(h, { ...w }); continue; }
     if (w.id < o.id) o.id = w.id; if (w.at && (!o.at || w.at < o.at)) o.at = w.at; if (w.len < o.len) o.len = w.len; if (w.re > (o.re || 0)) o.re = w.re; }
-  for (const [h, w] of by) if (gone[h] >= (w.re || 0)) by.delete(h); else ids.set(w.id, [...(ids.get(w.id) || []), h]);
-  for (const L of ids.values()) if (L.length > 1) for (const h of L.sort().slice(1)) { const w = by.get(h); w.id = recAlias(w.id, h); own++; }
-  return { ways: [...by.values()], gone, own };
+  for (const [h, w] of by) if (gone[h] >= (w.re || 0)) by.delete(h);
+  const ways = [...by.values()], own = waysOwn(ways); return { ways, gone, own };
 }
+// v229 (audit 228, 01): every section has a number of its own. All the numbers there are are taken into account first: a made one used to fall on
+// a third section, and «Удалить участок» took both away. Changes the list, says how many were given a new number
+function waysOwn(ways) {
+  const ids = new Map(); let own = 0; for (const w of ways) { const k = String(w.id); if (!ids.has(k)) ids.set(k, []); ids.get(k).push(w); }
+  const all = new Set(ids.keys());
+  for (const k of [...ids.keys()].sort()) { const L = ids.get(k); if (L.length < 2) continue; const h = new Map(L.map(w => [w, wayHash(w)]));
+    for (const w of L.sort((x, y) => h.get(x) < h.get(y) ? -1 : 1).slice(1)) { w.id = freeAlias(k, h.get(w), n => all.has(n)); all.add(w.id); own++; } }
+  return own;
+}
+// a section is known by its number and its line together
+const wayKey = w => { try { return w.id + '|' + wayHash(w); } catch { return String(w && w.id); } };
 const waysSame = (a, b) => { const k = o => JSON.stringify([o.ways.map(w => [wayHash(w), w.id, w.len, w.at, w.re || 0]).sort((x, y) => x[0] < y[0] ? -1 : 1), Object.entries(o.gone).sort((x, y) => x[0] < y[0] ? -1 : 1)]); return k(a) === k(b); };
 function foreignItem(st, id) {
   const u = lsGet('acct', null); if (!u || !u.uid) return false;
@@ -3296,7 +3362,8 @@ $('#g-save').onclick = async () => {
   try { await googleRoute([[32.0853, 34.7818], [32.0800, 34.7806]], {}, { quiet: true }); $('#g-st').textContent += ' ✓ Маршруты Google работают.'; }
   catch (e) { $('#g-st').textContent += ' ✗ Маршруты Google: ' + e.message; }
 };
-['autopause', 'autorec', 'autozoom', 'voice', 'reroute', 'tofinish', 'newways', 'wake', 'errSend'].forEach(k => $('#s-' + k).onchange = e => { S[k] = e.target.checked; saveS(); applySettings(); updateWake(); });
+['autopause', 'autorec', 'autozoom', 'voice', 'reroute', 'tofinish', 'newways', 'wake', 'errSend'].forEach(k => $('#s-' + k).onchange = e => { S[k] = e.target.checked; saveS(); if (k === 'errSend') Rep.sync(true); applySettings(); updateWake(); });
+Rep.sync();
 $('#s-weight').value = S.weight || '';
 $('#s-zoombtns').checked = S.zoomBtns !== false;
 $('#s-zoombtns').onchange = e => { S.zoomBtns = e.target.checked; saveS(); placeGpxBtn(); };
@@ -9047,7 +9114,7 @@ const fmtPace = v => { if (!v || v < 0.3) return '—'; const s = Math.round(100
 const rideAvg = r => r.movingMs > 0 ? r.dist / (r.movingMs / 1000) : 0;
 const speedTxt = (r, v) => ACTS[actOf(r)].pace ? fmtPace(v) + ' /км' : kmh(v) + ' км/ч';
 const fmtDay = ts => new Date(ts).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' });
-const fmtHrs = ms => ms < 3600000 ? Math.round(ms / 60000) + ' мин' : Math.floor(ms / 3600000) + ' ч ' + Math.round(ms % 3600000 / 60000) + ' мин';
+const fmtHrs = ms => fmtHM(ms / 1000);
 const plural = (n, a, b, c) => { if (LANG !== 'ru') return n === 1 ? a : c; const m = n % 100, k = n % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k >= 2 && k <= 4 ? b : c; };
 const HS = { seg: 'list', type: 'all', list: [], cur: null, lim: 30 };   // lim: cards shown (v151, R11: in pages of 30)
 
@@ -9699,7 +9766,7 @@ $('#act-file').onchange = Busy.wrap('job', 'импорт тренировок', 
 
 // ---- backup: all rides, routes and settings in one file ----
 /* ---- Backup: one file with rides, routes and settings through the share menu (the rider chooses where) ---- */
-const BK_SKIP = ['ui2force', 'onbforce', 'sumforce', 'offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts', 'errlog'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
+const BK_SKIP = ['ui2force', 'onbforce', 'sumforce', 'offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'repOff', 'repFrom', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts', 'errlog'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
 const BK_KEYS = ['gkey', 'tfkey', 'mapykey', 'worker', 'lastFix'];   // v172 (audit 3): your proxy's address holds its access key; the last position is not needed   // personal API keys: not written into the file (it may be sent to someone)
 try { localStorage.removeItem('velo:bkNag'); } catch {}
 async function makeBackupFile() {
@@ -9938,7 +10005,7 @@ const Acct = {
 // What goes to the account: rides, routes, own sections of way, and the settings (localStorage, as in the backup file — here
 // with the map keys too: the account is private). Each item is one document users/{uid}/items/{id}, the newest version wins.
 // Big rides are gzipped and split into parts of 700 KB (a Firestore document holds at most 1 MB).
-const SYNC_SKIP = ['offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList', 'errlog'];
+const SYNC_SKIP = ['repOff', 'repFrom', 'offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList', 'errlog'];
 const Sync = {
   busy: false, again: false, t: null, err: '', CH: 700000,
   meta() { const m = lsGet('sync', null); return m && m.items ? m : { items: {}, at: 0 }; },
@@ -10284,8 +10351,8 @@ const NewWays = {
   ways: [], cells: new Map(), run: null, lastOn: null, lastPt: null, onHits: 0, layer: null, ask: null, queue: [], prev: null, inited: false,
   CELL: 0.006,   // ≈ 670 × 570 m; the ways of 3 × 3 cells around the rider are loaded in one request
   opening: null, known: new Set(), failed: 0, retryT: 0,
-  // what is in the storage: shown, and remembered by id — store() writes the difference
-  take(ways) { this.ways = (Array.isArray(ways) ? ways : []).filter(w => w && w.coords && w.coords.length > 1); this.known = new Set(this.ways.map(w => w.id)); this.segs = null; this.draw(); },
+  // what is in the storage: shown, and remembered by number and line — store() writes the difference
+  take(ways) { this.ways = (Array.isArray(ways) ? ways : []).filter(w => w && w.coords && w.coords.length > 1); this.known = new Set(this.ways.map(wayKey)); this.segs = null; this.draw(); },
   // v222 (audit 221, H): true only when the sections were really read; an error is not «there are none» — read again in 15 s
   init() {
     if (this.inited) return Promise.resolve(true); if (this.opening) return this.opening; if (!DB.db) return Promise.resolve(false);
@@ -10293,7 +10360,12 @@ const NewWays = {
       try {
         const u = lsGet('acct', null); if (u && u.uid && foreignItem('kv', 'myWays')) await waysMove(u.uid);
         const v = foreignItem('kv', 'myWays') ? null : await DB.get('kv', 'myWays');
-        this.take(v && v.ways); this.inited = true; this.failed = 0; return true;
+        let list = v && v.ways;   // v229: two under one number (written by builds before 229) are told apart before anything can be removed
+        if (Array.isArray(list) && new Set(list.map(w => String(w && w.id))).size < list.length) {
+          let own = 0; list = await DB.write(['kv'], async s => { const x = await idbRq(s('kv').get('myWays')), R = waysRead(x); own = waysOwn(R.ways); if (own) s('kv').put({ ...x, id: 'myWays', ways: R.ways.concat(R.rest) }); return R.ways; });
+          if (own) try { Sync.mark('kv', 'myWays'); } catch {}
+        }
+        this.take(list); this.inited = true; this.failed = 0; return true;
       } catch (e) { if (!this.failed) errLog('свои участки: чтение', e); this.failed = Date.now(); clearTimeout(this.retryT); this.retryT = setTimeout(() => this.init(), 15000); return false; }
       finally { this.opening = null; }
     })();
@@ -10305,7 +10377,7 @@ const NewWays = {
       ln.bindPopup(() => {
         const el = document.createElement('div'); el.className = 'pop';
         el.innerHTML = `<h4>${esc(tr('Мой участок'))}</h4><p>${Math.round(w.len)} ${esc(tr('м'))} · ${new Date(w.at).toLocaleDateString(LOC)}</p><button class="btn sm" data-del="1">${esc(tr('Удалить участок'))}</button>`;
-        el.querySelector('[data-del]').onclick = () => { map.closePopup(); this.remove(w.id); };
+        el.querySelector('[data-del]').onclick = () => { map.closePopup(); this.remove(w); };
         return el;
       });
       this.layer.addLayer(ln);
@@ -10314,20 +10386,21 @@ const NewWays = {
   // the sections added and removed here since the last read are applied to the list in the storage as it is now (another copy of the app
   // may have changed it); a list that cannot be read is not touched, and what is on the screen goes back to what was there
   async store() {
-    const now = new Set(this.ways.map(w => w.id)), add = this.ways.filter(w => !this.known.has(w.id) && !w.foreign), del = new Set([...this.known].filter(id => !now.has(id))), was = this.ways.filter(w => this.known.has(w.id));
+    const now = new Set(this.ways.map(wayKey)), add = this.ways.filter(w => !this.known.has(wayKey(w)) && !w.foreign), del = new Set([...this.known].filter(k => !now.has(k))), was = this.ways.filter(w => this.known.has(wayKey(w)));
     try {
       if (!(await this.init())) throw new Error('свои участки не прочитаны');
       if (foreignItem('kv', 'myWays')) await waysSwap(Acct.u.uid);
       const ways = await DB.write(['kv'], async s => { const v = await idbRq(s('kv').get('myWays')); if (foreignItem('kv', 'myWays')) throw new Error('участки другого аккаунта');
-        const all = (v && v.ways) || [], L = all.filter(w => w && !del.has(w.id)), have = new Set(L.map(w => w.id)), out = L.concat(add.filter(w => !have.has(w.id))), gone = waysRead(v).gone;
-        for (const w0 of all) { const w = w0 && del.has(w0.id) && fixWay(w0); if (w) gone[wayHash(w)] = Math.max(Date.now(), w.re || 0); }   // v224: the mark of a removed one
+        const all = (v && v.ways) || [], L = all.filter(w => w && !del.has(wayKey(w))), have = new Set(L.map(wayKey)), out = L.concat(add.filter(w => !have.has(wayKey(w)))), gone = waysRead(v).gone;
+        for (const w0 of all) { const w = w0 && del.has(wayKey(w0)) && fixWay(w0); if (w) gone[wayHash(w)] = Math.max(Date.now(), w.re || 0); }   // v224: the mark of a removed one
         s('kv').put({ id: 'myWays', ways: out, gone }); return out; });
       this.take(ways); try { Sync.mark('kv', 'myWays'); } catch {}
     } catch (e) { errLog('свои участки: запись', e); this.ways = was; if (this.inited) { this.inited = false; this.init(); } this.segs = null; this.draw(); toast('Не удалось сохранить изменение в «Моих участках» — попробуйте ещё раз', 5000); return false; }
     Graphs.online = null; Graphs.mem.clear();   // the built-in engine picks the change up on its next route
     return true;
   },
-  async remove(id) { this.ways = this.ways.filter(w => w.id !== id); if (await this.store()) toast('Участок удалён'); },
+  async remove(way) { if (typeof way !== 'object') { const L = this.ways.filter(w => w.id === way); if (L.length !== 1) return; way = L[0]; }   // a bare number names one section or none
+    const k = wayKey(way); this.ways = this.ways.filter(w => wayKey(w) !== k); if (await this.store()) toast('Участок удалён'); },
   // Saved pieces as plain segments (they count as «on the map»: riding them again asks nothing).
   mySegs() {
     if (!this.segs) { this.segs = []; this.ways.forEach(w => { for (let i = 0; i < w.coords.length - 1; i++) this.segs.push([w.coords[i][0], w.coords[i][1], w.coords[i + 1][0], w.coords[i + 1][1]]); }); }
@@ -13214,12 +13287,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '228';
+const APP_BUILD = '229';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-28', APP_NEWS = "Поездка не сохраняется дважды; настройки с двух телефонов больше не затирают друг друга; без интернета всегда открывается последняя версия; пустая высота в GPX не даёт ложного набора; технические отчёты об ошибках отправляются разработчику (можно выключить).";
+const APP_DATE = '2026-12-28', APP_NEWS = "Выключенные отчёты об ошибках больше не отправляются совсем; начатый ввод не пропадает при обновлении; удаление одного «Моего участка» не задевает другой; «1 ч 60 мин» больше не бывает.";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { born: Date.now(), pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -13415,7 +13488,7 @@ $('#err-clear').onclick = () => { ErrLog.clear(); renderErrLog(); toast('Жур�
 // recording was being saved cancels it); a reload put off is tried again every 15 s.
 const ReloadGate = {
   want: new Map(), going: false,
-  TXT: { ride: 'когда закончите поездку', search: 'когда закончится поиск маршрута', job: 'когда закончится начатая работа', use: 'когда отложите телефон' },
+  TXT: { ride: 'когда закончите поездку', search: 'когда закончится поиск маршрута', job: 'когда закончится начатая работа', use: 'когда отложите телефон', typed: 'когда сохраните или сотрёте начатый ввод' },
   finding(o) { return Object.values(o.st || {}).includes('run'); },   // v222 (audit 221, D): until it ends — each of its requests has a time limit of its own
   // null — nothing is in the way
   why(kind) {
@@ -13429,6 +13502,7 @@ const ReloadGate = {
       const a = document.activeElement, shown = q => { const el = $(q); return !!el && !el.hidden && el.getClientRects().length > 0; };
       if ((a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range|button)$/.test(a.type)) || $$('.ask').some(x => !x.hidden) || shown('#nr-pv') || (Gen.items.length && shown('#gen-res')) || (Plan.cand && shown('#pl-result')) || (AB.vars.length && !$('#sheet-ab').hidden)) return 'use';
     }
+    if (kind !== 'manual' && kind !== 'restore' && Typed.is()) return 'typed';
     return null;
   },
   reload() { location.reload(); },
