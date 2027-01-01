@@ -1902,7 +1902,7 @@ body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)} 
   <div id="err-list" class="life-list"></div>
   <div class="row" style="margin:6px 0 10px"><button class="btn sm" id="err-copy">Скопировать журнал ошибок</button><button class="btn sm" id="err-clear">Очистить</button></div>
   <label class="chk"><input type="checkbox" id="s-errSend" checked> Отправлять отчёты об ошибках разработчику</label>
-  <p class="note">Уходит только техническое: вид ошибки, место в коде, номер сборки, браузер и чем было занято приложение. Место, маршруты, адреса, почта, ключи и введённый текст не отправляются. Если выключить — неотправленные отчёты сразу удаляются. Отчёты хранит сервис Sentry.</p>
+  <p class="note">Уходит только техническое: вид ошибки, место в коде, номер сборки, браузер, чем было занято приложение и насколько загружено. Место, маршруты, адреса, почта, ключи и введённый текст не отправляются. Если выключить — неотправленные отчёты сразу удаляются. Отчёты хранит сервис Sentry.</p>
   <p class="note">Карты: Israel Hiking Map (CC BY-NC-SA 3.0), CyclOSM, OpenTopoMap, Esri, © участники OpenStreetMap. Маршруты: BRouter, OSRM. Поиск: Nominatim. Трассы: Overpass API.</p>
   </details>
 </section>
@@ -2423,7 +2423,12 @@ const Life = {
     try { const j = Busy.job(); if (j) p.push(j.what); } catch {}
     try { const t = document.querySelector('.tabs button.on'); if (t && t.dataset.tab !== 'rec') p.push({ routes: 'Маршруты', history: 'История', profile: 'Настройки' }[t.dataset.tab] || t.dataset.tab); } catch {}
     return p.join(' · ') || 'карта'; },
-  beat() { if (this.gone) return; this.save({ t: Date.now(), vis: document.visibilityState, ctx: this.ctx(), closed: false, build: this.build }); },
+  // v231: what the page was loaded with — iPhone does not say why it closed a page; no places, no routes: counts and the name of the map
+  more() { const p = [], t = f => { try { const x = f(); if (x) p.push(x); } catch {} };
+    t(() => `открыто ${Math.round(performance.now() / 60000)} мин`); t(() => `слой ${String(baseKey).replace(/[^\w:-]/g, '').slice(0, 20)}`); t(() => `картинок ${document.images.length}`);
+    t(() => RK.n || RK.on ? `каталог: ${RK.n} стр.${RK.on ? ', читался' : ''}` : ''); t(() => Gen.seq ? `поисков ${Gen.seq}, маршрутов ${Gen.items.length}` : '');
+    return p.join(', '); },
+  beat() { if (this.gone) return; this.save({ t: Date.now(), vis: document.visibilityState, ctx: this.ctx(), more: this.more(), closed: false, build: this.build }); },
   plan(why) { this.save({ plan: why, planAt: Date.now() }); },   // a reload (or switching off) the app does itself
   list() { try { const L = JSON.parse(localStorage.getItem(this.L) || '[]'); return Array.isArray(L) ? L.filter(e => e && typeof e === 'object') : []; } catch { return []; } },
   clear() { try { localStorage.removeItem(this.L); } catch {} },   // v212: «Очистить» в «Перезапусках»
@@ -2435,9 +2440,9 @@ const Life = {
     return pv.closed ? 'reload' : 'crash';
   },
   put(pv, why, build) {
-    const now = Date.now(), L = this.list(); L.unshift({ t: now, why, ctx: pv.ctx || '', gap: Math.max(0, now - pv.t), err: pv.err && pv.t - (pv.errAt || 0) < 120000 ? pv.err : '', from: pv.build || '', build });
+    const now = Date.now(), L = this.list(); L.unshift({ t: now, why, ctx: pv.ctx || '', ...(pv.more && (why === 'crash' || why === 'unknown') ? { more: pv.more } : {}), gap: Math.max(0, now - pv.t), err: pv.err && pv.t - (pv.errAt || 0) < 120000 ? pv.err : '', from: pv.build || '', build });
     try { localStorage.setItem(this.L, JSON.stringify(L.slice(0, 30))); } catch {}
-    if (why === 'crash') Rep.add('приложение перезапустилось само', pv.err && pv.t - (pv.errAt || 0) < 120000 ? pv.err : 'страница упала на экране', { was: pv.ctx || 'карта', print: ['restart', 'crash'], tags: { from: pv.build || '' } });
+    if (why === 'crash') Rep.add('приложение перезапустилось само', pv.err && pv.t - (pv.errAt || 0) < 120000 ? pv.err : 'страница упала на экране', { was: pv.ctx || 'карта', print: ['restart', 'crash'], tags: { from: pv.build || '', ...(pv.more ? { more: pv.more } : {}) } });
     this.last = why; if (this.onend) try { this.onend(why); } catch {}
   },
   async held() { try { return new Set(((await Promise.race([navigator.locks.query(), new Promise((_, no) => setTimeout(no, 1500))])).held || []).map(l => l.name)); } catch { return null; } },   // the copies alive now; null — this browser cannot tell
@@ -2478,7 +2483,7 @@ const Life = {
     bg: 'iPhone закрыл приложение в фоне (или его смахнули из списка)', reload: 'Страница открыта заново (обновили или закрыли и открыли)', unknown: 'Прошлый запуск не завершён обычным образом: закрыт, выгружен или остался в другой вкладке (этот браузер не сообщает, что именно)', crash: 'Закрылось, когда было на экране (сбой страницы, нехватка памяти или телефон выключился)' },
   line(e) { const d = new Date(e.t), dt = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     const m = Math.round(e.gap / 60000), gap = e.why === 'bg' ? (m < 1 ? ' · вернулись меньше чем через минуту' : ` · в фоне ~${m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}`) : e.why === 'crash' ? ` · снова открылось через ${e.gap < 120000 ? Math.round(e.gap / 1000) + ' с' : m < 120 ? m + ' мин' : Math.round(m / 60) + ' ч'}` : '';
-    return `${dt} — ${this.WHY[e.why] || e.why}${e.why === 'update' && e.from && e.from !== e.build ? ` (${e.from} → ${e.build})` : ''} · было: ${e.ctx || 'карта'}${gap}${e.err ? ` · последняя ошибка: ${e.err}` : ''}`; }
+    return `${dt} — ${this.WHY[e.why] || e.why}${e.why === 'update' && e.from && e.from !== e.build ? ` (${e.from} → ${e.build})` : ''} · было: ${e.ctx || 'карта'}${e.more ? ` (${e.more})` : ''}${gap}${e.err ? ` · последняя ошибка: ${e.err}` : ''}`; }
 };
 Life.prev = Life.ended()[0] || null;
 try { navigator.locks && navigator.locks.request('velo-life:' + Life.id, () => new Promise(() => {})).catch(() => {}); } catch {}   // held until this copy is gone
@@ -11910,8 +11915,9 @@ function areaEnd() {
 // Its robots.txt closes /api/, /geo/, /geometry/ — the line itself is not taken; GPX is on the site (free Google sign-in
 // after 3 downloads). The pages are read one at a time with a pause, only while the generator is used, and kept. v230 (audit 229):
 // a page is read again a month later (it never was: a route changed on the site stayed as it had been) — new pages first, then at
-// most 40 of the oldest in one go; what was read before stays when the new reading fails. The site does not allow reading from the browser (CORS): own proxy or public proxies.
-const RK = { base: 'https://rochvim-kavuh.com', busy: false, cat: null, err: '', gap: 1200, again: 40, direct: null };
+// most 10 of the oldest in one go (v231: and 40 a day; it was 40 after every search), never while routes are being searched for; what was
+// read before stays when the new reading fails. The site does not allow reading from the browser (CORS): own proxy or public proxies.
+const RK = { base: 'https://rochvim-kavuh.com', busy: false, cat: null, err: '', gap: 1200, again: 10, day: 40, n: 0, on: false, direct: null };
 async function rkLoad() {
   if (!RK.cat) { try { RK.cat = (await DB.get('kv', 'rkCat')) || null; } catch {} if (!RK.cat) RK.cat = { id: 'rkCat', urls: [], mapAt: 0, r: {} }; }
   return RK.cat;
@@ -11933,39 +11939,54 @@ async function rkText(url) {
   let last; for (const [k, p] of chain.entries()) { try { return await once(p(url), k === 0 && !!workerUrl()); } catch (e) { last = e; } }
   throw last;
 }
+// v231: read as text, no document tree is made of it (up to 40 such trees after every search piled up in the phone's memory), and without
+// the page's own scripts: they hold the facts of OTHER routes, so a loop was written down as «from A to B». p: 2 — read this way
+const RK_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+function rkTxt(h) {
+  return h.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->|<[a-z\/!][^>]*>/gi, '')
+    .replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi, (m, d, x, n) => { try { return d || x ? String.fromCodePoint(d ? +d : parseInt(x, 16)) : RK_ENT[n.toLowerCase()] || m; } catch { return m; } }).replace(/\s+/g, ' ').trim();
+}
 function rkParse(html, u) {
-  let doc; try { doc = new DOMParser().parseFromString(html, 'text/html'); } catch { return { x: 1 }; }
-  const txt = ((doc.body && doc.body.textContent) || '').replace(/\s+/g, ' '), title = (doc.title || '').trim();
+  html = String(html || ''); const at = html.search(/<body[\s>]/i), one = re => rkTxt((html.match(re) || [])[1] || '');
+  const txt = rkTxt(at < 0 ? html : html.slice(at)), title = one(/<title[^>]*>([\s\S]*?)<\/title>/i), h1 = one(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   const m = txt.match(/נקודת התחלה\s*:?\s*(\d{2}\.\d+)\s*,\s*(\d{2}\.\d+)/) || html.match(/destination=(\d{2}\.\d+)(?:,|%2C)\s*(\d{2}\.\d+)/);
   if (!m) return { x: 1 };   // not a route page (a list of routes, a region page)
   const s = [+m[1], +m[2]]; if (!(s[0] > 29 && s[0] < 33.6 && s[1] > 34 && s[1] < 36)) return { x: 1 };
-  const h1 = doc.querySelector('h1'), n = ((h1 && h1.textContent) || title.split(/\s+[—–-]\s+/)[0] || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const n = (h1 || title.split(/\s+[—–-]\s+/)[0] || '').slice(0, 120);
   const km = +((title.match(/(\d+(?:\.\d+)?)\s*ק["״׳']{1,2}מ/) || txt.match(/(\d+(?:\.\d+)?)\s*ק["״׳']{1,2}מ/) || [])[1]) || 0;
   const c = (txt.match(/(\d[\d,]*)\s*מ['׳]\s*טיפוס/) || [])[1];
-  const br = [...title.matchAll(/\(([^)]{2,24})\)/g)].map(x => x[1].trim()), df = br.find(x => rkLevel(x) != null) || br[0] || '';   // v218: «דרך הסוכר (קלאסי) — 20 ק״מ (בינוני)»: the grade, not the brackets of the name
-  const t = /נקודה לנקודה|אינו חוזר לנקודת ההתחלה/.test(txt) ? 'one' : /הלוך ושוב/.test(txt) ? 'outback' : /מעגלי|לולאה|חוזר לנקודת ההתחלה/.test(txt) ? 'loop' : '';
-  return { u, n, km, c: c != null ? +c.replace(/,/g, '') : null, t, df, s };
+  // v218: «דרך הסוכר (קלאסי) — 20 ק״מ (בינוני)»: the grade, not the brackets of the name; v231: also «— 32 ק״מ, בינוני» and the line of facts under the name
+  const br = [...title.matchAll(/\(([^)]{2,24})\)/g)].map(x => x[1].trim()), fx = (html.match(/<div[^>]*route-key-facts[^>]*>([\s\S]*?)<\/div>/i) || [])[1] || '';
+  const df = br.find(x => rkLevel(x) != null) || (title.match(/ק["״׳']{1,2}מ\s*,\s*([א-ת]{2,8}(?:[ -][א-ת]{2,8})?)\s*\|/) || [])[1] || (fx.match(/<b>\s*(אתגרי|קשה|בינוני|קלה?)\s*<\/b>/) || [])[1] || br[0] || '';
+  const way = (txt.match(/כיווניות\s*:?\s*(נקודה לנקודה|הלוך ושוב|לולאה|מעגלי)/) || [])[1] || txt;
+  const t = /נקודה לנקודה|אינו חוזר לנקודת ההתחלה/.test(way) ? 'one' : /הלוך ושוב/.test(way) ? 'outback' : /מעגלי|לולאה|חוזר לנקודת ההתחלה/.test(way) ? 'loop' : '';
+  return { u, n, km, c: c != null ? +c.replace(/,/g, '') : null, t, df, s, p: 2 };
 }
+// v231: a search needs the phone's memory for itself — the catalogue waits until it is over (not longer than 5 minutes: a server may hang)
+const rkWait = async () => { for (let i = 0; i < 600 && (RQ.run + OVQ.run > 0 || [Gen.st, Ready.st].some(s => Object.values(s || {}).includes('run'))); i++) await new Promise(r => setTimeout(r, 500)); };
 async function rkSync(onProg) {
   if (RK.busy) return; RK.busy = true; RK.err = '';
   try {
-    const cat = await rkLoad();
+    const cat = await rkLoad(); await new Promise(r => setTimeout(r, 0)); await rkWait();   // the caller marks its search as over first
     if (!cat.urls.length || Date.now() - cat.mapAt > 7 * 864e5) {
       const xml = await rkText(RK.base + '/sitemap.xml');
       const urls = [...new Set([...xml.matchAll(/<loc>\s*(https:\/\/rochvim-kavuh\.com\/tracks\/[^<\s]+?\.html)\s*<\/loc>/g)].map(x => x[1]))];
       if (urls.length && urls.length >= cat.urls.length / 2) { cat.urls = urls; cat.mapAt = Date.now(); await rkSave(); onProg && onProg(); }
     }
     let n = 0, fails = 0; const now = Date.now();
-    const again = cat.urls.filter(u => cat.r[u] && !(cat.r[u].nx > now)).sort((a, b) => (cat.r[a].at || 0) - (cat.r[b].at || 0)).slice(0, RK.again);
+    const today = new Date(now).toDateString(); if (!cat.dn || cat.dn.d !== today) cat.dn = { d: today, n: 0 };
+    const odd = x => x.s && !x.p && x.t !== 'loop' ? 0 : 1;   // written down by the old reading and maybe wrongly «from A to B»: these first
+    const again = cat.urls.filter(u => cat.r[u] && (!(cat.r[u].nx > now) || !odd(cat.r[u]))).sort((a, b) => odd(cat.r[a]) - odd(cat.r[b]) || (cat.r[a].at || 0) - (cat.r[b].at || 0)).slice(0, Math.max(0, Math.min(RK.again, RK.day - cat.dn.n)));
     for (const u of cat.urls.filter(u => !cat.r[u]).concat(again)) {
-      try { const old = cat.r[u], x = rkParse(await rkText(u), u), t = Date.now(); fails = 0;
-        cat.r[u] = x.x && old && old.s ? { ...old, nx: t + 7 * 864e5 } : { ...x, at: t, nx: t + (x.x ? 14 : 30) * 864e5 }; } catch (e) { if (++fails >= 4) throw e; continue; }
+      RK.on = false; await rkWait(); RK.on = true;
+      try { const old = cat.r[u]; if (old) cat.dn.n++; const x = rkParse(await rkText(u), u), t = Date.now(); fails = 0; RK.n++;
+        cat.r[u] = x.x && old && old.s ? { ...old, p: 2, nx: t + 7 * 864e5 } : { ...x, at: t, nx: t + (x.x ? 14 : 30) * 864e5 }; } catch (e) { if (++fails >= 4) throw e; continue; }
       if (++n % 10 === 0) { await rkSave(); onProg && onProg(); }
       await new Promise(r => setTimeout(r, RK.gap));   // gently: one page at a time
     }
     await rkSave(); onProg && onProg();
   } catch (e) { RK.err = (e && e.message) || String(e); onProg && onProg(); }
-  finally { RK.busy = false; }
+  finally { RK.busy = RK.on = false; }
 }
 const rkIt = (x, p) => ({ kind: 'rk', name: x.n || 'Rochvim Kavuh', url: x.u, len: x.km * 1000, asc: x.c, diff: x.df, rtype: x.t, at: x.at,
   loop: x.t === 'loop' || x.t === 'outback', start: x.s, mid: x.s, d: p ? hav(p, x.s) : 0 });
@@ -13413,12 +13434,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '230';
+const APP_BUILD = '231';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2027-01-01', APP_NEWS = "Две вкладки больше не пишут одну поездку; подбор сам обходит участки против движения и говорит, сколько их осталось или что они не проверены; разрывы трасс проходятся по дорогам, а не по прямой; «Лёгкая» не предлагает сложных маршрутов";
+const APP_DATE = '2027-01-01', APP_NEWS = "Каталог Rochvim Kavuh читается легче для памяти телефона — после поиска и понемногу в день; его кольца больше не записываются как «из точки в точку», а сложность видна у большего числа маршрутов; журнал перезапусков подробнее";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { born: Date.now(), pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
