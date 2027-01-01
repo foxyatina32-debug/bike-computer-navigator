@@ -44,7 +44,7 @@ async def main():
     url = serve(9176)
     async with async_playwright() as p:
         m = M(); b, ctx, pg, log = await open_app(p, url + '?lang=ru', m, geo=ME)
-        await pg.evaluate("c => DB.put('kv', Object.assign(c, { mapAt: Date.now(), r: Object.fromEntries(Object.entries(c.r).map(([k, v]) => [k, { ...v, at: Date.now(), nx: Date.now() + 30 * 864e5 }])) })).then(() => { RK.cat = null; })", CAT)
+        await pg.evaluate("c => DB.put('kv', Object.assign(c, { mapAt: Date.now(), r: Object.fromEntries(Object.entries(c.r).map(([k, v]) => [k, { ...v, p: 2, at: Date.now(), nx: Date.now() + 30 * 864e5 }])) })).then(() => { RK.cat = null; })", CAT)
         await pg.evaluate("showTab('routes'); routeSeg('trails')")
         await pg.wait_for_function("document.querySelectorAll('#nr-list .item').length > 1", timeout=15000)
         L = await pg.evaluate(LIST)
