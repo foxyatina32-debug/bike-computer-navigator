@@ -108,12 +108,22 @@ jobs:
           echo "⚠ ${{ matrix.t }}: с первого раза упал, выше в журнале — на чём" >> "$GITHUB_STEP_SUMMARY"
           python3 tests/${{ matrix.t }}.py
 
+  worker:
+    name: Cloudflare Worker (mocked)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/worker_test.mjs
+
   all:
     name: Итог ночной проверки
     if: always()
-    needs: [test, webkit]
+    needs: [test, webkit, worker]
     runs-on: ubuntu-24.04
     steps:
       - name: Итог
         run: |
-          if [ "${{ needs.test.result }}" = "success" ] && [ "${{ needs.webkit.result }}" = "success" -o "${{ needs.webkit.result }}" = "skipped" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi
+          if [ "${{ needs.worker.result }}" = "success" ] && [ "${{ needs.test.result }}" = "success" ] && [ "${{ needs.webkit.result }}" = "success" -o "${{ needs.webkit.result }}" = "skipped" ]; then echo "✅ Все тесты прошли"; else echo "❌ Есть упавшие тесты — откройте задачи с красным крестиком"; exit 1; fi
