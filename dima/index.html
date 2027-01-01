@@ -683,6 +683,7 @@ body.pv-on #hud{display:none!important}
 .pill{height:40px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:800;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .pill svg{width:20px;height:20px}
 .pill .dot{width:9px;height:9px}
+#gps-txt{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap} #gps-txt.no{color:var(--warn)} #gq-t:focus{outline:none} .gen-off{margin:0;padding:16px 15px 8px;font-weight:700} .gen-hid{margin:0;padding:10px 15px 12px} .gen-why{color:var(--warn);font-weight:700}
 .compass{top:calc(var(--top) + 52px);left:max(10px,env(safe-area-inset-left,0px));width:40px;height:40px;border-radius:12px}
 .compass svg{width:28px;height:28px}
 .compass .lbl{font-size:12px;bottom:-16px;border-radius:6px}
@@ -1374,7 +1375,7 @@ body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)} 
 
 <header class="top">
   <button class="rb" id="t-layers" aria-label="Слои карты"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
-  <button class="pill" id="t-mode" aria-label="Режим езды"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><circle cx="15" cy="5" r="1.5"/><path d="M12 17v-4l-3-3 4-3 2 3h3"/></svg><span id="mode-ic" hidden></span><span id="mode-name">Велосипед</span><i class="dot" id="gps-dot"></i></button>
+  <button class="pill" id="t-mode" aria-label="Режим езды"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><circle cx="15" cy="5" r="1.5"/><path d="M12 17v-4l-3-3 4-3 2 3h3"/></svg><span id="mode-ic" hidden></span><span id="mode-name">Велосипед</span><i class="dot" id="gps-dot"></i><span id="gps-txt" hidden></span></button>
   <button class="rb t3d" id="t-3d" aria-label="3D-вид: спутник, рельеф и дома"><b>3D</b></button>
   <button class="rb t3d" id="t-tilt" hidden aria-label="Плоская карта — названия улиц всегда ровные"><svg class="tl-flat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"/><path d="M9 12h6"/></svg><svg class="tl-3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 7h8l4 11H4Z"/><path d="M9.5 13h5"/></svg></button>
 </header>
@@ -3943,7 +3944,10 @@ function refreshMe() {
   else if (st) { const svg = meMarker.getElement && meMarker.getElement() && meMarker.getElement().querySelector('.me-arr'); if (svg) svg.style.transform = `rotate(${st.h}deg)`; }
 }
 function setFollow(on) { GPS.follow = on; $('#c-follow').classList.toggle('on', on); $('#c-loc').classList.toggle('off', !on); }
-function gpsDot(cls) { $('#gps-dot').className = 'dot ' + cls; }
+function gpsDot(cls) { $('#gps-dot').className = 'dot ' + cls; gpsTxt(); }
+// v230 (audit 229): with the location refused the map showed a red dot and no word
+function gpsTxt() { const el = $('#gps-txt'); if (!el) return; const no = GPS.denied || !('geolocation' in navigator), f = GPS.fix, t = no ? tr('нет GPS') : !f || Date.now() - (GPS.lastT || f.t || 0) > 20000 ? tr('ищу GPS') : '';
+  if (el.textContent !== t) el.textContent = t; if (el.hidden !== !t) el.hidden = !t; el.classList.toggle('no', no); }
 // v166 (audit 2): before a ride the panel says what the GPS is doing — «Готов к записи» only with a fresh position
 function recIdleText() {
   if (GPS.denied) return tr('GPS недоступен');
@@ -4010,7 +4014,7 @@ function startGPS() {
   if (GPS.watch != null) return;
   GPS.watch = navigator.geolocation.watchPosition(onFix, err => {
     gpsDot('bad');
-    if (err.code === 1) { GPS.denied = true; navigator.geolocation.clearWatch(GPS.watch); GPS.watch = null; geoHelp(); Ride.unstart(); renderRecUI(); }
+    if (err.code === 1) { GPS.denied = true; gpsTxt(); navigator.geolocation.clearWatch(GPS.watch); GPS.watch = null; geoHelp(); Ride.unstart(); renderRecUI(); }
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 }
 // v175: the time of a position in milliseconds whatever the browser gives — WebKit (in the tests) gave microseconds (×1000):
@@ -4452,11 +4456,14 @@ $('#c-loc').onclick = () => {
 };
 $('#z-in').onclick = () => N3.map ? n3Zoom(1) : map.zoomIn();
 // Keys on a computer: Space — start / pause, + / − — zoom, C — my place, Esc — back to the map.
+// v230 (audit 229): on a button reached with Tab Space presses that button (on «SOS» it started recording)
+let kbTab = false; document.addEventListener('pointerdown', () => { kbTab = false; }, true); document.addEventListener('keydown', e => { if (e.key === 'Tab') kbTab = true; }, true);
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
   if (e.key === 'Escape') { const ask = $$('.ask').find(a => !a.hidden); if (ask) { const x = ask.querySelector('.cancel'); if (x) x.click(); else ask.hidden = true; } else if (!$('#v3d').hidden) close3D(); else showTab('rec'); return; }
   if (!$$('.ask').every(a => a.hidden)) return;
+  if ((e.code === 'Space' || e.key === ' ') && kbTab && t && t.closest && t.closest('button, a[href], summary, [role="button"]')) return;
   if (e.code === 'Space' && $$('.sheet').every(x => x.hidden)) { e.preventDefault(); $('#c-play').click(); }   // v172: only on the map
   else if (e.key === '+' || e.key === '=') map.zoomIn();
   else if (e.key === '-' || e.key === '_') map.zoomOut();
@@ -4606,6 +4613,7 @@ const Ride = {
     // v172 (audit 3): another tab of the app records already → this one does not start (their saved copies overwrote each other)
     let other = false; try { other = RideTabs.busy(); } catch {}   // (RideTabs is set up further down; a ride restored at start comes later)
     if (this.status === 'idle' && other) { toast(tr('Запись уже идёт в другой вкладке — завершите её там'), 5000); return; }
+    if (this.status === 'idle') this.claim();   // v230
     if (this.status === 'idle') Object.assign(this, { rideId: uid(), startTs: Date.now(), movingMs: 0, dist: 0, max: 0, asc: 0, desc: 0, altRef: null, altS: null, track: [], brk: [], est: [], autoPaused: false });
     if (!this.brk) this.brk = [];
     if (!Array.isArray(this.est)) this.est = [];
@@ -4614,18 +4622,36 @@ const Ride = {
     // Resuming after a manual pause: what was ridden while paused must not be added as a straight line.
     if (this.status === 'paused' && !this.restored) this.gap = true;
     this.status = 'rec'; this.restored = false; this.moveSince = 0; this.lastTick = Date.now(); startGPS(); unlockSpeech();
-    try { RideTabs.hold(true); } catch {}
     this.persist();   // v192 (audit): written at once (was: the first copy 20 s later — a restart before it lost the start)
     if (!this.line) this.line = trackLine();
     this.line.setLatLngs(segLL(this.track, this.brk)); this.drawEst();
     renderRecUI(); updateWake();
   },
+  // v230 (audit 229): the place of the recorder is asked for at every start (the other tab was only known by its signal, once in
+  // 5 s: two tabs started within that time both recorded and wrote over each other's copy). The ride goes on at once; until the
+  // answer comes — milliseconds — its copy is not written; taken by another tab — this start is undone, the other's copy untouched.
+  claiming: null,
+  claim() {
+    let p; try { p = RideTabs.claim(); } catch { return; }
+    const me = this.claiming = Promise.resolve(p).catch(() => null).then(ok => {
+      if (this.claiming === me) this.claiming = null;
+      if (ok === false) this.refused(); return ok !== false; });
+  },
+  refused() {
+    if (this.status === 'idle') return;
+    Object.assign(this, { status: 'idle', track: [], brk: [], est: [], movingMs: 0, dist: 0, max: 0, asc: 0, desc: 0, autoPaused: false, lastFixT: 0, live: undefined });
+    if (this.line) this.line.setLatLngs([]); if (this.estLine) this.estLine.setLatLngs([]);
+    try { AutoRec.quiet(); } catch {}
+    renderRecUI(); updateWake(); renderDash();
+    toast(tr('Запись уже идёт в другой вкладке — завершите её там'), 5000);
+  },
   pause() { this.status = 'paused'; this.restored = false; renderRecUI(); this.persist(); },
   // v166: just started and the phone refused the location — back to «ready», nothing recorded, nothing to save
   unstart() {
+    if (this.claiming) { this.claiming.then(ok => { if (ok) this.unstart(); }); return; }   // v230: the copy may be the other tab's
     if (this.status !== 'rec' || this.track.length || this.dist) return;
     Object.assign(this, { status: 'idle', movingMs: 0, brk: [], est: [], autoPaused: false, live: undefined });
-    DB.del('kv', 'currentRide').catch(e => errLog('поездка: очистка черновика', e)); renderRecUI(); updateWake(); renderDash();
+    DB.del('kv', 'currentRide').catch(e => errLog('поездка: очистка черновика', e)).finally(() => { if (this.status === 'idle') RideTabs.hold(false); }); renderRecUI(); updateWake(); renderDash();
     toast(tr('Запись не начата — нет доступа к геолокации'), 4000);
   },
   // A point onto the end of the line on the map; newSeg starts a separate piece (nothing drawn across the gap).
@@ -4649,6 +4675,7 @@ const Ride = {
     renderRecUI(); return pr;
   },
   async finish(save) {
+    if (this.claiming && !await this.claiming) return true;   // v230: not this tab's ride — nothing of it to save or delete
     this.lastSaved = null;
     if (this.status === 'rec') this.status = 'paused';
     const ride = { id: this.rideId || uid(), name: autoRideName(this.startTs, S.act || 'bike'),
@@ -4669,6 +4696,7 @@ const Ride = {
     else toast('Поездка без трека — не сохранена');
     this.status = 'idle'; this.track = []; this.brk = []; this.est = []; if (this.estLine) this.estLine.setLatLngs([]); Object.assign(this, { movingMs: 0, dist: 0, max: 0, asc: 0, desc: 0, autoPaused: false, lastFixT: 0 }); if (this.line) this.line.setLatLngs([]);
     await DB.del('kv', 'currentRide').catch(e => errLog('поездка: очистка черновика', e)); renderRecUI(); updateWake(); renderDash();
+    try { RideTabs.hold(false); } catch {}   // v230: at once (was: within 5 s) — another tab may start now
     try { AutoRec.quiet(); } catch {}
     return true;
   },
@@ -4758,6 +4786,7 @@ const Ride = {
   },
   persist() {
     if (this.status === 'idle') return Promise.resolve();
+    if (this.claiming) return this.claiming.then(ok => ok ? this.persist() : undefined);
     return DB.put('kv', { id: 'currentRide', v: { rideId: this.rideId, status: this.status, gap: !!this.gap, savedAt: Date.now(), startTs: this.startTs, movingMs: this.movingMs, dist: this.dist, max: this.max, asc: this.asc, desc: this.desc, brk: this.brk || [], est: this.est || [], track: this.track } })
       .then(() => { if (this.persistErr) { this.persistErr = 0; toast('Аварийная копия поездки снова сохраняется', 3000); } },
         () => { const now = Date.now(); if (!this.persistErr || now - (this.persistToast || 0) > 300000) { this.persistToast = now; toast('⚠️ Не удаётся сохранить аварийную копию поездки в телефоне — проверьте свободную память. Запись продолжается', 6000); } this.persistErr = this.persistErr || now; });
@@ -5021,7 +5050,7 @@ setInterval(() => {
   try { if (Nav.route && Nav.askPending && !Nav.choosing && GPS.fix && Date.now() - GPS.fix.t < 60000) Nav.onFix(GPS.fix); } catch {}
   Ride.tick();
   spdHist.shift(); spdHist.push(curSpeed()); renderTicks();
-  if (GPS.fix && Date.now() - GPS.lastT > 15000) gpsDot('weak');
+  if (GPS.fix && Date.now() - GPS.lastT > 15000) gpsDot('weak'); else gpsTxt();
   if (Nav.route && GPS.fix && gpsStale() && !Nav.rejoining) { try { Nav.stale(); } catch (e) { errLog('навигация: старый GPS', e); } }
   // During navigation return to the rider 15 s after the map was last touched.
   if (Nav.route && !GPS.follow && GPS.fix && Date.now() - lastMapTouch > 15000 && Date.now() - Nav.setAt > 8000) { setFollow(true); centerOn([GPS.fix.lat, GPS.fix.lon], Math.max(map.getZoom(), 16)); }
@@ -5058,7 +5087,8 @@ const AutoRec = {
     Ride.mAtFix = Ride.movingMs; Ride.lastFixT = pts[pts.length - 1][3];
     if (Ride.line) Ride.line.setLatLngs(segLL(Ride.track, Ride.brk));
     Ride.persist(); renderRecUI(); renderDash();
-    toast('▶ Вы поехали — запись поездки включена. Выключить можно в Настройках', 6000); say('Запись поездки включена');
+    const said = () => { toast('▶ Вы поехали — запись поездки включена. Выключить можно в Настройках', 6000); say('Запись поездки включена'); };
+    if (Ride.claiming) Ride.claiming.then(ok => { if (ok) said(); }); else said();
   }
 };
 try { if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(ok => { if (!ok && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }).catch(() => {}); } catch {}
@@ -5210,6 +5240,34 @@ async function owViol(c, sig) {
   }
   return out.map(v => ({ at: Math.round(v.a), len: Math.round(v.b - v.a), ll: ptAlong(c, cum, (v.a + v.b) / 2).slice(0, 2), name: v.n || '' })).filter(v => v.len >= 15);
 }
+
+// v230 (audit 229): the same from BRouter's own answer — it lists the tags of every stretch ridden and «reversedirection=yes» where
+// the way is ridden against its drawing. No second server needed (OpenStreetMap's search was often silent and the route stayed
+// unchecked without a word). null — this answer does not say the directions.
+function brOw(pr, c) {
+  try {
+    const m = pr.messages; if (!m || m.length < 2) return null;
+    const H = m[0], iD = H.indexOf('Distance'), iT = H.indexOf('WayTags'); if (iD < 0 || iT < 0) return null;
+    if (!m.some(x => /(^| )reversedirection=/.test(String(x[iT] || '')))) return null;
+    const L = []; let at = 0, cur = null;
+    for (const row of m.slice(1)) {
+      const t = {}; String(row[iT] || '').split(' ').forEach(kv => { const i = kv.indexOf('='); if (i > 0) t[kv.slice(0, i)] = kv.slice(i + 1); });
+      const d = +row[iD] || 0, w = owDir(t), wrong = w && (t.reversedirection === 'yes') === (w === 1);
+      if (wrong && cur) cur.b = at + d; else if (wrong) L.push(cur = { a: at, b: at + d }); else if (d > 0) cur = null;
+      at += d;
+    }
+    const cum = cumDist(c), k = at > 0 ? cum[cum.length - 1] / at : 1;
+    return L.map(v => ({ at: Math.round(v.a * k), len: Math.round((v.b - v.a) * k), ll: ptAlong(c, cum, (v.a + v.b) / 2 * k).slice(0, 2), name: '' })).filter(v => v.len >= 15);
+  } catch { return null; }
+}
+// what is known without asking: the trail server's answer (after cut tails — what is still on the line), the built-in engine keeps to one-way
+function owKnown(r) {
+  if (r.owb) { if (!r.owb.length || !r.spurs) return r.owb; const cum = cumDist(r.coords); return r.owb.map(v => { let b = 12, at = -1; r.coords.forEach((p, i) => { const d = hav(p, v.ll); if (d < b) { b = d; at = cum[i]; } }); return at >= 0 || lineDist(v.ll, r.coords) < 12 ? { ...v, at: at >= 0 ? Math.max(0, Math.round(at - v.len / 2)) : v.at } : null; }).filter(Boolean); }
+  return r.spare || /^Встроенный/.test(r.engine || '') ? [] : null;
+}
+const owSum = v => v.reduce((a, x) => a + x.len, 0);
+const owTxt = it => it.ow && it.ow.length ? `⛔ ${tr('против одностороннего')}: ${it.ow.length} ${tr('уч.')}, ${owSum(it.ow) >= 1000 ? fmtKm(owSum(it.ow)) + ' ' + tr('км') : owSum(it.ow) + ' ' + tr('м')}${it.owst === 'fix' ? ' — ' + tr('ищу обход') : ''}`
+  : it.owst === 'run' ? tr('одностороннее движение проверяю…') : it.owst === 'no' ? '⚠ ' + tr('одностороннее движение не проверено') : '';
 
 /* --- OSM road/trail graph (built-in engine) --- */
 const KEEP_TAGS = ['bicycle:conditional', 'access:conditional', 'highway', 'surface', 'tracktype', 'mtb:scale', 'bicycle', 'access', 'oneway', 'oneway:bicycle', 'cycleway', 'cycleway:left', 'cycleway:right', 'cycleway:both', 'smoothness', 'sac_scale', 'junction', 'name'];
@@ -5415,12 +5473,13 @@ async function brFetch(url, timeout = 45000, sig) {
 async function brouterRoute(points, bk, terrain, x = {}) {
   const r = await brouterRoute0(points, bk, terrain, x);
   if (!x.owFix || x.single) return r;
-  let v; try { v = await owQuick(r.coords, 8000, x.sig); } catch { return r; }   // OpenStreetMap silent or slow: the route as it is, unchecked
+  const see = async q => owKnown(q) || owQuick(q.coords, 8000, x.sig);
+  let v; try { v = await see(r); } catch { return { ...r, owNo: true }; }   // OpenStreetMap silent or slow: the route as it is, unchecked — v230: said on the card
   if (!v.length) return { ...r, ow: [] };
   // v177: the wrong-way stretches closed (small circles at their middles) and asked once more; kept if it has fewer of them
   try {
     const avoid = (x.avoid || []).concat(v.slice(0, 12).map(q => [q.ll[0], q.ll[1], 8]));
-    const r2 = await brouterRoute0(points, bk, terrain, { ...x, avoid, quiet: true, timeout: Math.min(x.timeout || 20000, 20000) }), v2 = await owQuick(r2.coords, 8000, x.sig);
+    const r2 = await brouterRoute0(points, bk, terrain, { ...x, avoid, quiet: true, timeout: Math.min(x.timeout || 20000, 20000) }), v2 = await see(r2);
     if (v2.length < v.length && cumDist(r2.coords).pop() <= cumDist(r.coords).pop() * 1.6) return { ...r2, ow: v2, owFixed: v.length - v2.length };
   } catch {}
   return { ...r, ow: v };
@@ -5445,7 +5504,7 @@ async function brouterRoute0(points, bk, terrain, x = {}) {
       const f = j.features[0], pr = f.properties || {};
       if (prof !== cands[0] && !x.quiet && !x.single) toast(`Профиль «${cands[0]}» недоступен — построено по «${prof}»`, 4000);
       const cs = f.geometry.coordinates.map(c => [c[1], c[0], c[2] != null ? c[2] : null]), sub = !x.single && prof !== cands[0] ? cands[0] : null;
-      return { coords: cs, distance: +pr['track-length'] || null, ascent: brAscent(f, pr), mix: brMix(pr, cs), scale: brScale(pr), ...(sub ? { sub } : {}),
+      return { coords: cs, distance: +pr['track-length'] || null, ascent: brAscent(f, pr), mix: brMix(pr, cs), scale: brScale(pr), owb: brOw(pr, cs), ...(sub ? { sub } : {}),
         engine: `BRouter · ${prof}${sub ? ' ' + subTxt(sub) : ''} · ${BIKES[bk].name}` };
     } catch (e) { if (isCancel(e)) throw e; lastErr = e; if (e.name === 'AbortError' && !x.quiet) break; }   // v165: quiet (the generator) — a slow profile timing out: the next one
   }
@@ -5466,6 +5525,7 @@ function owNote(el, r) {
   if (!el) return; const v = r && r.ow;
   if (v && v.length) { el.textContent = `⛔ ${tr('Против одностороннего движения')}: ${v.length} ${tr('уч.')} · ${tr('первый через')} ${fmtKm(v[0].at)} ${tr('км')}${v[0].name ? ' (' + v[0].name + ')' : ''} — ${tr('по данным OpenStreetMap; там ведите велосипед или выберите другой маршрут')}`; el.hidden = false; }
   else if (r && r.owFixed) { el.textContent = `✓ ${tr('Маршрут проложен в обход односторонних участков против движения')}`; el.hidden = false; }
+  else if (r && r.owNo) { el.textContent = '⚠ ' + tr('Одностороннее движение не проверено — сервер не ответил'); el.hidden = false; }
   else el.hidden = true;
 }
 async function brouterMode(points, mode, x = {}) {
@@ -6777,7 +6837,7 @@ const Nav = {
     let asc = 0, desc = 0, ref = null;
     tr.forEach(c => { if (c[2] == null) return; if (ref == null) ref = c[2]; else if (c[2] - ref >= 4) { asc += c[2] - ref; ref = c[2]; } else if (ref - c[2] >= 4) { desc += ref - c[2]; ref = c[2]; } });
     if (Ride.status === 'idle') {
-      Ride.start();
+      Ride.start(); if (Ride.status === 'idle') return;   // v230: another tab records
       Object.assign(Ride, { startTs, movingMs: now - startTs, dist: len, asc, desc, track: tr });
     } else {
       // Recording was started late: add what it missed before it began.
@@ -7775,7 +7835,7 @@ function readyRender() {
   $('#pl-ready').hidden = false;
   $('#pl-ready-s').textContent = Object.keys(st).map(k => nm[k] + ': ' + (st[k] === 'run' ? '…' : st[k] === 'err' ? PR3('нет ответа', 'no answer', 'אין תשובה') : fit.filter(x => src(x) === k).length) + (k === 'rk' ? rkTxt : '')).join(' · ');
   const far = d => d >= 1000 ? fmtKm(d) + ' км' : Math.round(d / 10) * 10 + ' м';
-  $('#pl-ready-l').innerHTML = L0.map((it, i) => `<div class="item nrit" data-rv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + far(it.d) : ''}</span><span class="a"><button class="btn sm pri" data-rm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-rg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
+  $('#pl-ready-l').innerHTML = L0.map((it, i) => `<div class="item nrit" data-rv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + far(it.d) : ''}${gapTxt(it)}</span><span class="a"><button class="btn sm pri" data-rm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-rg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
     || `<div class="empty">${run ? tr('Ищу…') : PR3(`Готовых колец около ${q.km} км рядом не нашлось`, `No ready loops of about ${q.km} km nearby`, `לא נמצאו מעגלים מוכנים של כ-${q.km} ק״מ בקרבת מקום`)}</div>`;
   const back = () => { showTab('routes'); routeSeg('plan'); setTimeout(() => $('#pl-ready').scrollIntoView({ block: 'start' }), 60); };
   const pv = it => it.kind === 'rk' ? rkPreview(it, back) : nearPreview(it, back);
@@ -8970,7 +9030,7 @@ const PR3 = (ru, en, he) => LANG === 'ru' ? ru : LANG === 'he' ? he : en;
 const Pre = { armed: null, timer: 0, mv: 0, tok: 0, ins: null, w: null, il: false, wl: false, ow: null, owl: false, cor: null, corl: false };
 function preArm() {
   if (S.preRide === false) return;
-  preHide(true); Pre.armed = { at: Date.now() }; Pre.tok++; Pre.ins = null; Pre.w = null; Pre.il = Pre.wl = false; Pre.mv = 0; Pre.ow = null; Pre.owl = false; Pre.cor = null; Pre.corl = false; $('#pre-off').hidden = true;
+  preHide(true); Pre.armed = { at: Date.now() }; Pre.tok++; Pre.ins = null; Pre.w = null; Pre.il = Pre.wl = false; Pre.mv = 0; Pre.ow = null; Pre.owNo = false; Pre.owl = false; Pre.cor = null; Pre.corl = false; $('#pre-off').hidden = true;
   clearInterval(Pre.timer); Pre.timer = setInterval(preTick, 700);
 }
 function preHide(disarm) {
@@ -9061,6 +9121,7 @@ async function preRender() {
     f >= 0.95 ? '' : PR3('Без сети карта будет пустой — скачайте её кнопкой ниже', 'Without network the map will be blank — download it with the button below', 'בלי רשת המפה תהיה ריקה — הורידו אותה בכפתור למטה'), f < 0.95); $('#pre-off').hidden = !tileCache || f >= 0.95; }
   // --- v177: one-way ways ridden the wrong way (asked below with the weather; any route — a file, a link, the generator's)
   if (Pre.ow && Pre.ow.length) row('⛔', `${PR3('Против одностороннего движения', 'Against one-way traffic', 'נגד כיוון התנועה')}: ${Pre.ow.length} · ${PR3('первый через', 'the first in', 'הראשון בעוד')} ${fmtKm(Pre.ow[0].at)} ${tr('км')}${Pre.ow[0].name ? ' (' + esc(Pre.ow[0].name) + ')' : ''}`, PR3('По данным OpenStreetMap. Там ведите велосипед или объезжайте', 'From OpenStreetMap. Walk the bike there or ride round', 'לפי OpenStreetMap. שם הובילו את האופניים או עקפו'), true);
+  else if (Pre.owNo) row('↕️', PR3('Одностороннее движение не проверено', 'One-way traffic not checked', 'תנועה חד-סטרית לא נבדקה'), PR3('OpenStreetMap не ответила — смотрите на знаки', 'OpenStreetMap did not answer — watch the signs', 'OpenStreetMap לא ענה — שימו לב לשילוט'));   // v230
   // --- hard places on the route
   const cnt = {}; let dmax = 0;
   for (const h of R.ahead || []) { if (h.kind === 'desc') dmax = Math.max(dmax, h.pct); if (/^(steps|ford|rail|gate|bollard|desc|serp)$/.test(h.kind)) cnt[h.kind] = (cnt[h.kind] || 0) + 1; }
@@ -9078,7 +9139,8 @@ async function preRender() {
   const tok = Pre.tok, again = () => { if (tok === Pre.tok && Nav.route && !$('#ask-pre').hidden) preRender(); };
   // --- v177: one-way ways ridden the wrong way (OpenStreetMap); any route — a file, a link, the generator's
   if (Pre.cor == null && !Pre.corl && tileCache) { Pre.corl = true; corridorHave(R.coords).then(f => { if (tok !== Pre.tok) return; Pre.cor = f; Pre.corl = false; again(); }, () => { Pre.corl = false; }); }   // v179
-  if (Pre.ow == null && !Pre.owl) { Pre.owl = true; owViol(R.coords).then(v => { if (tok !== Pre.tok) return; Pre.ow = v; Pre.owl = false; again(); }, () => { if (tok !== Pre.tok) return; Pre.ow = []; Pre.owl = false; }); }
+  if (Pre.ow == null && Array.isArray(R.ow) && R.ow.every(v => v && v.at >= 0)) { Pre.ow = R.ow; if (R.ow.length) again(); }   // v230: known from the search already
+  if (Pre.ow == null && !Pre.owl) { Pre.owl = true; owViol(R.coords).then(v => { if (tok !== Pre.tok) return; Pre.ow = v; Pre.owl = false; again(); }, () => { if (tok !== Pre.tok) return; Pre.ow = []; Pre.owNo = true; Pre.owl = false; again(); }); }
   if (!Pre.w && !Pre.wl) { Pre.wl = true; preWeather(c, secs * 1000).then(x => { if (tok !== Pre.tok) return; Pre.wl = false; Pre.w = x; again(); }); }
   if (!Pre.ins && !Pre.il) {
     Pre.il = true;
@@ -10627,9 +10689,11 @@ $('#legend').onclick = () => { Legend.open = false; updateLegend(); };
 // The ways of an OSM route relation as ONE line to ride: ways are chained end to end, turned round where needed.
 // A hole in the mapping up to 300 m is bridged; anything farther (a stray way, a detached piece) is left out rather
 // than glued on with a phantom straight line. The longest such chain wins.
+// v230 (audit 229): holes over 30 m are kept as holes: line.segs — the pieces; before riding, saving or GPX the way between them
+// is found by roads (gapFill), a straight line over a field or a fence is never ridden.
 function joinWays(ways, gapMax = 300) {
   const segs0 = ways.filter(w => w.length > 1); if (!segs0.length) return [];
-  const glue = (a, b) => hav(a[a.length - 1], b[0]) < 1 ? a.concat(b.slice(1)) : a.concat(b); // drop a shared point only
+  const holes = new Set(), glue = (a, b) => { const d = hav(a[a.length - 1], b[0]); if (d > 30) { holes.add(a[a.length - 1]); holes.add(b[0]); } return d < 1 ? a.concat(b.slice(1)) : a.concat(b); }; // drop a shared point only
   const chain = first => {
     const segs = segs0.filter(s => s !== first).map(w => w.slice()); let line = first.slice();
     while (segs.length) {
@@ -10645,7 +10709,31 @@ function joinWays(ways, gapMax = 300) {
   const starts = segs0.slice().sort((a, b) => cumDist(b).pop() - cumDist(a).pop()).slice(0, 5);
   let best = null, bl = -1;
   for (const f of starts) { const l = chain(f), L = cumDist(l).pop(); if (L > bl) { bl = L; best = l; } }
+  const segs = [[]]; best.forEach((p, i) => { if (i && holes.has(p) && holes.has(best[i - 1]) && hav(best[i - 1], p) > 30) segs.push([]); segs[segs.length - 1].push(p); });
+  if (segs.length > 1) best.segs = segs;
   return best;
+}
+// metres of the holes of an OpenStreetMap route, and the words for a list
+const gapLen = it => { const g = it && it.line && it.line.segs; let m = 0; if (g) for (let i = 1; i < g.length; i++) m += hav(g[i - 1][g[i - 1].length - 1], g[i][0]); return Math.round(m / 10) * 10; };
+const gapTxt = it => { const g = it && it.line && it.line.segs; return g ? ` · ⚠ ${g.length > 2 ? `${g.length - 1} ${plural(g.length - 1, 'разрыв', 'разрыва', 'разрывов')}` : tr('разрыв')} ${gapLen(it)} ${tr('м')}` : ''; };
+// the line to ride: the holes led by roads; no way found — the longest piece, and it is said
+async function gapFill(line, quiet) {
+  const g = line && line.segs; if (!g) return line; if (line.full) return line.full;
+  if (!quiet) toast(tr('У трассы есть разрыв — ищу путь по дорогам…'), 20000);
+  const P = g.filter(x => x.length), long = P.reduce((a, b) => b.length > 1 && (cumDist(b).pop() > cumDist(a).pop() || a.length < 2) ? b : a);
+  try {
+    const o = curOpts(); let out = P[0].slice(), add = 0;
+    for (let i = 1; i < P.length; i++) {
+      const a = out[out.length - 1], b = P[i][0], w = await routeSoon([[a[0], a[1]], [b[0], b[1]]], o.mode && o.mode !== 'bike' ? { ...o, mode: 'bike' } : o, { cap: 12000 }), d = w && w.coords && w.coords.length > 1 ? cumDist(w.coords).pop() : Infinity;
+      if (!(d <= 3000 + hav(a, b) * 2) || hav(w.coords[0], a) > 60 || hav(w.coords[w.coords.length - 1], b) > 60) throw new Error('нет пути');
+      add += d; out = out.concat(w.coords.map(c => [c[0], c[1]]), P[i]);
+    }
+    line.full = out; if (!quiet) toast(`${tr('Разрыв трассы пройден по дорогам')}: +${Math.round(add / 10) * 10} ${tr('м')}`, 5000);
+    return out;
+  } catch (e) {
+    if (!quiet) toast(`⚠ ${tr('Пути через разрыв не нашлось — взят самый длинный целый кусок')}: ${fmtKm(cumDist(long).pop())} ${tr('км')}`, 7000);
+    return long;
+  }
 }
 function trailPopup(item) {
   const t = item.tags || {}; const len = cumDist(item.line).pop();
@@ -10657,9 +10745,9 @@ function openTrailPopup(item, latlng) {
   const pop = L.popup().setLatLng(latlng).setContent(trailPopup(item)).openOn(map);
   pop.getElement().querySelectorAll('[data-tr]').forEach(b => b.onclick = async () => {
     const nm = tName(item.tags) || 'Трасса';
-    if (b.dataset.tr === 'nav') { map.closePopup(); showTab('rec'); Nav.set({ name: nm, coords: item.line }); }
-    if (b.dataset.tr === 'save') { try { await saveRoute(nm, item.line, 'OSM ' + (item.osm || '')); toast('Сохранено офлайн'); } catch { toast('Не удалось сохранить'); } }
-    if (b.dataset.tr === 'gpx') shareGpx(nm, item.line);
+    if (b.dataset.tr === 'nav') { map.closePopup(); showTab('rec'); const c = await gapFill(item.line); Nav.set({ name: nm, coords: c }); }
+    if (b.dataset.tr === 'save') { try { const c = await gapFill(item.line); await saveRoute(nm, c, 'OSM ' + (item.osm || '')); if (c === item.line) toast('Сохранено офлайн'); else setTimeout(() => toast('Сохранено офлайн'), 4000); } catch { toast('Не удалось сохранить'); } }
+    if (b.dataset.tr === 'gpx') shareGpx(nm, await gapFill(item.line));
     if (b.dataset.tr === 'gm') openExt('google', item.line[0]);
     if (b.dataset.tr === 'wz') openExt('waze', item.line[0]);
   });
@@ -10712,7 +10800,7 @@ const TrLoad = { seq: 0 };
 $('#tr-cancel').onclick = () => { TrLoad.seq++; $('#tr-load').disabled = false; $('#tr-cancel').hidden = true; $('#tr-status').textContent = tr('Отменено'); };
 $('#tr-clear').onclick = () => { trailGroup.clearLayers(); $('#tr-list').innerHTML = ''; $('#tr-status').textContent = ''; updateLegend(); };
 function renderTrailList(items) {
-  $('#tr-list').innerHTML = items.map((it, i) => `<div class="item"><span class="t">${esc(tName(it.tags) || (it.kind === 'mtb' ? 'MTB без названия' : 'Веломаршрут без названия'))}</span><span class="s">${it.kind === 'mtb' ? 'MTB' : 'Вело'} · ${fmtKm(cumDist(it.line).pop())} км${it.tags.network ? ' · ' + esc(it.tags.network) : ''}</span><span class="a"><button class="btn sm" data-i="${i}">Показать</button></span></div>`).join('');
+  $('#tr-list').innerHTML = items.map((it, i) => `<div class="item"><span class="t">${esc(tName(it.tags) || (it.kind === 'mtb' ? 'MTB без названия' : 'Веломаршрут без названия'))}</span><span class="s">${it.kind === 'mtb' ? 'MTB' : 'Вело'} · ${fmtKm(cumDist(it.line).pop())} км${gapTxt(it)}${it.tags.network ? ' · ' + esc(it.tags.network) : ''}</span><span class="a"><button class="btn sm" data-i="${i}">Показать</button></span></div>`).join('');
   $$('#tr-list [data-i]').forEach(b => b.onclick = () => showTrail(items[+b.dataset.i]));
 }
 let trQT = null;
@@ -10824,7 +10912,7 @@ function renderNear() {
     const kind = it.kind === 'mine' ? tr('Мой') + (it.src ? ' · ' + esc(String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40)) : '') + (engWarn(it) ? ' · ⚠ ' + esc(engWarn(it)) : '') : it.kind === 'mtb' ? 'MTB · OSM' : it.kind === 'rk' ? 'Rochvim Kavuh' + (it.diff ? ' · ' + esc(it.diff) : '') : tr('Вело') + ' · OSM';
     const name = it.name || (it.kind === 'mtb' ? tr('MTB без названия') : it.kind === 'mine' ? tr('Маршрут') : tr('Веломаршрут без названия'));
     const at = it.kind === 'rk' ? `${tr('до старта')} ${km(it.d)}` : it.d < 60 ? tr('вы на маршруте') : `${tr('до него')} ${km(it.d)}`;
-    return `<div class="item nrit" data-nv="${i}"><span class="t">${esc(name)}</span><span class="s">${kind} · ${fmtKm(it.len)} км${isLoop(it) ? ' · ' + LPI + ' ' + tr('кольцо') : ''} · ${at}</span><span class="a"><button class="btn sm pri" data-nm="${i}">${tr('Смотреть')}</button><button class="btn sm" data-ng="${i}">${tr('Поехали')}</button></span></div>`;
+    return `<div class="item nrit" data-nv="${i}"><span class="t">${esc(name)}</span><span class="s">${kind} · ${fmtKm(it.len)} км${isLoop(it) ? ' · ' + LPI + ' ' + tr('кольцо') : ''}${gapTxt(it)} · ${at}</span><span class="a"><button class="btn sm pri" data-nm="${i}">${tr('Смотреть')}</button><button class="btn sm" data-ng="${i}">${tr('Поехали')}</button></span></div>`;
   }).join('') || `<div class="empty">${kinded.length ? tr('Под фильтр ничего не подошло') : tr('Попробуйте радиус побольше')}</div>`;
   $$('#nr-list [data-ng]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.ng]); });
   const pv = it => it && it.kind === 'rk' ? rkPreview(it, null) : nearPreview(it);   // v176: a Rochvim Kavuh route — its start and the numbers
@@ -10840,8 +10928,9 @@ const engMark = r => engWarn(r) ? { source: '⚠ ' + engWarn(r), eng: engFlags(r
 const engSay = r => { const w = engWarn(r); if (w) setTimeout(() => toast('⚠ ' + w, 6000), 400); };
 function nearGo(it) {
   if (!it) return; if (it.kind === 'rk') return genToStart(it);   // v157: a Rochvim Kavuh route — only its start is known here
+  if (it.line && it.line.segs) { const my = nearGo.n = (nearGo.n || 0) + 1, g0 = Nav.gen; gapFill(it.line).then(c => { if (my === nearGo.n && Nav.gen === g0) nearGo({ ...it, line: c }); }); return; }   // v230
   nearPvClose(); showTab('rec'); areaShow(null);
-  Nav.set({ name: it.name || 'Маршрут', coords: it.line, wpts: it.wpts || [], ...(it.kind === 'mine' && !it.ride ? { rid: it.id } : {}), ...(it.opts ? { opts: it.opts, osrmSteps: it.osrmSteps } : {}), ...engMark(it) }); setFollow(true); engSay(it);
+  Nav.set({ name: it.name || 'Маршрут', coords: it.line, wpts: it.wpts || [], ...(it.kind === 'mine' && !it.ride ? { rid: it.id } : {}), ...(it.opts ? { opts: it.opts, osrmSteps: it.osrmSteps } : {}), ...(it.kind === 'gen' && Array.isArray(it.ow) ? { ow: it.ow } : {}), ...engMark(it) }); setFollow(true); engSay(it);
 }
 function nearPvClose() {
   if (NPV.layer) { map.removeLayer(NPV.layer); NPV.layer = null; }
@@ -10901,7 +10990,7 @@ function nearPreview(it, back) {
   const kind = it.kindTxt ? it.kindTxt : it.kind === 'gen' ? tr('Построено генератором') + ' · ' + tr(it.loop ? 'кольцо' : 'в одну сторону') : it.ride ? PR3('Моя поездка из истории', 'My ride from History', 'הרכיבה שלי מההיסטוריה') : it.kind === 'mine' ? tr('Мой маршрут') + (it.src ? ' · ' + String(it.src).replace(/^(Ссылка|Файл): /, '').replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0].slice(0, 40) : '')
     : (it.kind === 'mtb' ? 'MTB' : tr('Веломаршрут')) + ' · OpenStreetMap' + (it.tags && it.tags['mtb:scale'] ? ' · ' + tr('сложность') + ' ' + it.tags['mtb:scale'] + '/6' : '');
   $('#nr-pv-t').textContent = it.name || (it.kind === 'mtb' ? tr('MTB без названия') : tr('Маршрут'));
-  $('#nr-pv-s').textContent = kind; { const w = engWarn(it); $('#nr-pv-w').textContent = w ? '⚠ ' + w : ''; $('#nr-pv-w').hidden = !w; }   // v221 (R02); v222: whole, on a line of its own
+  $('#nr-pv-s').textContent = kind; { const w = [engWarn(it) ? '⚠ ' + engWarn(it) : '', it.kind === 'gen' ? owTxt(it) : '', it.line.segs ? `⚠ ${tr('В трассе разрыв')} ${gapLen(it)} ${tr('м')} — ${tr('перед стартом проложу там путь по дорогам')}` : ''].filter(Boolean).join(' · '); $('#nr-pv-w').textContent = w; $('#nr-pv-w').hidden = !w; }   // v221 (R02); v222: whole, on a line of its own
   $('#nr-pv-km').textContent = fmtKm(len); $('#nr-pv-time').textContent = '~' + fmtHM(secs);
   $('#nr-pv-asc').textContent = Math.round(asc); $('#nr-pv-ascw').hidden = !hasAlt;
   const shape = loop ? tr('Кольцо: старт и финиш в одной точке') : `${tr('В одну сторону: финиш в')} ${km(hav(a, z))} ${tr('от старта')}`;
@@ -11035,7 +11124,9 @@ function genStep() {
   if (!a.area && a.from !== 'home' && (a.start || !planStartQuiet()))
     h = (a.start ? `<div class="gq-nogps"><p class="note" style="margin:0 0 6px">📍 ${tr('Старт — выбранная точка на карте')}</p><button class="btn sm" id="gq-mapstart">${tr('Другая точка')}</button></div>`
       : (() => { const sf = startFix(2 * 3600e3); return `<div class="gq-nogps"><p class="note" style="margin:0 0 6px">📍 ${tr(sf ? 'Нет свежего GPS — откуда начать?' : 'GPS недоступен — откуда начать?')}</p><div class="row">${sf ? `<button class="btn sm" id="gq-last">${tr('Последняя точка')} · ${fixAgeTxt(sf.age)}</button>` : ''}<button class="btn sm" id="gq-mapstart">${tr('Старт — точка на карте')}</button><button class="btn sm" id="gq-gpsre">${tr('Повторить GPS')}</button></div></div>`; })()) + h;
+  const had = !$('#ask-gen').hidden && ($('#ask-gen').contains(document.activeElement) || document.activeElement === document.body);
   $('#gq-t').textContent = t; $('#gq-body').innerHTML = h;
+  if (had) try { $('#gq-t').tabIndex = -1; $('#gq-t').focus({ preventScroll: true }); } catch {}   // v230: the next question is read out (the focus fell to the page)
   { const ms = $('#gq-mapstart'), re = $('#gq-gpsre');
     if (ms) ms.onclick = () => genPickStart();
     { const gl = $('#gq-last'); if (gl) gl.onclick = () => { const sf = startFix(2 * 3600e3); if (sf) { Gen.ans.start = sf.ll; genStep(); } }; }   // v174
@@ -11124,7 +11215,7 @@ function genScore(q, it, me) {
   }
   if (q.diff && q.diff !== 'any') {   // v218: a ready route two steps away is left out; unknown — below the fitting ones
     const lv = genLevel(it), dl = lv == null ? null : Math.abs(lv - DIFFS.indexOf(q.diff));
-    if (dl === 2 && it.kind !== 'gen') return null;
+    if (dl === 2 && (it.kind !== 'gen' || q.diff === 'easy')) return null;   // v230: asked easy — a hard one is never offered, a built one too
     s += dl == null ? 12 : dl * 35;
   }
   if (it.kind === 'rk' && q.terrain === 'road') return null;
@@ -11132,13 +11223,21 @@ function genScore(q, it, me) {
   if (it.kind === 'bicycle' && q.terrain === 'off') s += 15;
   return s;
 }
+// v230 (audit 229): what in a route differs from what was asked — such ones stand below the fitting ones, with the reason
+function genDiffers(q, it) {
+  const out = [], L = q.km * 1000;
+  if (!q.short && !it.direct && Math.abs(it.len - L) > Math.max(L * .2, 1500)) out.push(`${it.len > L ? tr('длиннее') : tr('короче')}: ${fmtKm(it.len)} ${tr('км вместо')} ${q.km}`);
+  if (q.diff === 'hard' && genLevel(it) === 0) out.push(tr('лёгкий, а нужен сложный'));
+  return out;
+}
+const genHard = q => q.diff === 'easy' ? Gen.items.filter(x => genLevel(x) === 2 && genScore({ ...q, diff: 'any' }, x, Gen.me) != null).length : 0;
 function genPick(q, me) {
   const savedOsm = new Set(Gen.items.filter(x => x.kind === 'mine').map(x => (String(x.src || '').match(/(relation\/\d+)/) || [])[1]).filter(Boolean));
-  const sc = Gen.items.filter(x => !(x.osm && savedOsm.has(x.osm))).map(x => ({ x, s: genScore(q, x, me) })).filter(y => y.s != null).sort((a, b) => a.s - b.s);
+  const sc = Gen.items.filter(x => !(x.osm && savedOsm.has(x.osm))).map(x => ({ x, s: genScore(q, x, me) })).filter(y => y.s != null).map(y => ({ ...y, off: genDiffers(q, y.x).length ? 1 : 0 })).sort((a, b) => a.off - b.off || a.s - b.s);
   const cap = q.type === 'tohome' || q.type === 'topt' || q.type === 'viapt' ? { gen: 10, rk: 0, mine: 0, osm: 0 } : q.area ? { gen: 8, rk: 3, mine: 3, osm: 3 } : { gen: 5, rk: 4, mine: 4, osm: 4 }, used = {}, out = [];
   if (q.type === 'loop' && !q.area) {   // v184: ready routes keep up to 5 places, built loops fill the rest of the 10
     const u = {}; let oth = 0;
-    for (const { x } of sc) { if (x.kind === 'gen') continue; const k = x.kind === 'mtb' || x.kind === 'bicycle' ? 'osm' : x.kind; if ((u[k] || 0) < cap[k]) { u[k] = (u[k] || 0) + 1; oth++; } }
+    for (const { x, off } of sc) { if (x.kind === 'gen' || off) continue; const k = x.kind === 'mtb' || x.kind === 'bicycle' ? 'osm' : x.kind; if ((u[k] || 0) < cap[k]) { u[k] = (u[k] || 0) + 1; oth++; } }
     cap.gen = 10 - Math.min(5, oth);
   }
   for (const { x } of sc) {
@@ -11394,7 +11493,7 @@ async function genLoopAt(me, th, L, o, sp = 90, rt = genRoute) {   // sp: how fa
   for (let k = 0; k < 3; k++) {
     const C = genAt(me, t, r), pts = [me, genAt(C, t - sp, r), genAt(C, t, r), genAt(C, t + sp, r), me];
     let res; try { res = noSpurs(await rt(pts, o, { quiet: true, timeout: 30000 }), pts.slice(1, 4)); } catch (e) { if (best && !isCancel(e)) break; throw e; }   // v161: no tails; v216: a loop already found is kept
-    const len = cumDist(res.coords).pop(), x = { ...res, len, rep: repShare(res.coords) }; x.cost = loopCost(x, L, o);
+    const len = cumDist(res.coords).pop(), x = { ...res, len, rep: repShare(res.coords), ask: [pts, pts.slice(1, 4)] }; x.cost = loopCost(x, L, o);
     if (!best || x.cost < best.cost) best = x;
     if (lenOK(len, L)) { if (x.rep <= REP_OK) break; t += 15; }   // v216: the length is right but much is ridden twice — turned a little
     else r = nextR(R, r, len, L);
@@ -11404,12 +11503,38 @@ async function genLoopAt(me, th, L, o, sp = 90, rt = genRoute) {   // sp: how fa
 async function genOneAt(me, th, L, o, rt = genRoute) {
   let d = L * 0.72, best = null;
   for (let k = 0; k < 2; k++) {
-    const res = noSpurs(await rt([me, genAt(me, th, d)], o, { quiet: true, timeout: 30000 })), len = cumDist(res.coords).pop();
-    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len };
+    const pts = [me, genAt(me, th, d)], res = noSpurs(await rt(pts, o, { quiet: true, timeout: 30000 })), len = cumDist(res.coords).pop();
+    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, ask: [pts] };
     if (Math.abs(len - L) / L <= 0.15) break;
     d *= Math.max(0.5, Math.min(1.8, L / len));
   }
   return best;
+}
+// v230 (audit 229): every route the search builds is checked for riding against one-way traffic — after it is shown. Such stretches
+// are closed and the trail server is asked again (twice at most); the way round is taken when it has less of them and is still
+// about the same ride. What is left is said in metres; no answer — «не проверено» (it was silent, and nothing was led round).
+async function genOw(my, it, r, o, out) {
+  const show = () => { if (genLive(my) && out.includes(it)) { genAdd(my, 'built', out); genRenderList(); } }, sig = genStop(my);
+  const see = async x => { const k = owKnown(x); if (k) return k; const c = x.coords;
+    return Promise.race([owViol(c, sig), new Promise((_, no) => setTimeout(() => no(new Error('one-way check: no answer')), 30000))]); };
+  try {
+    let v = owKnown(r); if (!v) { it.owst = 'run'; show(); v = await see(r); }
+    it.ow = v; delete it.owst;
+    if (!v.length || !r.ask || !/^BRouter/.test(r.engine || '') || !genLive(my)) { show(); return; }
+    it.owst = 'fix'; show();
+    let avoid = [], cur = v; const [pts, vias, keep] = r.ask, len0 = it.len;
+    for (let k = 0; k < 2 && cur.length && genLive(my); k++) {
+      avoid = avoid.concat(cur.slice(0, 20).map(q => [q.ll[0], q.ll[1], 8]));
+      const r2 = noSpurs(await genWith(my, genTrails)(pts, o, { quiet: true, timeout: 30000, avoid }), vias, keep);
+      if (!/^BRouter/.test(r2.engine || '')) break;
+      const v2 = await see(r2), len = cumDist(r2.coords).pop(); cur = v2;
+      if (owSum(v2) >= owSum(it.ow) || Math.abs(len - len0) > len0 * .2 || repShare(r2.coords) > it.rep + .1 || !genLive(my)) continue;
+      if (out.some(x => x !== it && !(x.ow && x.ow.length) && Math.abs(x.len - len) < len * .03 && hav(x.mid, genItem({ line: r2.coords }, null).mid) < 150)) { out.splice(out.indexOf(it), 1); genAdd(my, 'built', out); genRenderList(); return; }   // led round, it is a route already in the list
+      for (const e of ENG_K) delete it[e]; delete it.len; delete it.asc; if (it.inA != null) it.inA = insideFrac(r2.coords, Gen.q.area || []);
+      Object.assign(it, genItem({ ...it, ...genGot(r2), ow: v2 }, Gen.me));
+    }
+  } catch (e) { if (!it.ow) it.owst = 'no'; }
+  if (it.ow) delete it.owst; show();
 }
 async function genBuilt(q, me, my) {
   const o = genOpts(q), L = q.km * 1000, t = Gen.turn || 0;
@@ -11427,14 +11552,11 @@ async function genBuilt(q, me, my) {
     if (!r || !genLive(my)) return;
     let name = v.loop ? tr('Кольцо') + ' ' + tr(genDirWord(v.th)) : tr(genUp(genDirWord(v.th)));
     const same = out.filter(x => x.name === name || x.name.startsWith(name + ' · ')).length; if (same) name += ' · ' + (same + 1);   // v184: several the same way
-    const it = genItem({ kind: 'gen', name, ...genGot(r), opts: o, ow: null }, me);
+    const it = genItem({ kind: 'gen', name, ...genGot(r), opts: o }, me);
     const twin = out.findIndex(x => x.loop === it.loop && Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 300);   // v184: the same roads twice — kept once
     if (twin >= 0) { if (!out[twin].roads || it.roads) return; out.splice(twin, 1); }   // v220: the trail server's one is the better
     out.push(it); genAdd(my, 'built', out); genRenderList();
-    // v177: wrong-way stretches from OpenStreetMap; v184: checked after the route is shown — its queue waits behind the
-    // big OpenStreetMap searches, and the list (and «Ещё варианты») waited for it for minutes
-    if (/^BRouter/.test(r.engine || '')) Promise.race([owViol(r.coords, genStop(my)), new Promise(z => setTimeout(z, 30000, null))]).catch(() => null)
-      .then(ow => { if (ow && ow.length && genLive(my)) { it.ow = ow; genAdd(my, 'built', out); genRenderList(); } });
+    genOw(my, it, r, o, out);   // v184: checked after the route is shown — its queue waits behind the big OpenStreetMap searches
   };
   const worker = async () => {
     while (i < V.length) {
@@ -11473,8 +11595,10 @@ function genRenderList() {
   $('#gen-st').textContent = (run ? tr('Подбираю маршруты…') + ' ' : '') + parts.join(' · ');
   $('#gen-more').disabled = false;   // v184: never off — a press while routes are being built starts a new batch at once
   const lvT = it => { if (!q.diff || q.diff === 'any' || it.kind === 'rk' && it.diff) return ''; const l = genLevel(it); return ' · ' + (l == null ? PR3('сложность неизвестна', 'difficulty unknown', 'רמת קושי לא ידועה') : DIFF_N()[l]); };
-  $('#gen-list').innerHTML = L0.map((it, i) => `<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${lvT(it)}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${engWarn(it) ? ' · ⚠ ' + engWarn(it) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.ow && it.ow.length ? ' · ⛔ ' + tr('против одностороннего') : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
-    || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
+  const hid = genHard(q), why = L0.map(it => genDiffers(q, it)), w0 = why.findIndex(w => w.length);   // v230
+  $('#gen-list').innerHTML = L0.map((it, i) => `${i === w0 ? `<p class="note gen-off">${w0 ? tr('Отличаются от запроса') : tr('Точно подходящих нет — эти отличаются от запроса')}</p>` : ''}<div class="item nrit" data-gv="${i}"><span class="t">${esc(it.name || tr('Маршрут'))}</span><span class="s">${esc(genSrcTxt(it))} · ${fmtKm(it.len)} км${it.asc != null ? ' · ↗ ' + Math.round(it.asc) + ' м' : ''}${lvT(it)}${it.d > 300 ? ' · ' + tr('до старта') + ' ' + km(it.d) : ''}${engWarn(it) ? ' · ⚠ ' + engWarn(it) : ''}${it.rep >= .15 ? ' · ↔ ' + REP_WARN(it.rep) : ''}${it.kind === 'gen' && owTxt(it) ? ' · ' + owTxt(it) : ''}${gapTxt(it)}${why[i].length ? ` · <b class="gen-why">${why[i].join(', ')}</b>` : ''}</span><span class="a"><button class="btn sm pri" data-gm="${i}">${tr('Смотреть')}</button>${it.kind === 'rk' ? '' : `<button class="btn sm" data-gg="${i}">${tr('Поехали')}</button>`}</span></div>`).join('')
+    || `<div class="empty">${run ? tr('Ищу…') : String(Gen.st.built || '').startsWith('err:') && !Gen.items.length ? `${tr('Не удалось построить маршруты')}: ${esc(String(Gen.st.built).slice(4))}. ${tr('Проверьте интернет и нажмите «Ещё варианты»')}` : hid ? `${tr('Нашлись только сложные маршруты')} (${hid}) — ${tr('они скрыты. Попробуйте «Среднюю» сложность или «Ещё варианты»')}` : tr('Ничего не подошло — попробуйте другую длину или «в любую сторону»')}</div>`;
+  if (L0.length && hid) $('#gen-list').insertAdjacentHTML('beforeend', `<p class="note gen-hid">${tr('Сложные маршруты скрыты')}: ${hid}</p>`);
   const pv = it => it.kind === 'rk' ? rkPreview(it) : nearPreview(it, genBack);
   $$('#gen-list [data-gg]').forEach(b => b.onclick = e => { e.stopPropagation(); nearGo(L0[+b.dataset.gg]); });
   $$('#gen-list [data-gm]').forEach(b => b.onclick = e => { e.stopPropagation(); pv(L0[+b.dataset.gm]); });
@@ -11526,7 +11650,7 @@ async function genHomeVia(me, H, L, phi, o, rt = genRoute) {
     try { res = noSpurs(await rt([me, P, H], o, { quiet: true, timeout: 30000 }), [P]); }
     catch (e) { if (isCancel(e)) throw e; lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }   // no way near the point: a little closer to the straight line
     const len = cumDist(res.coords).pop();
-    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, P };
+    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, P, ask: [[me, P, H], [P]] };
     if (Math.abs(len - L) / L <= 0.12) break;
     a = Math.max(c * 1.03, a * Math.max(0.5, Math.min(1.8, L / len)));
   }
@@ -11546,7 +11670,7 @@ async function genViaLoop(me, P, L, p1, p2, o, rt = genRoute) {
     try { res = noSpurs(await rt([me, A, P, B, me], o, { quiet: true, timeout: 30000 }), [A, B], [P]); }
     catch (e) { if (isCancel(e)) throw e; lastErr = e; a = Math.max(c * 1.03, c + (a - c) * .7); continue; }
     const len = cumDist(res.coords).pop();
-    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, A, B };
+    if (!best || Math.abs(len - L) < Math.abs(best.len - L)) best = { ...res, len, A, B, ask: [[me, A, P, B, me], [A, B], [P]] };
     if (Math.abs(len - L) / L <= 0.12) break;
     a = Math.max(c * 1.03, a * Math.max(0.5, Math.min(1.8, L / len)));
   }
@@ -11565,7 +11689,7 @@ async function genBuiltVia(q, me, my) {
         const it = genItem({ kind: 'gen', name: `${PR3('Кольцо через точку', 'Loop through the place', 'מעגלי דרך הנקודה')} · ${PR3('туда', 'out', 'הלוך')} ${tr(genDirWord(bearing(me, r.A)))}`, ...genGot(r), opts: o }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same roads twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }
-        out.push(it); genAdd(my, 'built', out); genRenderList();
+        out.push(it); genAdd(my, 'built', out); genRenderList(); genOw(my, it, r, o, out);
       } catch (e) { err = e; }
     }
   };
@@ -11579,7 +11703,7 @@ async function genBuiltHome(q, me, my) {
   if (!t) for (let k = 0; k < 2 && !direct; k++) { try { direct = noSpurs(await genWith(my)([me, H], o, { quiet: true, timeout: 40000 })); } catch (e) { if (isCancel(e)) return out; err = e; } }
   if (!genLive(my)) return out;
   const toPt = q.type === 'topt', W = toPt ? PR3('Туда', 'There', 'לשם') : tr('Домой');   // v186: to the place of «Маршрут сюда»
-  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), ...genGot(direct), opts: o }, me)); genAdd(my, 'built', out); genRenderList(); }
+  if (direct) { out.push(genItem({ kind: 'gen', direct: true, name: toPt ? PR3('Самая короткая дорога', 'The shortest way', 'הדרך הקצרה ביותר') : tr('Домой — самая короткая дорога'), ...genGot(direct), opts: o }, me)); genAdd(my, 'built', out); genRenderList(); genOw(my, out[out.length - 1], { ...direct, ask: [[me, H]] }, o, out); }
   const dl = direct ? cumDist(direct.coords).pop() : hav(me, H) * 1.3;
   const L = q.short ? dl * 1.3 : q.km * 1000;
   if (L < hav(me, H) * 1.15) return out;   // asked shorter than the way home: the shortest is the answer
@@ -11594,7 +11718,7 @@ async function genBuiltHome(q, me, my) {
         const it = genItem({ kind: 'gen', name: `${W} · ${tr('крюк')} ${tr(genDirWord(bearing(me, r.P)))}`, ...genGot(r), opts: o }, me);
         if (out.some(x => Math.abs(x.len - it.len) < it.len * .03 && hav(x.mid, it.mid) < 200)) continue;   // the same way twice: once
         { const same = out.filter(x => x.name === it.name || x.name.startsWith(it.name + ' · ')).length; if (same) it.name += ' · ' + (same + 1); }   // two detours the same way round: told apart
-        out.push(it); genAdd(my, 'built', out); genRenderList();
+        out.push(it); genAdd(my, 'built', out); genRenderList(); genOw(my, it, r, o, out);
       } catch (e) { err = e; }
     }
   };
@@ -11664,7 +11788,7 @@ async function genAreaLoop(me, th, L, o, poly, cen, loop, rt = genRoute) {
     else pts = [me, intoArea(genAt(me, th, r), poly, cen)];
     const res = noSpurs(await rt(pts, o, { quiet: true, timeout: 30000 }), loop ? pts.slice(1, 4) : null), len = cumDist(res.coords).pop(), ins = insideFrac(res.coords, poly);
     const sc = Math.abs(len - L) / L + (1 - ins) * 2 + (loop ? repShare(res.coords) : 0);   // v216: ridden twice counts too
-    if (!best || sc < best.sc) best = { ...res, len, ins, sc };
+    if (!best || sc < best.sc) best = { ...res, len, ins, sc, ask: [pts, loop ? pts.slice(1, 4) : null] };
     if (Math.abs(len - L) / L <= 0.12 && ins >= .85) break;
     r *= Math.max(0.5, Math.min(1.8, L / len));
   }
@@ -11677,7 +11801,7 @@ async function genEdgeLoop(me, poly, cen, o, back, rt = genRoute) {
   let d0 = 0, bd = Infinity; for (let d = 0; d < per; d += per / 60) { const q = along(d), x = hav(q, me); if (x < bd) { bd = x; d0 = d; } }
   for (let i = 1; i <= n; i++) { const q = along((d0 + (back ? -1 : 1) * per * i / (n + 1) + per * 2) % per); pts.push(intoArea([q[0] + (cen[0] - q[0]) * .15, q[1] + (cen[1] - q[1]) * .15], poly, cen)); }
   const res = noSpurs(await rt([me, ...pts, me], o, { quiet: true, timeout: 30000 }), pts);
-  return { ...res, len: cumDist(res.coords).pop(), ins: insideFrac(res.coords, poly) };
+  return { ...res, len: cumDist(res.coords).pop(), ins: insideFrac(res.coords, poly), ask: [[me, ...pts, me], pts] };
 }
 async function genBuiltArea(q, me, my) {
   const o = genOpts(q), L = q.km * 1000, poly = q.area, cen = areaCentre(poly), t = Gen.turn || 0, V = [];
@@ -11697,7 +11821,7 @@ async function genBuiltArea(q, me, my) {
         if (out.some(x => Math.abs(x.len - r.len) < r.len * .03 && hav(x.mid, genItem({ line: r.coords }, me).mid) < 150)) continue;
         const name = v.edge ? tr('Кольцо по краю участка') + (v.edge === 2 ? ' · ' + tr('в другую сторону') : '') : (v.loop ? tr('Кольцо в участке') : tr('В участке')) + ' · ' + tr(genDirWord(v.th));
         out.push(genItem({ kind: 'gen', name, ...genGot(r), opts: o, inA: r.ins }, me));
-        genAdd(my, 'built', out); genRenderList();
+        genAdd(my, 'built', out); genRenderList(); genOw(my, out[out.length - 1], r, o, out);
       } catch (e) { err = e; }
     }
   };
@@ -11784,9 +11908,10 @@ function areaEnd() {
 /* ---- Rochvim Kavuh catalog (rochvim-kavuh.com): its own route pages, read gently, kept on the phone ---- */
 // The sitemap lists the route pages; each page has the start point, length, climb, loop / one way and difficulty.
 // Its robots.txt closes /api/, /geo/, /geometry/ — the line itself is not taken; GPX is on the site (free Google sign-in
-// after 3 downloads). The pages are read one at a time with a pause, only while the generator is used, and kept: a page
-// read once is never read again. The site does not allow reading from the browser (CORS): own proxy or public proxies.
-const RK = { base: 'https://rochvim-kavuh.com', busy: false, cat: null, err: '', gap: 1200, direct: null };
+// after 3 downloads). The pages are read one at a time with a pause, only while the generator is used, and kept. v230 (audit 229):
+// a page is read again a month later (it never was: a route changed on the site stayed as it had been) — new pages first, then at
+// most 40 of the oldest in one go; what was read before stays when the new reading fails. The site does not allow reading from the browser (CORS): own proxy or public proxies.
+const RK = { base: 'https://rochvim-kavuh.com', busy: false, cat: null, err: '', gap: 1200, again: 40, direct: null };
 async function rkLoad() {
   if (!RK.cat) { try { RK.cat = (await DB.get('kv', 'rkCat')) || null; } catch {} if (!RK.cat) RK.cat = { id: 'rkCat', urls: [], mapAt: 0, r: {} }; }
   return RK.cat;
@@ -11828,12 +11953,13 @@ async function rkSync(onProg) {
     if (!cat.urls.length || Date.now() - cat.mapAt > 7 * 864e5) {
       const xml = await rkText(RK.base + '/sitemap.xml');
       const urls = [...new Set([...xml.matchAll(/<loc>\s*(https:\/\/rochvim-kavuh\.com\/tracks\/[^<\s]+?\.html)\s*<\/loc>/g)].map(x => x[1]))];
-      if (urls.length) { cat.urls = urls; cat.mapAt = Date.now(); await rkSave(); onProg && onProg(); }
+      if (urls.length && urls.length >= cat.urls.length / 2) { cat.urls = urls; cat.mapAt = Date.now(); await rkSave(); onProg && onProg(); }
     }
-    let n = 0, fails = 0;
-    for (const u of cat.urls) {
-      if (cat.r[u]) continue;
-      try { cat.r[u] = rkParse(await rkText(u), u); fails = 0; } catch (e) { if (++fails >= 4) throw e; continue; }
+    let n = 0, fails = 0; const now = Date.now();
+    const again = cat.urls.filter(u => cat.r[u] && !(cat.r[u].nx > now)).sort((a, b) => (cat.r[a].at || 0) - (cat.r[b].at || 0)).slice(0, RK.again);
+    for (const u of cat.urls.filter(u => !cat.r[u]).concat(again)) {
+      try { const old = cat.r[u], x = rkParse(await rkText(u), u), t = Date.now(); fails = 0;
+        cat.r[u] = x.x && old && old.s ? { ...old, nx: t + 7 * 864e5 } : { ...x, at: t, nx: t + (x.x ? 14 : 30) * 864e5 }; } catch (e) { if (++fails >= 4) throw e; continue; }
       if (++n % 10 === 0) { await rkSave(); onProg && onProg(); }
       await new Promise(r => setTimeout(r, RK.gap));   // gently: one page at a time
     }
@@ -11841,9 +11967,9 @@ async function rkSync(onProg) {
   } catch (e) { RK.err = (e && e.message) || String(e); onProg && onProg(); }
   finally { RK.busy = false; }
 }
-const rkIt = (x, p) => ({ kind: 'rk', name: x.n || 'Rochvim Kavuh', url: x.u, len: x.km * 1000, asc: x.c, diff: x.df, rtype: x.t,
+const rkIt = (x, p) => ({ kind: 'rk', name: x.n || 'Rochvim Kavuh', url: x.u, len: x.km * 1000, asc: x.c, diff: x.df, rtype: x.t, at: x.at,
   loop: x.t === 'loop' || x.t === 'outback', start: x.s, mid: x.s, d: p ? hav(p, x.s) : 0 });
-const rkAll = () => { const c = RK.cat; return c ? Object.values(c.r).filter(x => x && x.s && x.km > 0) : []; };
+const rkAll = () => { const c = RK.cat; if (!c) return []; const U = new Set(c.urls); return Object.values(c.r).filter(x => x && x.s && x.km > 0 && (!U.size || U.has(x.u))); };   // v230: gone from the site — not offered
 function rkItems(q, me) { const R = genR(q); return rkAll().map(x => rkIt(x, me)).filter(x => x.d <= R); }
 // v176: Rochvim Kavuh routes in «Трассы рядом» (by the start within the radius) and in the name search — from the catalog
 // already read and kept on the phone; while «Трассы рядом» is open the catalog goes on filling, gently, as in the generator
@@ -11870,7 +11996,7 @@ function rkPreview(it, back) { setTimeout(() => { try { $('#nr-pv-more').hidden 
   $('#nr-pv-asc').textContent = it.asc != null ? Math.round(it.asc) : '—'; $('#nr-pv-ascw').hidden = it.asc == null;
   const shape = { loop: tr('Кольцо'), outback: tr('Туда и обратно'), one: tr('Из точки в точку') }[it.rtype] || '';
   $('#nr-pv-n').textContent = [shape, `${tr('до старта')} ${km(it.d)}`].filter(Boolean).join(' · ');
-  $('#nr-pv-d').textContent = tr('Линия и GPX — на сайте (после 3 скачиваний — бесплатный вход через Google). Скачанный файл добавьте: Маршруты → Файл GPX.'); $('#nr-pv-d').hidden = false;
+  $('#nr-pv-d').textContent = tr('Линия и GPX — на сайте (после 3 скачиваний — бесплатный вход через Google). Скачанный файл добавьте: Маршруты → Файл GPX.') + (it.at ? ` ${tr('Сведения с сайта от')} ${new Date(it.at).toLocaleDateString(LOC)}.` : ''); $('#nr-pv-d').hidden = false;
   // v183 (UX audit): the app builds only the way to the start here; the line itself is the site's GPX — said on the buttons
   $('#nr-pv-site').hidden = false; $('#nr-pv-site').textContent = '📄 GPX на сайте'; $('#nr-pv-site').classList.add('pri'); $('#nr-pv-go').classList.remove('pri'); $('#nr-pv-go').textContent = 'Только подъезд';
   showTab('rec'); document.body.classList.add('pv-on'); $('#nr-pv').hidden = false; setFollow(false);
@@ -12080,7 +12206,7 @@ async function routesFromInput(raw) {
   if (/openstreetmap\.org$/.test(h) && (m = u.pathname.match(/\/(relation|way)\/(\d+)/))) {
     const j = await overpass(`[out:json][timeout:60];${m[1]}(${m[2]});out geom;`);
     const items = itemsFromOverpass(j); if (!items.length) throw new Error('в объекте OSM нет линии маршрута');
-    return items.map(it => ({ name: tName(it.tags) || `OSM ${m[1]} ${m[2]}`, coords: it.line }));
+    return Promise.all(items.map(async it => ({ name: tName(it.tags) || `OSM ${m[1]} ${m[2]}`, coords: await gapFill(it.line) })));
   }
   if (/(^|\.)(bikerouter\.de|brouter\.de)$/.test(h)) {
     const src = decSafe(u.hash + '&' + u.search);
@@ -12574,7 +12700,7 @@ window.addEventListener('online', () => setTimeout(() => runMapUpdate(false), 30
     let cur = await DB.get('kv', 'currentRide');
     // v228 (audit 226, D-06): this ride is in the history already — the app was closed right after it was saved, before its draft was removed
     if (cur && cur.v && cur.v.rideId && await DB.get('rides', cur.v.rideId)) { cur = null; await DB.del('kv', 'currentRide'); }
-    if (cur && cur.v && cur.v.track && cur.v.track.length && await RideTabs.other()) toast(tr('Поездка записывается в другом окне приложения — там она и продолжится'), 6000);
+    if (cur && cur.v && cur.v.track && cur.v.track.length && await RideTabs.claim() === false) toast(tr('Поездка записывается в другом окне приложения — там она и продолжится'), 6000);
     else if (cur && cur.v && cur.v.track && cur.v.track.length) {
       const wasRec = cur.v.status === 'rec' && Date.now() - (cur.v.savedAt || 0) < 3 * 3600e3;
       Object.assign(Ride, cur.v, { status: 'paused', restored: cur.v.status !== 'paused', moveSince: 0 });
@@ -13287,12 +13413,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '229';
+const APP_BUILD = '230';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2026-12-28', APP_NEWS = "Выключенные отчёты об ошибках больше не отправляются совсем; начатый ввод не пропадает при обновлении; удаление одного «Моего участка» не задевает другой; «1 ч 60 мин» больше не бывает.";
+const APP_DATE = '2027-01-01', APP_NEWS = "Две вкладки больше не пишут одну поездку; подбор сам обходит участки против движения и говорит, сколько их осталось или что они не проверены; разрывы трасс проходятся по дорогам, а не по прямой; «Лёгкая» не предлагает сложных маршрутов";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { born: Date.now(), pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
@@ -13406,21 +13532,49 @@ setTimeout(newDevCheck, 4000);
 // once and does not go on with the same ride (it did, before the first signal came in 5 s: two rides in the history)
 const RideTabs = { ch: null, heard: 0, free: null, asked: false,
   busy() { return Date.now() - this.heard < 15000; },
-  async other() {
-    const held = async () => !this.free && ((await navigator.locks.query()).held || []).some(l => l.name === 'velo-ride');
-    // asked twice: this same page just reloaded may still be letting its lock go
-    try { if (await held()) { await new Promise(r => setTimeout(r, 800)); if (await held()) { this.heard = Date.now(); return true; } } } catch {}
-    return this.busy();
+  // v230: the place of the recorder for this page: true — ours, false — another tab has it, null — cannot be known here (recording goes on)
+  async claim() {
+    if (this.free) return true;
+    if (navigator.locks) {
+      const ask = () => new Promise((done, no) => { navigator.locks.request('velo-ride', { ifAvailable: true },
+        l => { if (!l) { done(!!this.free); return null; } return new Promise(z => { this.free = z; done(true); }); }).catch(no); });
+      try {
+        // asked twice: this same page just reloaded (or the ride just ended) may still be letting its lock go
+        const r = await Promise.race([(async () => { if (await ask()) return true; await new Promise(r => setTimeout(r, 700)); return ask(); })(), new Promise(z => setTimeout(z, 3000, null))]);
+        if (r === false) this.heard = Date.now(); if (r !== null) return r;
+      } catch {}
+    }
+    if (this.busy()) return false; if (!this.ch) return null;
+    // an old browser without locks: the other tabs are asked; of two starting together the earlier one goes on
+    const q = this.q = { t: Date.now(), id: uid() };
+    try { this.ch.postMessage({ ask: q }); } catch { return null; }
+    await new Promise(r => setTimeout(r, 400)); const lost = q.lost; if (this.q === q) this.q = null;
+    return lost ? false : this.busy() ? false : true;
   },
   hold(on) {
-    if (!on) { if (this.free) { this.free(); this.free = null; } return; }
-    if (this.free || this.asked || !navigator.locks) return; this.asked = true;
+    if (!on) { if (this.free) { this.free(); this.free = null; } try { if (this.ch) this.ch.postMessage({ end: 1 }); } catch {} return; }
+    if (this.free || this.asked || Ride.claiming || !navigator.locks) return; this.asked = true;
     navigator.locks.request('velo-ride', { ifAvailable: true }, l => l && Ride.status !== 'idle' ? new Promise(z => { this.free = z; this.asked = false; }) : null).catch(() => {}).finally(() => { this.asked = false; });
   },
-  init() { try { this.ch = new BroadcastChannel('velo-ride'); this.ch.onmessage = e => { if (e.data && e.data.rec) this.heard = Date.now(); }; } catch {}
-    setInterval(() => { try { this.hold(Ride.status !== 'idle'); if (Ride.status !== 'idle' && this.ch) this.ch.postMessage({ rec: 1 }); } catch {} }, 5000); } };
+  msg(d) {
+    if (!d) return;
+    if (d.rec) this.heard = Date.now(); else if (d.end) this.heard = 0;
+    else if (d.ask) { const m = this.q, mine = m ? m.t < d.ask.t || (m.t === d.ask.t && m.id < d.ask.id) : Ride.status !== 'idle'; if (mine) this.ch.postMessage({ rec: 1 }); else if (m) m.lost = true; }
+  },
+  init() { try { this.ch = new BroadcastChannel('velo-ride'); this.ch.onmessage = e => this.msg(e.data); } catch {}
+    setInterval(() => { try { const on = Ride.status !== 'idle' || !!Ride.stopping; if (on || this.free) this.hold(on); if (Ride.status !== 'idle' && !Ride.claiming && this.ch) this.ch.postMessage({ rec: 1 }); } catch {} }, 5000); } };
 RideTabs.init();
-try { const mo = new MutationObserver(ms => ms.forEach(m => { const a = m.target; if (!a.hidden) { const b = a.querySelector('.box button:not([hidden]), .box a.btn'); if (b) try { b.focus({ preventScroll: true }); } catch {} } }));
+try { const mo = new MutationObserver(ms => ms.forEach(m => { const a = m.target, ae = document.activeElement;
+    if (!a.hidden) {
+      if (ae && ae !== document.body && !a.contains(ae) && !/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) { const o = ae.closest('.ask'); a._from = o && o !== a ? o._from || null : ae; }   // v230: where the focus goes back to (from one window to the next — the first one's)
+      const b = a.querySelector('.box button:not([hidden]), .box a.btn'); if (b) try { b.focus({ preventScroll: true }); } catch {} }
+    else if (a._from) { const f = a._from; a._from = null; setTimeout(() => { const x = document.activeElement;
+      if ((!x || x === document.body || a.contains(x)) && f.isConnected && f.getClientRects().length && $$('.ask').every(q => q.hidden)) try { f.focus({ preventScroll: true }); } catch {} }, 0); } }));
+  // v230: Tab stays inside the open window
+  document.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const a = $$('.ask').filter(x => !x.hidden).pop(); if (!a) return;
+    const L = [...a.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.getClientRects().length); if (!L.length) return;
+    const i = L.indexOf(document.activeElement), in_ = a.contains(document.activeElement);
+    if (!in_ || (e.shiftKey ? i === 0 : i === L.length - 1)) { e.preventDefault(); L[e.shiftKey ? L.length - 1 : 0].focus(); } });
   $$('.ask').forEach(a => mo.observe(a, { attributes: true, attributeFilter: ['hidden'] })); } catch {}   // v172 (audit 3): a dialog takes the focus
 // v171: «Открыть в Chrome» — it used to be a plain googlechromes:// link: silent when Chrome is not installed, dead on Android
 // (Chrome opens there by an intent:// link) and on a computer. Now: iPhone — Chrome's own link; Android — the intent link;
@@ -14581,8 +14735,11 @@ $('#u2-homeb').onclick = () => { showTab('routes'); routeSeg('mine'); };
 }
 $('.tabs [data-tab="profile"]').addEventListener('click', () => { try { u2Set(); } catch {} });
 { const q = $('#u2-sq'); let opened = null;
+  // v230 (audit 229): only what can be seen counts — a hidden line opened a group with nothing in it
+  const off = e => e.hidden || getComputedStyle(e).display === 'none', txt = e => off(e) ? '' : [...e.childNodes].map(c => c.nodeType === 3 ? c.data : c.nodeType === 1 ? txt(c) : '').join('');
   q.addEventListener('input', () => {
     const s = q.value.trim().toLowerCase(), grps = $$('#sheet-profile details.grp');
+    grps.forEach(g => { g.classList.remove('u2sh'); g.querySelectorAll('.u2sh').forEach(c => c.classList.remove('u2sh')); });
     if (opened === null) opened = grps.map(g => g.open);
     let n = 0;
     grps.forEach((g, i) => {
@@ -14590,8 +14747,9 @@ $('.tabs [data-tab="profile"]').addEventListener('click', () => { try { u2Set();
       // each setting on its own (the groups are cut into boxes, .sbox, each opened by its heading)
       [...g.children].forEach(bx => { if (bx.tagName === 'SUMMARY') return;
         const units = bx.classList.contains('sbox') ? [...bx.children] : [bx], h3 = units[0] && units[0].tagName === 'H3' ? units[0] : null;
-        const head = !!s && !!h3 && h3.textContent.toLowerCase().includes(s); let bh = 0;
-        units.forEach(u => { const ok = !s || head || (u !== h3 && u.textContent.toLowerCase().includes(s)); u.classList.toggle('u2sh', !ok); if (ok && s) bh++; });
+        if (s && off(bx)) return;
+        const head = !!s && !!h3 && txt(h3).toLowerCase().includes(s); let bh = 0;
+        units.forEach(u => { const ok = !s || head || (u !== h3 && txt(u).toLowerCase().includes(s)); if (ok && s && u !== h3 && !off(u)) bh++; u.classList.toggle('u2sh', !ok); });
         if (h3 && bh) h3.classList.remove('u2sh');
         if (units[0] !== bx) bx.classList.toggle('u2sh', !!s && !bh); hit += bh; });
       g.classList.toggle('u2sh', !!s && !hit && !g.querySelector('summary').textContent.toLowerCase().includes(s));
@@ -14650,7 +14808,7 @@ async function u2Summary(r) {
   let path = '';
   if (tr0.length > 1) {
     const la = tr0.map(p => p[0]), lo = tr0.map(p => p[1]), k = Math.cos(la[0] * Math.PI / 180);
-    const x0 = Math.min(...lo), x1 = Math.max(...lo), y0 = Math.min(...la), y1 = Math.max(...la);
+    const x0 = amin(lo), x1 = amax(lo), y0 = amin(la), y1 = amax(la);   // v230: a ride of 150 000 points ran out of stack here
     const w = Math.max((x1 - x0) * k, 1e-6), h = Math.max(y1 - y0, 1e-6), s = Math.min(320 / w, 130 / h);
     const ox = (360 - w * s) / 2, oy = (170 - h * s) / 2, step = Math.max(1, Math.floor(tr0.length / 600));
     const pts = tr0.filter((_, i) => i % step === 0 || i === tr0.length - 1).map(p => [ox + (p[1] - x0) * k * s, oy + (y1 - p[0]) * s]);
