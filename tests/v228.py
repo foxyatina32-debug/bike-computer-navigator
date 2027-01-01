@@ -63,6 +63,8 @@ async def link(p):
             if 'corsproxy' in route.request.url: s.calls.append('corsproxy'); return   # takes the request and never answers
             return await super().handle(route)
     m = M(); m.fail.add('allorigins'); b, ctx, pg, log = await opened(p, 9804, m)
+    # Explicit opt-in: the public proxy timeout is relevant only when the user has enabled it.
+    await pg.evaluate("S.urlProxy = true; 0")
     await pg.evaluate("showTab('routes'); routeSeg('mine'); importInput('https://maps.app.goo.gl/AbCdEf'); 0"); await pg.wait_for_function("!document.getElementById('url-go').disabled", timeout=30000)
     r = await pg.evaluate("document.getElementById('url-stat').textContent"); check('9.1 a short Google link and a proxy that keeps silent: an answer in 20 s', 'corsproxy' in m.calls and 'сервер не ответил' in r, (r, m.calls[-3:])); await b.close()
     b, ctx, pg, log = await open_app(p, serve(9805) + '#import=%', Mocks()); await pg.wait_for_timeout(2500); r = await pg.evaluate("({ fix: !!GPS.fix, st: document.getElementById('url-stat').textContent })")
