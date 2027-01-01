@@ -59,10 +59,10 @@ async def main():
             { ...B, kind: 'gen', gsrc: 'built', name: 'GH', mix: [0, 8000, 12000, 0], scale: [17000, 0, 3000] }];
           const out = {}; for (const diff of ['easy', 'medium', 'hard', 'any']) { Gen.q = { type: 'loop', km: 20, dir: null, terrain: 'off', climb: 'any', diff }; Gen.me = me; Gen.items = it; Gen.st = { built: 'ok', osm: 'ok', mine: 'ok', rk: 'ok' }; genRenderList(); out[diff] = Gen.shown.map(x => x.name).join(' '); out[diff + 'T'] = document.getElementById('gen-list').textContent; out[diff + 'S'] = genSummary(Gen.q); }
           return out; }""")
-        check('3.1 easy: easy first, unknown next, hard ready ones left out, a hard built one last', r['easy'] == 'E U M GH', r['easy'])
+        check('3.1 easy: easy first, unknown next, hard ones left out — since build 230 a built one too — and said', r['easy'] == 'E U M' and 'Сложные маршруты скрыты: 2' in r['easyT'], r['easy'])
         check('3.2 hard: hard first, easy ready ones left out', set(r['hard'].split()[:2]) == {'H', 'GH'} and 'E' not in r['hard'].split(), r['hard'])
         check('3.3 moderate: moderate first, nothing left out', r['medium'].split()[0] == 'M' and len(r['medium'].split()) == 5, r['medium'])
-        check('3.4 said in the row and in the summary; «Неважно» changes nothing', 'сложный' in r['easyT'] and 'сложность неизвестна' in r['easyT'] and r['easyS'].endswith('лёгкий') and 'сложност' not in r['anyT'] and len(r['any'].split()) == 5, r)
+        check('3.4 said in the row and in the summary; «Неважно» changes nothing', 'сложный' in r['mediumT'] and 'сложность неизвестна' in r['easyT'] and r['easyS'].endswith('лёгкий') and 'сложност' not in r['anyT'] and len(r['any'].split()) == 5, r)
         # 4. the building
         r = await pg.evaluate("""() => { const o = (bike, diff, terrain) => { RO.bike = bike; RO.mode = 'bike'; return genOpts({ diff, terrain }).bike; }; const x = [o('xc', 'easy', 'off'), o('emtb', 'easy', 'mixed'), o('xc', 'medium', 'off'), o('xc', 'hard', 'off'), o('xc', 'any', 'off'), o('xc', undefined, 'off'), o('xc', 'easy', 'road'), o('city', 'easy', 'road')]; RO.bike = 'xc'; return x; }""")
         check('4.1 easy off the roads: the gravel profile; the rest: the chosen bike', r == ['gravel', 'gravel', 'xc', 'xc', 'xc', 'xc', 'xc', 'city'], r)

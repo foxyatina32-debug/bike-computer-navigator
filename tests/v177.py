@@ -62,7 +62,7 @@ async def main():
           const a = genItem({ kind: 'gen', name: 'A', line }, me), b = genItem({ kind: 'gen', name: 'B', line, ow: [{ at: 0, len: 900 }] }, me);
           return [genScore(q, a, me), genScore(q, b, me)]; })()""")
         check('5. the generator: a built route against a one-way way scores far worse (goes down the list)', r[1] - r[0] >= 80, r)
-        check('5b. and its line in the list says «⛔ против одностороннего»', "' · ⛔ ' + tr('против одностороннего')" in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dima', 'index.html'), encoding='utf-8').read())
+        check('5b. and its line in the list says «⛔ против одностороннего»', "⛔ ${tr('против одностороннего')}" in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dima', 'index.html'), encoding='utf-8').read())
         # ---- 6. the pre-ride card for any route
         await ctx.route('**/v1/forecast**', lambda r: r.fulfill(json={'hourly': {'time': [], 'temperature_2m': []}}, headers={'Access-Control-Allow-Origin': '*'}))
         await pg.evaluate("S.preRide = true; saveS(); setMode('bike', true); lsSet('gkey', '')")
