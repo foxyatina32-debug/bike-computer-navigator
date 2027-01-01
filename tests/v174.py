@@ -86,7 +86,7 @@ async def main():
         await pg.evaluate("window.__ov = overpass; overpass = () => new Promise(() => {}); Near.items = []; loadNear()"); await pg.wait_for_timeout(200)
         a = await pg.evaluate("document.getElementById('nr-status').textContent")
         await pg.clock.run_for(26000); await pg.wait_for_timeout(300)
-        z = await pg.evaluate("document.getElementById('nr-status').textContent"); await pg.evaluate("overpass = window.__ov")
+        z = await pg.evaluate("document.getElementById('nr-status').textContent"); await pg.evaluate("() => { overpass = window.__ov; }")
         check('5. «Трассы рядом», the servers silent: after 25 s why and «Обновить» (not endless)', '25 с' in z and 'Обновить' in z, [a, z])
         await b.close()
         b, ctx, pg, log = await open_app(p, url + '?lang=ru', Mocks())

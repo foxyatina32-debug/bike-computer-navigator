@@ -134,7 +134,7 @@ async def main():
         r = await pg.evaluate("({ st: document.getElementById('tr-status').textContent, can: !document.getElementById('tr-cancel').hidden, dis: document.getElementById('tr-load').disabled })")
         await pg.evaluate("document.getElementById('tr-cancel').click()"); await pg.wait_for_timeout(200)
         r2 = await pg.evaluate("({ st: document.getElementById('tr-status').textContent, can: !document.getElementById('tr-cancel').hidden, dis: document.getElementById('tr-load').disabled })")
-        await pg.evaluate("overpass = window.__ov")
+        await pg.evaluate("() => { overpass = window.__ov; }")
         check('5.8 loading trails: says it can take up to a minute, «Отменить» → cancelled, «Загрузить» works again', 'до минуты' in r['st'] and r['can'] and r['dis'] and r2['st'] == 'Отменено' and not r2['can'] and not r2['dis'], [r, r2])
         # 5.9 the offline download follows the map shown until a layer is picked there
         r = await pg.evaluate("""(() => { setBase('ihm_mtb_he'); const a = document.getElementById('dl-layer').value; setBase('ihm_mtb_en'); const b = document.getElementById('dl-layer').value;
