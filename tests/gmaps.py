@@ -34,6 +34,8 @@ async def main():
             return await pg.evaluate("l => routesFromInput(l).then(r => ({ name: r[0].name, a: r[0].coords[0], b: r[0].coords[r[0].coords.length - 1] }), e => ({ err: e.message }))", link)
         dir_full = 'https://www.google.com/maps/dir/32.09,34.88/32.1,34.9/@32.09,34.89,14z/data=!4m2!4m1!3e1'
         m.pages['api.allorigins.win/get'] = (json.dumps({'contents': '', 'status': {'url': dir_full, 'http_code': 200}}), 'application/json')
+        # v232: public services see a short link only when the rider has switched «Через прокси» on (audit231_proxy_privacy.py checks it off)
+        await pg.evaluate('S.urlProxy = true; 0')
         r = await imp('https://maps.app.goo.gl/AbCdEf123')
         check('short maps.app.goo.gl → expanded, route through its points', 'err' not in r and abs(r['b'][0] - 32.1) < 1e-6 and abs(r['b'][1] - 34.9) < 1e-6, r)
         m.pages['api.allorigins.win/get'] = (json.dumps({'contents': '', 'status': {'url': 'https://consent.google.com/m?continue=' + dir_full.replace('/', '%2F').replace(':', '%3A').replace(',', '%2C').replace('!', '%21').replace('@', '%40')}}), 'application/json')

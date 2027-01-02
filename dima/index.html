@@ -1825,7 +1825,7 @@ body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)} 
   <p class="note" id="dl-stat"></p>
   <h3>Обновление карт</h3>
   <label class="chk"><input type="checkbox" id="s-mapupd" checked> Проверять обновления при подключении к интернету</label>
-  <p class="note" style="margin:0 0 6px">Скачанные офлайн-карты старше 2 недель и области дорог старше 30 дней тихо обновляются, когда есть интернет (не во время записи поездки). Обычные карты и маршруты BRouter и так всегда свежие.</p>
+  <p class="note" style="margin:0 0 6px">Скачанные офлайн-карты старше 2 недель тихо обновляются; области дорог — только вручную, кнопкой ниже; проверка идёт, когда есть интернет (не во время записи поездки). Обычные карты и маршруты BRouter и так всегда свежие.</p>
   <div class="row"><button class="btn" id="mu-go">Проверить сейчас</button></div>
   <p class="note" id="mu-st"></p>
   <h3>Офлайн-маршрутизация</h3>
@@ -2429,6 +2429,7 @@ const Life = {
   // v231: what the page was loaded with — iPhone does not say why it closed a page; no places, no routes: counts and the name of the map
   more() { const p = [], t = f => { try { const x = f(); if (x) p.push(x); } catch {} };
     t(() => `открыто ${Math.round(performance.now() / 60000)} мин`); t(() => `слой ${String(baseKey).replace(/[^\w:-]/g, '').slice(0, 20)}`); t(() => `картинок ${document.images.length}`);
+    t(() => RoadDl.txt()); t(() => MU.running ? 'обновлялись карты' : '');   // v233
     t(() => RK.n || RK.on ? `каталог: ${RK.n} стр.${RK.on ? ', читался' : ''}` : ''); t(() => Gen.seq ? `поисков ${Gen.seq}, маршрутов ${Gen.items.length}` : '');
     return p.join(', '); },
   beat() { if (this.gone) return; this.save({ t: Date.now(), vis: document.visibilityState, ctx: this.ctx(), more: this.more(), closed: false, build: this.build }); },
@@ -2571,7 +2572,7 @@ async function graphResponseText(r, limit, ctl) {
   try {
     for (;;) {
       const { value, done } = await rd.read(); if (done) break;
-      n += value.byteLength; if (n > limit) { rd.cancel().catch(() => {}); throw tooLarge(); }
+      n += value.byteLength; RoadDl.got(n); if (n > limit) { rd.cancel().catch(() => {}); throw tooLarge(); }
       chunks.push(decoder.decode(value, { stream: true }));
     }
     chunks.push(decoder.decode()); return chunks.join('');
@@ -5414,6 +5415,53 @@ function graphRoute(G, points, bk, terrain, avoid) {
 const Graphs = { mem: new Map(), online: null, pending: new Set(), tail: Promise.resolve() };
 // Download and compact only one large graph at once, including manual/offline refresh jobs.
 function graphJob(fn) { const p = Graphs.tail.then(fn); Graphs.tail = p.then(() => {}, () => {}); return p; }
+// v233: every download of the road network — asked for by a route, an area saved by hand — is written down while it goes on: how long, how
+// much, and why it ended. The page that fell over in the middle of one is seen at the next start by the mark it left; the same download is not
+// begun again at once: half an hour after such an end, a minute after any other failure. An area found too big is not asked again in this run.
+const RoadDl = {
+  K: 'roadDl', P: 'roadStop', cur: null, last: '', big: [], alive: '', CRASH: 30 * 60e3, FAIL: 60e3,
+  mb: b => b >= 1048576 ? Math.round(b / 1048576) + ' МБ' : Math.round(b / 1024) + ' КБ',
+  got(b) { if (this.cur) this.cur.b = b; },
+  txt() { const c = this.cur; return c ? `дороги: грузились ${Math.round((Date.now() - c.t) / 1000)} с, ${this.mb(c.b)}` : this.last; },
+  // the reason in the journal: never the raw answer of the server — it may hold coordinates
+  say(e) { const m = String((e && e.message) || e).trim(); return /^[{[<]/.test(m) ? 'сервер дорог ответил ошибкой' : m.replace(/-?\d{1,3}\.\d{3,}/g, '…').slice(0, 120); },
+  drop() { try { const m = lsGet(this.K, null); if (!m || m.id === Life.id) localStorage.removeItem('velo:' + this.K); } catch {} },
+  async run(what, fn) {
+    const c = this.cur = { t: Date.now(), b: 0 }; lsSet(this.K, { t: c.t, id: Life.id, what }); Life.beat();
+    try { const r = await fn(); this.last = `дороги: загружено ${this.mb(c.b)}`; try { localStorage.removeItem('velo:' + this.P); } catch {} return r; }
+    catch (e) {
+      const off = isCancel(e), why = off ? 'больше не нужна: маршрут готов другим сервером или поиск остановлен' : this.say(e);
+      this.last = `дороги: прервана на ${this.mb(c.b)}${e && e.code ? ` ${e.code}` : ''}`;
+      (off ? (w, x) => ErrLog.add(w, x) : errLog)('загрузка дорог', Object.assign(new Error(`${what}: прервана — ${why}`), e && e.code ? { code: e.code } : {}));
+      if (!off && !(e && e.code === 'GRAPH_TOO_LARGE')) lsSet(this.P, { t: Date.now(), ms: this.FAIL, why });
+      throw e;
+    } finally { this.cur = null; this.drop(); Life.beat(); }
+  },
+  // not now: the last one was cut off a short while ago
+  hold() {
+    const now = Date.now(), m = lsGet(this.K, null); if (m && m.id && m.id !== Life.id && m.id !== this.alive) return { crash: true, why: 'приложение закрылось во время загрузки', till: now + this.CRASH };
+    const s = lsGet(this.P, null); return s && s.t <= now && now - s.t < s.ms ? { crash: !!s.crash, why: s.why, till: s.t + s.ms } : null;
+  },
+  paused(h) { return netErr('ROAD_PAUSE', `дороги недавно не догрузились (${h.why}) — повторю не раньше ${new Date(h.till).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}`); },
+  tooBig(bb) { return this.big.some(b => bb[0] <= b[0] && bb[1] <= b[1] && bb[2] >= b[2] && bb[3] >= b[3]); },
+  // at the start, once it is known how the last run ended: the mark of a copy that is no more → the journal and the pause
+  async check() {
+    const m = lsGet(this.K, null); if (!m || !m.id || m.id === Life.id) return;
+    const live = await Life.held(); if (live && live.has('velo-life:' + m.id)) { this.alive = m.id; return; }   // another tab is downloading
+    const e = Life.list()[0], why = e && e.t >= performance.timeOrigin - 1000 && Life.WHY[e.why] || 'приложение закрылось';
+    lsSet(this.P, { t: Date.now(), ms: this.CRASH, why: 'приложение закрылось во время загрузки', crash: true }); localStorage.removeItem('velo:' + this.K);
+    ErrLog.add('загрузка дорог', new Error(`${m.what || 'дороги'}: прервана — ${why}; повтор не раньше чем через ${this.CRASH / 60e3} мин`));
+  },
+  // what was downloaded for a route is kept on the phone before anything else is done with it: after a restart it is not downloaded again
+  AGE: 14 * 864e5,
+  async keep(bbox, data) { try { await DB.del('kv', 'roadLastM'); await DB.put('kv', { id: 'roadLast', data }); await DB.put('kv', { id: 'roadLastM', bbox, t: Date.now(), v: GRAPH_V }); } catch (e) { errLog('загрузка дорог: сохранение', e); } },
+  async kept(inside) {
+    try { const m = await DB.get('kv', 'roadLastM'); if (!m || !(m.v >= GRAPH_V) || Date.now() - m.t > this.AGE || !inside(m.bbox)) return null;
+      const d = await DB.get('kv', 'roadLast'); if (!d || !d.data) return null;
+      const g = makeGraph(d.data); Graphs.online = { bbox: m.bbox, G: g }; return g; } catch { return null; }
+  }
+};
+setTimeout(() => RoadDl.check().catch(() => {}), 5000);
 async function regionGraph(id) {
   if (Graphs.mem.has(id)) return Graphs.mem.get(id);
   const rec = await DB.get('regions', id); if (!rec) return null;
@@ -5453,21 +5501,26 @@ async function builtinRoute(points, bk, terrain, x = {}) {
     const cached = () => Graphs.online && inside(Graphs.online.bbox) ? Graphs.online.G : null;
     const waiting = () => [...Graphs.pending].find(pd => inside(pd.bbox));
     G = cached(); let pend = G ? null : waiting();
+    const held = RoadDl.hold(); if (!G && !pend && !(held && held.crash && navigator.onLine)) { G = await RoadDl.kept(inside); stopped(); if (!G) { G = cached(); pend = G ? null : waiting(); } }   // v233
     if (!G && !pend) {
       if (await reallyOffline()) throw new Error('нет интернета — встроенному движку нужны дороги из OpenStreetMap');   // v174
       stopped(); G = cached(); pend = G ? null : waiting(); // another caller may have started while the online check was pending
       if (!G && !pend) {
         const bb = bboxOf(points, 0.02);
         if (areaKm2(bb) > AREA_MAX) throw new Error('слишком дальний маршрут для встроенного движка — выберите BRouter');
+        if (held) throw RoadDl.paused(held);
+        if (RoadDl.tooBig(bb)) throw netErr('GRAPH_TOO_LARGE', 'Слишком много дорог для памяти телефона — уменьшите область маршрута');
         if (!x.quiet) toast('Загружаю дороги и тропы OSM…', 4000);
         const ctl = new AbortController(), pd = { bbox: bb, ctl, n: 0, done: false };
         Graphs.pending.add(pd);
         pd.p = graphJob(async () => {
           if (ctl.signal.aborted) throw cancelErr();
-          const j = await overpass(overpassGraphQuery(...bb, 90), null, false, ctl.signal);
-          if (ctl.signal.aborted) throw cancelErr();
-          const g = makeGraph(compactOverpass(j)); Graphs.online = { bbox: bb, G: g }; return g;
-        }).finally(() => { pd.done = true; Graphs.pending.delete(pd); });
+          return RoadDl.run('дороги для маршрута', async () => {
+            const d = compactOverpass(await overpass(overpassGraphQuery(...bb, 90), null, false, ctl.signal)); await RoadDl.keep(bb, d);
+            if (ctl.signal.aborted) throw cancelErr();
+            const g = makeGraph(d); Graphs.online = { bbox: bb, G: g }; return g;
+          });
+        }).catch(e => { if (e && e.code === 'GRAPH_TOO_LARGE') RoadDl.big.push(bb); throw e; }).finally(() => { pd.done = true; Graphs.pending.delete(pd); });
         pend = pd;
       }
     }
@@ -5820,7 +5873,10 @@ async function routeVia(points, o = curOpts(), x = {}) {
   catch (e) { if (isCancel(e) || (x.trails && !await findRegion(points).catch(() => null))) throw e;   // v220: the search of loops — the district's roads are not downloaded
     if (!x.quiet) toast('BRouter недоступен — считаю встроенным движком', 3500);
     try { return { ...await builtinRoute(points, bike, terrain, x), spare: true }; }   // v221 (R02): another engine than asked for — said on the card
-    catch (e2) { if (isCancel(e2) || !brDown(e)) throw e2; throw netErr(e.code || 'HTTP', `${genErr(e)}; встроенный движок: ${e2.message}`, { status: e.status }); } }
+    catch (e2) { if (isCancel(e2) || !brDown(e)) throw e2;
+      // v233: too many roads for the phone's memory, a pause after a download that was cut off, no answer — the cycling (never the car's) roads of the second server, marked
+      if (!x.avoid && !x.trails && !x.noRoads) try { return { ...await osrmRoute(points, 'bike', x.sig), roads: true }; } catch (e3) { if (isCancel(e3)) throw e3; }
+      throw netErr(e.code || 'HTTP', `${genErr(e)}; встроенный движок: ${e2.message}`, { status: e.status }); } }
 }
 // v225: «Поехали домой» — BRouter takes 11–25 s at times (once 36 s in all with its retries): not there in 4 s → the second server,
 // which answers in half a second, is asked too, and whichever comes first is ridden (by roads — marked, as any other replaced engine).
@@ -5833,7 +5889,7 @@ async function routeSoon(points, o, x = {}) {
   const mode = o.mode || 'bike', auto = o.engine === 'auto', avoid = x.avoid ? { avoid: x.avoid } : {};
   if (!navigator.onLine || !(auto || o.engine === 'brouter')) return routeVia(points, o, { quiet: true, ...avoid });
   const A = new AbortController(), B = new AbortController(), t0 = Date.now(), cap = x.cap || (auto ? SOON_CAP : SOON_HAND);
-  const main = routeVia(points, o, { quiet: true, sig: A.signal, ...avoid }), can = auto && !x.avoid;
+  const main = routeVia(points, o, { quiet: true, noRoads: true, sig: A.signal, ...avoid }), can = auto && !x.avoid;
   // the car's own first server is OSRM (with a Google map — Google): the other one is its spare
   const spare = () => mode === 'bike' ? osrmRoute(points, 'bike', B.signal).then(r => ({ ...r, roads: true }))
     : (mode === 'foot' ? osrmRoute(points, 'foot', B.signal) : gKey() && /^google/.test(baseKey) ? osrmRoute(points, 'car', B.signal) : brouterMode(points, 'car', { quiet: true, sig: B.signal })).then(r => ({ ...r, other: r.engine || true }));
@@ -6129,9 +6185,9 @@ $('#rg-go').onclick = async () => {
 // v173: download one region of roads (the button, or a new device bringing over what another one had); remembered in the account
 async function regionSave(...a) { const end = Busy.on('job', 'скачивание дорог', 600000); try { return await regionSave0(...a); } finally { end(); } }
 async function regionSave0(bb, id0, name0, mid) {
-  const data = await graphJob(async () => {
+  const data = await graphJob(() => RoadDl.run('область дорог', async () => {
     const j = await overpass(overpassGraphQuery(...bb, 180)); if (mid) mid(); return compactOverpass(j);
-  });
+  }));
   if (!data.ways.length) throw new Error('в области нет дорог');
   let name = name0 || `Область ${((bb[0] + bb[2]) / 2).toFixed(3)}, ${((bb[1] + bb[3]) / 2).toFixed(3)}`;
   if (!name0) try { const r = await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=${LANG === 'ru' ? 'ru,he' : GEO_LANG}&lat=${(bb[0] + bb[2]) / 2}&lon=${(bb[1] + bb[3]) / 2}`, {}, 8000); const a = r.address || {}; name = a.city || a.town || a.village || a.municipality || a.county || r.name || name; } catch {}
@@ -6272,7 +6328,7 @@ function rrRace(ps, cap = RR_CAP, grace = RR_GRACE) {
 // finish (`fin`, or back to the line only far ahead: `far`) — it leads back to the line near by, unless the route is by roads anyway.
 const RR_SPARE = 2500;
 function rrWays(r, jobs, o) {
-  const main = jobs.map(j => routeVia(j.pts, o, { quiet: true, avoid: j.avoid, timeout: RR_REQ }));
+  const main = jobs.map(j => routeVia(j.pts, o, { quiet: true, noRoads: true, avoid: j.avoid, timeout: RR_REQ }));
   if ((o.mode || 'bike') !== 'bike' || o.engine !== 'auto' || !navigator.onLine) return { jobs, ps: main };
   const roads = engFlags(r).roads || o.terrain === 'road' || !!(BIKES[o.bike] || {}).paved, extra = jobs.filter(j => !j.avoid && (roads || !(j.fin || j.far))).map(j => ({ ...j, spare: true }));
   const inTime = Promise.race([Promise.any(main).then(() => true, () => false), pause(RR_SPARE).then(() => false)]);
@@ -8135,17 +8191,16 @@ $('#ab-go').onclick = async () => {
       if (gv.length) { /* Google answered — its variants are enough */ } else {
       // No BRouter (no internet / server down): one variant from the built-in engine.
       const o = { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: 'builtin' };
-      const out = await routeVia([AB.a, AB.b], o, { quiet: true });
-      let legs = [{ ...out, prof: 'встроенный движок', spare: true }];
+      const out = await abSpare([AB.a, AB.b], o);
+      let legs = [out];
       if (AB.kind === 'loop') {
         const mid = out.coords[Math.floor(out.coords.length / 2)];
-        const back = await routeVia([AB.b, AB.a], o, { quiet: true, avoid: [[mid[0], mid[1], 120]] }).catch(() => routeVia([AB.b, AB.a], o, { quiet: true }));
-        legs.push({ ...back, prof: 'встроенный движок', spare: true });
+        legs.push(await (out.roads ? abSpare([AB.b, AB.a], o) : abSpare([AB.b, AB.a], o, { avoid: [[mid[0], mid[1], 120]] }).catch(() => abSpare([AB.b, AB.a], o))));
       }
       legs = legs.map(l => ({ ...l, distance: l.distance || cumDist(l.coords).pop() }));
       if (stale()) return;
       vars.push(abJoin(legs));
-      toast('BRouter недоступен — один вариант от встроенного движка', 4000);
+      toast(legs.some(l => l.roads) ? '⚠ ' + ROADS_WARN() : 'BRouter недоступен — один вариант от встроенного движка', 6000);
     } }
     if (stale()) return;
     vars.sort((x, y) => (abRate(x) === AB.diff ? 0 : 1) - (abRate(y) === AB.diff ? 0 : 1) || x.distance - y.distance);
@@ -8174,8 +8229,13 @@ async function abViaRoute(via) {
   if (curMode() !== 'bike') { const o = curOpts(), r = await routeVia(pts, { ...o, engine: o.engine === 'google' ? 'auto' : o.engine }, { quiet: true }), c = r.coords;
     return { ...r, distance: r.distance || cumDist(c).pop(), ascent: r.ascent ?? (c.some(p => p[2] != null) ? ascentOf(c) : null), prof: r.engine, scale: null }; }
   try { return abJoin(await Promise.all(pts.slice(1).map((p, i) => abLeg(pts[i], p, AB_PROF[AB.terr][AB.diff], 0)))); }
-  catch (e) { const r = await routeVia(pts, { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: 'builtin' }, { quiet: true });
-    return abJoin([{ ...r, distance: r.distance || cumDist(r.coords).pop(), prof: 'встроенный движок', spare: true }]); }
+  catch (e) { const r = await abSpare(pts, { bike: AB_BIKE[AB.diff], terrain: AB.terr, engine: 'builtin' });
+    return abJoin([{ ...r, distance: r.distance || cumDist(r.coords).pop() }]); }
+}
+// v233: BRouter is silent — the built-in engine; the roads are too many for it or did not come — the cycling roads of the second server, marked so
+async function abSpare(pts, o, x = {}) {
+  try { return { ...await routeVia(pts, o, { quiet: true, ...x }), prof: 'встроенный движок', spare: true }; }
+  catch (e) { if (isCancel(e) || x.avoid || !navigator.onLine) throw e; try { return { ...await osrmRoute(pts, 'bike'), prof: 'велосипед · только дороги', roads: true }; } catch { throw e; } }
 }
 async function abMore() {
   if (!AB.vars.length || AB.moreBusy || AB.busy) return;
@@ -9870,7 +9930,7 @@ $('#act-file').onchange = Busy.wrap('job', 'импорт тренировок', 
 
 // ---- backup: all rides, routes and settings in one file ----
 /* ---- Backup: one file with rides, routes and settings through the share menu (the rider chooses where) ---- */
-const BK_SKIP = ['ui2force', 'onbforce', 'sumforce', 'offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'repOff', 'repFrom', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts', 'errlog'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
+const BK_SKIP = ['ui2force', 'onbforce', 'sumforce', 'offHave', 'offSkip', 'newdevDone', 'gsess', 'gsess2', 'repOff', 'repFrom', 'activeNav', 'navLeft', 'updTried', 'updatedFrom', 'lastBackup', 'bkNag', 'view', 'zoom', 'acct', 'sync', 'fbcfg', 'syncOwn', 'syncLast', 'life', 'restarts', 'roadDl', 'roadStop', 'errlog'];   // v195: life, restarts — this phone's restart log, not a setting (the heartbeat changes it every 5 s)   // acct: sign-in tokens — never in a file
 const BK_KEYS = ['gkey', 'tfkey', 'mapykey', 'worker', 'lastFix'];   // v172 (audit 3): your proxy's address holds its access key; the last position is not needed   // personal API keys: not written into the file (it may be sent to someone)
 try { localStorage.removeItem('velo:bkNag'); } catch {}
 async function makeBackupFile() {
@@ -10109,7 +10169,7 @@ const Acct = {
 // What goes to the account: rides, routes, own sections of way, and the settings (localStorage, as in the backup file — here
 // with the map keys too: the account is private). Each item is one document users/{uid}/items/{id}, the newest version wins.
 // Big rides are gzipped and split into parts of 700 KB (a Firestore document holds at most 1 MB).
-const SYNC_SKIP = ['repOff', 'repFrom', 'offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList', 'errlog'];
+const SYNC_SKIP = ['repOff', 'repFrom', 'offHave', 'offSkip', 'newdevDone', 'acct', 'sync', 'fbcfg', 'lastFix', 'sgrp', 'currentRide', 'mapUpdAt', 'mapUpdLast', 'roadDl', 'roadStop', 'placePrev', 'gUse', 'syncOwn', 'syncLast', 'placeList', 'errlog'];
 const Sync = {
   busy: false, again: false, t: null, err: '', CH: 700000, MAX_BYTES: 50e6,
   meta() { const m = lsGet('sync', null); return m && m.items ? m : { items: {}, at: 0 }; },
@@ -11551,7 +11611,7 @@ const genErr = e => brBusy(e) ? PR3('сервер маршрутов сейча�
   : brNet(e) ? PR3('нет связи с сервером маршрутов', 'no connection to the route server', 'אין חיבור לשרת המסלולים')
   : brHung(e) ? PR3('сервер маршрутов не отвечает', 'the route server does not answer', 'שרת המסלולים לא עונה')
   : brBad(e) ? PR3('сервер маршрутов прислал непонятный ответ', 'the route server sent a broken answer', 'שרת המסלולים שלח תשובה פגומה') : (e && e.message) || String(e);
-const ROADS_WARN = () => PR3('сервер троп не ответил — построено только по дорогам', 'the trail server did not answer — built on roads only', 'שרת השבילים לא ענה — נבנה בכבישים בלבד');
+const ROADS_WARN = () => PR3('сервер троп не ответил — построено только по дорогам, велосипедный маршрут: покрытие может смениться на асфальт, возможны машины', 'the trail server did not answer — built on roads only, for a bicycle: the surface may change to asphalt, with cars', 'שרת השבילים לא ענה — נבנה בכבישים בלבד, לאופניים: המשטח עשוי להשתנות לאספלט, ייתכנו מכוניות');
 const SPARE_WARN = () => PR3('сервер троп не ответил — построено встроенным движком', 'the trail server did not answer — built by the built-in engine', 'שרת השבילים לא ענה — נבנה במנוע המובנה');
 // v221 (audit R02): the one warning about a route that did not come from the engine and the profile asked for. Every way a route is
 // built passes the marks on (genGot), every place that shows it, starts it or saves it says so (engWarn).
@@ -12747,6 +12807,7 @@ async function runMapUpdate(manual) {
   if (MU.running) return;
   if (!navigator.onLine) { if (manual) $('#mu-st').textContent = 'Нет интернета — проверю, когда появится связь.'; return; }
   if (!manual && (S.mapUpdates === false || Ride.status === 'rec' || Date.now() - lsGet('mapUpdAt', 0) < 6 * 3600e3)) return;
+  if (!manual) lsSet('mapUpdAt', Date.now());   // v233: at the beginning — a check cut off half-way is not begun again at every start; the pictures it has renewed are saved one by one
   MU.running = true; MU.cancel = false; $('#mu-go').disabled = true; $('#mu-st').textContent = 'Проверяю обновления карт…';
   let tUpd = 0, tSame = 0, tFail = 0, rUpd = 0, rFail = 0;
   try {
@@ -12776,13 +12837,14 @@ async function runMapUpdate(manual) {
       };
       await Promise.all([worker(), worker(), worker()]);
     }
-    // Road & trail areas for offline routing: one old area per automatic check (Overpass is a shared free service).
-    const regs = (await DB.all('regionsMeta')).filter(r => Date.now() - r.created > REGION_MAX_AGE || !(r.v >= GRAPH_V)).sort((a, b) => (a.v || 0) - (b.v || 0) || a.created - b.created);   // v174: areas without the closed points first
-    for (const m of regs.slice(0, manual ? 3 : 1)) {
+    // Road & trail areas for offline routing. v233: only by hand — by itself an old area was downloaded again at every start the page did
+    // not live through, up to hundreds of MB taken apart in memory; the saved one goes on working as it is.
+    const regs = !manual ? [] : (await DB.all('regionsMeta')).filter(r => Date.now() - r.created > REGION_MAX_AGE || !(r.v >= GRAPH_V)).sort((a, b) => (a.v || 0) - (b.v || 0) || a.created - b.created);   // v174: areas without the closed points first
+    for (const m of regs.slice(0, 3)) {
       if (MU.cancel || !navigator.onLine) break;
       try {
         $('#mu-st').textContent = `Обновляю дороги и тропы: «${m.name}»…`;
-        const data = await graphJob(async () => compactOverpass(await overpass(overpassGraphQuery(...m.bbox, 180))));
+        const data = await graphJob(() => RoadDl.run('область дорог', async () => compactOverpass(await overpass(overpassGraphQuery(...m.bbox, 180)))));
         if (!data.ways.length) throw new Error('пусто');
         const bytes = data.lat.length * 16 + data.ways.reduce((s, w) => s + w.n.length * 4 + 60, 0);
         await DB.put('regions', { id: m.id, data }); await DB.put('regionsMeta', { ...m, created: Date.now(), nodes: data.lat.length, ways: data.ways.length, bytes, v: GRAPH_V });
@@ -13551,12 +13613,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '232';
+const APP_BUILD = '233';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2027-01-01', APP_NEWS = "Каталог Rochvim Kavuh читается легче для памяти телефона — после поиска и понемногу в день; его кольца больше не записываются как «из точки в точку», а сложность видна у большего числа маршрутов; журнал перезапусков подробнее";
+const APP_DATE = '2027-01-02', APP_NEWS = "Скачанные дороги больше не обновляются сами, а прерванная загрузка не начинается заново при каждом запуске; если сервер троп молчит, а дорог вокруг слишком много, строится велосипедный маршрут по дорогам с предупреждением о покрытии; после «Стоп» навигация не включается сама, SOS есть в голосовой панели; журнал перезапусков показывает загрузку дорог";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { born: Date.now(), pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
