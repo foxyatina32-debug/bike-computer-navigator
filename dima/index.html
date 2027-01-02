@@ -1225,6 +1225,10 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 /* v204 (audit): on iPhone the page can be zoomed with two fingers again (no user-scalable=no); no text smaller than 12 px;
    a double tap on a button is a tap, not a zoom; the labels under the ride numbers cut with «…» instead of pushing the row */
 button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipulation}
+/* v234: what is being pressed lights up (see Press in the script): one frame over everything, it takes no touches and moves nothing */
+#press{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;opacity:0;visibility:hidden;box-sizing:border-box;border:2px solid rgba(255,255,255,.95);background:rgba(255,255,255,.36);box-shadow:0 0 0 1px rgba(15,23,42,.45);transition:opacity .22s ease-out,visibility 0s .22s}
+#press.dk{border-color:rgba(15,23,42,.85);background:rgba(15,23,42,.3);box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+#press.on{opacity:1;visibility:visible;transition:none}
 .mini .c span{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* the label takes the cell's width and does not widen it */
 .mini .ma{width:0;min-width:100%}   /* the line under the numbers neither: at 12 px it made the number columns equal, and «10:12» shrank */
 .wk span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -4487,6 +4491,44 @@ $('#z-in').onclick = () => N3.map ? n3Zoom(1) : map.zoomIn();
 // Keys on a computer: Space — start / pause, + / − — zoom, C — my place, Esc — back to the map.
 // v230 (audit 229): on a button reached with Tab Space presses that button (on «SOS» it started recording)
 let kbTab = false; document.addEventListener('pointerdown', () => { kbTab = false; }, true); document.addEventListener('keydown', e => { if (e.key === 'Tab') kbTab = true; }, true);
+// v234: the phone's own tap highlight is off in the app and only three kinds of buttons answered a finger, so a press was not seen. Now whatever can
+// be pressed — a button, a tab, a tick, a card of a list, a number of the ride, a place on the map — lights up at the touch and stays lit at least
+// 0.2 s, however short the tap and even when the button is drawn anew or its screen closes at once. A scroll that begins on a card puts it out.
+const Press = {
+  MIN: 200, el: null, at: 0, tm: 0, wait: 0, safe: 0,
+  SEL: 'button, a[href], summary, select, label, [role="button"], input[type="checkbox"], input[type="radio"], input[type="button"]',
+  TYPE: 'textarea, canvas, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="button"])',
+  find(t) {
+    for (let n = t && t.nodeType === 1 ? t : t && t.parentElement; n && n !== document.body; n = n.parentElement) {
+      if (!(n instanceof HTMLElement)) continue;   // a line of a route on the map is not a button; an icon — its button is further up
+      if (n.matches(this.TYPE) || n.id === 'u2-stop') return null;   // «Стоп» shows its own second of holding
+      const hit = n.matches(this.SEL) || typeof n.onclick === 'function' || (getComputedStyle(n).cursor === 'pointer' && getComputedStyle(n.parentElement).cursor !== 'pointer');
+      if (!hit) continue;
+      if (n.disabled || n.getAttribute('aria-disabled') === 'true') return null;
+      if (n.matches('label') && n.querySelector(this.TYPE)) return null;
+      const b = n.getBoundingClientRect(); return b.width * b.height > innerWidth * innerHeight * .45 ? null : n;   // the backdrop of a window, the map
+    }
+    return null;
+  },
+  show(n) {
+    let { left: l, top: t, right: r, bottom: b } = n.getBoundingClientRect(); const c = getComputedStyle(n);
+    for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const q = p.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); r = Math.min(r, q.right); b = Math.min(b, q.bottom); }   // only the part that is seen
+    if (r - l < 4 || b - t < 4) return;
+    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'press'; this.el.setAttribute('aria-hidden', 'true'); document.body.appendChild(this.el); }
+    const k = (c.color.match(/[\d.]+/g) || [255, 255, 255]).map(Number), s = this.el.style;
+    this.el.classList.toggle('dk', k[0] * .3 + k[1] * .59 + k[2] * .11 < 128);   // dark letters mean a light button: it gets darker
+    s.width = r - l + 'px'; s.height = b - t + 'px'; s.transform = `translate(${l}px,${t}px)`; s.borderRadius = parseFloat(c.borderTopLeftRadius) ? c.borderRadius : '8px';
+    this.el.classList.add('on'); this.at = Date.now(); clearTimeout(this.tm); clearTimeout(this.safe); this.safe = setTimeout(() => this.off(), 3000);
+  },
+  off() { clearTimeout(this.tm); clearTimeout(this.safe); if (this.el) this.el.classList.remove('on'); },
+  down(e) {
+    if (e.isPrimary === false || e.button > 0) return; clearTimeout(this.wait); this.wait = 0; const n = this.find(e.target); if (!n) return;
+    if (n.matches('button, [role="button"]')) this.show(n); else { this.next = n; this.wait = setTimeout(() => { this.wait = 0; this.show(n); }, 60); }   // a card: it may be the start of a scroll
+  },
+  up() { if (this.wait) { clearTimeout(this.wait); this.wait = 0; this.show(this.next); } this.next = null; clearTimeout(this.tm); this.tm = setTimeout(() => this.off(), Math.max(0, this.at + this.MIN - Date.now())); },
+  cancel() { clearTimeout(this.wait); this.wait = 0; this.next = null; this.off(); }
+};
+for (const [k, f] of [['pointerdown', 'down'], ['pointerup', 'up'], ['pointercancel', 'cancel']]) addEventListener(k, e => { try { Press[f](e); } catch {} }, { capture: true, passive: true });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
@@ -13613,12 +13655,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '233';
+const APP_BUILD = '234';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2027-01-02', APP_NEWS = "Скачанные дороги больше не обновляются сами, а прерванная загрузка не начинается заново при каждом запуске; если сервер троп молчит, а дорог вокруг слишком много, строится велосипедный маршрут по дорогам с предупреждением о покрытии; после «Стоп» навигация не включается сама, SOS есть в голосовой панели; журнал перезапусков показывает загрузку дорог";
+const APP_DATE = '2027-01-02', APP_NEWS = "Нажатие теперь видно: кнопка, вкладка, галочка, карточка или место на карте подсвечиваются, когда вы их касаетесь";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { born: Date.now(), pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);
