@@ -1,7 +1,7 @@
 # v233: the road network on the phone. 1 — old saved areas are not downloaded again by themselves, a check cut off is not begun anew at every start;
 # 2 — a download that was cut off: the reason in the journal, a pause, no second one at once; 3 — what was downloaded is kept over a restart;
 # 4 — too many roads / no roads: the CYCLING roads of the second server, said so, never the car's; 5 — «Из точки в точку» too. Parts: python v233.py update stop keep spare ab
-import asyncio, json, sys
+import asyncio, json, os, sys
 from harness import serve, Mocks, open_app
 from playwright.async_api import async_playwright
 RES = []
@@ -28,9 +28,13 @@ class Net(Mocks):   # the road network: what it answers (None — keeps silent),
         return await super().handle(route)
     def osrm(s, kind): return sum(f'/routed-{kind}/' in u for u in s.calls)
 async def again(pg, extra=0):   # the app is started anew: the same phone, the same storage
+    # WebKit reports a request cut off by the page's own reload as a page error «… due to access control checks»: not an error of the app.
+    # Only those that come during this very reload are left out; at any other moment the same message fails the test
+    E = pg._log['errors']; n = len(E)
     await pg.reload(); await pg.wait_for_function('window.__appReady === true', timeout=20000); await pg.wait_for_timeout(800 + extra)
+    if os.environ.get('VELO_BROWSER') == 'webkit': E[n:] = [e for e in E[n:] if 'due to access control checks' not in e]
 async def start(p, port, m, **k):
-    u = serve(port); b, ctx, pg, log = await open_app(p, u, m, storage=ST, **k); pg._u = u; return b, ctx, pg, log
+    u = serve(port); b, ctx, pg, log = await open_app(p, u, m, storage=ST, **k); pg._u = u; pg._log = log; return b, ctx, pg, log
 ROUTE = "async () => { try { const r = await routeVia(" + A + ", " + O + ", { quiet: true }); return { eng: r.engine, roads: !!r.roads, spare: !!r.spare, warn: engWarn(r), n: r.coords.length }; } catch (e) { return { err: e.message, code: e.code || '' }; } }"
 JRN = "() => ErrLog.list().filter(x => x.w === 'загрузка дорог').map(x => x.m)"
 OLD = "async () => { await DB.put('regionsMeta', { id: 'r1', name: 'Тест', bbox: [32, 34.8, 32.046, 34.846], created: Date.now() - 40 * 864e5, nodes: 1, ways: 1, bytes: 1, v: 2 }); localStorage.removeItem('velo:mapUpdAt'); return 1; }"
