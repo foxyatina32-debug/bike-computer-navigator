@@ -1225,6 +1225,9 @@ body.sun:not(.md) .nv-lanes i { background: rgba(15, 23, 42, .08); color: var(--
 /* v204 (audit): on iPhone the page can be zoomed with two fingers again (no user-scalable=no); no text smaller than 12 px;
    a double tap on a button is a tap, not a zoom; the labels under the ride numbers cut with «…» instead of pushing the row */
 button,a,summary,label,select,.btn,.chip,.seg,.tabs button{touch-action:manipulation}
+#rg-list .btn{min-width:44px;min-height:44px}   /* v235: the saved roads — the buttons under the text */
+#rg-list .item{grid-template-columns:1fr}
+#rg-list .item .a{grid-column:1;grid-row:auto;max-width:none;justify-content:flex-start;margin-top:6px}
 /* v234: what is being pressed lights up (see Press in the script): one frame over everything, it takes no touches and moves nothing */
 #press{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;opacity:0;visibility:hidden;box-sizing:border-box;border:2px solid rgba(255,255,255,.95);background:rgba(255,255,255,.36);box-shadow:0 0 0 1px rgba(15,23,42,.45);transition:opacity .22s ease-out,visibility 0s .22s}
 #press.dk{border-color:rgba(15,23,42,.85);background:rgba(15,23,42,.3);box-shadow:0 0 0 1px rgba(255,255,255,.5)}
@@ -1838,12 +1841,18 @@ body.md.mdk:is(.u2r,.u2g) #navb:not(.off) #nv-icon svg{color:var(--accent-ink)} 
   <p class="note" id="rg-est"></p>
   <button class="btn pri" id="rg-go">Скачать дороги и тропы видимой области</button>
   <p class="note" id="rg-stat"></p>
-  <div class="list" id="rg-list"></div>
   <h3 data-pro>Свои офлайн-карты (MBTiles)</h3>
   <label class="btn" for="mb-file">Загрузить .mbtiles</label>
   <input type="file" id="mb-file" hidden>
   <div class="list" id="mb-list" style="margin-top:10px"></div>
   <p class="note">Растровые MBTiles (PNG/JPG/WebP), например из MOBAC. Векторные не поддерживаются. Для защиты памяти на iPhone один файл — до 100 МБ; большие карты лучше разделять на районы.</p>
+  </div>
+  <!-- v235: the roads saved earlier are used when the route server is silent — so they are seen here again, with the day, and can be renewed or removed -->
+  <div id="rg-box" class="sbox" hidden>
+  <h3>Сохранённые дороги и тропы</h3>
+  <p class="note" style="margin:0 0 6px">По ним строится маршрут, когда сервер маршрутов не отвечает. Сами они не обновляются.</p>
+  <p class="note" id="rg-upd" role="status"></p>
+  <div class="list" id="rg-list"></div>
   </div>
   <h3>Хранилище</h3>
   <p class="note" id="st-quota"></p>
@@ -2432,7 +2441,8 @@ const Life = {
     return p.join(' · ') || 'карта'; },
   // v231: what the page was loaded with — iPhone does not say why it closed a page; no places, no routes: counts and the name of the map
   more() { const p = [], t = f => { try { const x = f(); if (x) p.push(x); } catch {} };
-    t(() => `открыто ${Math.round(performance.now() / 60000)} мин`); t(() => `слой ${String(baseKey).replace(/[^\w:-]/g, '').slice(0, 20)}`); t(() => `картинок ${document.images.length}`);
+    t(() => `открыто ${Math.round(performance.now() / 60000)} мин`); t(() => `слой ${String(baseKey).replace(/[^\w:-]/g, '').slice(0, 20)}`); t(() => N3.map ? `навигация 3D${N3.kind === 'off' ? ' офлайн' : ''}${N3.ready ? '' : ', загружалась'}` : N3.busy ? 'навигация 3D, загружалась' : Nav.route ? 'навигация 2D' : '');   // v235
+    t(() => { let b = 0; for (const i of document.images) b += i.naturalWidth * i.naturalHeight * 4; return `картинок ${document.images.length} (${Math.round(b / 1048576)} МБ)`; });
     t(() => RoadDl.txt()); t(() => MU.running ? 'обновлялись карты' : '');   // v233
     t(() => RK.n || RK.on ? `каталог: ${RK.n} стр.${RK.on ? ', читался' : ''}` : ''); t(() => Gen.seq ? `поисков ${Gen.seq}, маршрутов ${Gen.items.length}` : '');
     return p.join(', '); },
@@ -2948,6 +2958,15 @@ const CachedTileLayer = L.TileLayer.extend({
   }
 });
 const tileLayers = {};
+// v235: under the 3D navigation the flat map was only hidden: it went on asking for pictures nobody saw (Google's count against the key's monthly
+// allowance) and keeping them in memory. Once the 3D map has drawn itself the flat one lets its pictures go and asks for no new ones; the layers
+// stay chosen, and its pictures come back the moment 3D ends, whatever ended it. Only the big map: the small ones in the cards have their own layers.
+const Flat = { off: false,
+  set(off) {
+    if (this.off === off) return; this.off = off;
+    map.eachLayer(l => { if (!(l instanceof L.GridLayer)) return; try { if (off) l._removeAllTiles(); else { l._resetView(); if (l._credit && !l.options.traffic) l._credit(); } } catch (e) { errLog('плоская карта', e); } });
+  } };
+{ const upd = L.GridLayer.prototype._update; L.GridLayer.include({ _update(c) { if (Flat.off && this._map === map) return; return upd.call(this, c); } }); }
 // Google Maps 2D tiles (official Map Tiles API). The user's own API key is kept only on this phone.
 // A session is created per style (day / night) and reused until it expires (~2 weeks).
 const G_NIGHT = [
@@ -3011,7 +3030,7 @@ const GoogleLayer = L.TileLayer.extend({
   },
   // Google requires its data attribution on screen; fetched for the visible area.
   async _credit() {
-    if (!this._s || !this._map) return; clearTimeout(this._ct);
+    if (!this._s || !this._map || Flat.off) return; clearTimeout(this._ct);
     this._ct = setTimeout(async () => {
       try {
         const b = this._map.getBounds(), z = Math.round(this._map.getZoom());
@@ -5472,10 +5491,10 @@ const RoadDl = {
     const c = this.cur = { t: Date.now(), b: 0 }; lsSet(this.K, { t: c.t, id: Life.id, what }); Life.beat();
     try { const r = await fn(); this.last = `дороги: загружено ${this.mb(c.b)}`; try { localStorage.removeItem('velo:' + this.P); } catch {} return r; }
     catch (e) {
-      const off = isCancel(e), why = off ? 'больше не нужна: маршрут готов другим сервером или поиск остановлен' : this.say(e);
+      if (isCancel(e)) { this.last = `дороги: загрузка не понадобилась, ${this.mb(c.b)}`; throw e; }   // v235: the route came from another server or the search was stopped — not a failure, not in the journal
       this.last = `дороги: прервана на ${this.mb(c.b)}${e && e.code ? ` ${e.code}` : ''}`;
-      (off ? (w, x) => ErrLog.add(w, x) : errLog)('загрузка дорог', Object.assign(new Error(`${what}: прервана — ${why}`), e && e.code ? { code: e.code } : {}));
-      if (!off && !(e && e.code === 'GRAPH_TOO_LARGE')) lsSet(this.P, { t: Date.now(), ms: this.FAIL, why });
+      const why = this.say(e); errLog('загрузка дорог', Object.assign(new Error(`${what}: прервана — ${why}`), e && e.code ? { code: e.code } : {}));
+      if (!(e && e.code === 'GRAPH_TOO_LARGE')) lsSet(this.P, { t: Date.now(), ms: this.FAIL, why });
       throw e;
     } finally { this.cur = null; this.drop(); Life.beat(); }
   },
@@ -5509,6 +5528,7 @@ async function regionGraph(id) {
   const rec = await DB.get('regions', id); if (!rec) return null;
   const G = makeGraph(rec.data); Graphs.mem.clear(); Graphs.mem.set(id, G); return G;
 }
+const regDate = t => new Date(t || 0).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }), regOld = r => !(Date.now() - r.created <= REGION_MAX_AGE);
 async function findRegion(points) {
   const regs = await DB.all('regionsMeta');
   return regs.find(r => points.every(p => p[0] >= r.bbox[0] && p[0] <= r.bbox[2] && p[1] >= r.bbox[1] && p[1] <= r.bbox[3]));
@@ -5536,8 +5556,8 @@ function graphWait(pd, sig) {
 async function builtinRoute(points, bk, terrain, x = {}) {
   const stopped = () => { if (x.sig && x.sig.aborted) throw cancelErr(); };
   stopped(); const reg = await findRegion(points); stopped();
-  let G, src;
-  if (reg) { G = await regionGraph(reg.id); src = 'офлайн-область «' + reg.name + '»'; }
+  let G, src, odate = '';
+  if (reg) { G = await regionGraph(reg.id); src = `офлайн-область «${reg.name}» от ${regDate(reg.created)}`; if (regOld(reg)) odate = new Date(reg.created || 0).toISOString().slice(0, 10); }   // v235: how old the roads are
   else {
     const inside = b => points.every(p => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3]);
     const cached = () => Graphs.online && inside(Graphs.online.bbox) ? Graphs.online.G : null;
@@ -5570,7 +5590,7 @@ async function builtinRoute(points, bk, terrain, x = {}) {
     src = 'данные OSM онлайн';
   }
   stopped(); const r = graphRoute(G, points, bk, terrain, x.avoid);
-  return { ...r, ascent: null, engine: `Встроенный · ${BIKES[bk].name} · ${TERRAINS[terrain]} · ${src}` };
+  return { ...r, ascent: null, engine: `Встроенный · ${BIKES[bk].name} · ${TERRAINS[terrain]} · ${src}`, ...(odate ? { odate } : {}) };
 }
 // v166: the climb counted from the line's own heights, as everywhere else (BRouter's figure only when the line has none)
 function brAscent(f, pr) { const c = f.geometry.coordinates; return c.filter(x => x[2] != null).length > 1 ? ascentOf(c.map(x => [x[1], x[0], x[2]])) : pr['filtered ascend'] != null ? +pr['filtered ascend'] : null; }
@@ -6239,12 +6259,23 @@ async function regionSave0(bb, id0, name0, mid) {
   Off.addRoad({ id, name, bbox: bb });
   return { id, name, data, bytes };
 }
-let regionLayer = null;
+let regionLayer = null, regionBusy = '';
+// v235: a saved area downloaded anew by hand; when it does not come, the one on the phone stays as it was
+async function regionRenew(r) {
+  const st = $('#rg-upd'); if (regionBusy) return;
+  if (!navigator.onLine) { st.textContent = 'Нет интернета — обновить можно, когда появится связь.'; return; }
+  regionBusy = r.id; st.textContent = `Обновляю «${r.name}»… (до 1–2 минут)`; renderRegions();
+  try { await regionSave(r.bbox, r.id, r.name); Graphs.mem.delete(r.id); st.textContent = `«${r.name}»: дороги и тропы обновлены.`; }
+  catch (e) { st.textContent = `«${r.name}»: не обновились — ${e.name === 'AbortError' ? 'сервер не ответил' : RoadDl.say(e)}. Прежние остались на телефоне.`; }
+  finally { regionBusy = ''; renderRegions(); }
+}
 async function renderRegions() {
-  let list; try { list = (await DB.allStrict('regionsMeta')).sort((a, b) => b.created - a.created); } catch (e) { errLog('хранилище: области', e); dbFail($('#rg-list'), 'офлайн-области', renderRegions); return; }
-  $('#rg-list').innerHTML = list.length ? list.map(r => `<div class="item"><span class="t">${esc(r.name)}</span><span class="s">${Math.round(areaKm2(r.bbox))} км² · ${r.ways.toLocaleString(LOC)} дорог/троп · ≈${Math.max(1, Math.round(r.bytes / 1048576))} МБ · ${new Date(r.created).toLocaleDateString(LOC)}</span><span class="a"><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}" aria-label="${esc(tr('Удалить') + ': ' + r.name)}">×</button></span></div>`).join('') : '<div class="empty">Нет скачанных областей. Без них офлайн можно ехать по сохранённым маршрутам, но не строить новые.</div>';
+  let list; try { list = (await DB.allStrict('regionsMeta')).sort((a, b) => b.created - a.created); } catch (e) { errLog('хранилище: области', e); $('#rg-box').hidden = false; dbFail($('#rg-list'), 'офлайн-области', renderRegions); return; }
+  $('#rg-box').hidden = !list.length; const dis = regionBusy ? ' disabled' : '';
+  $('#rg-list').innerHTML = list.map(r => `<div class="item"><span class="t">${esc(r.name)}</span><span class="s">${regOld(r) ? '⚠ ' : ''}от ${regDate(r.created)}${regOld(r) ? ' — давно, лучше обновить' : ''} · ${Math.round(areaKm2(r.bbox))} км² · ≈${Math.max(1, Math.round(r.bytes / 1048576))} МБ</span><span class="a"><button class="btn sm pri" data-upd="${esc(r.id)}" aria-label="${esc('Обновить: ' + r.name)}"${dis}>${regionBusy === r.id ? 'Обновляю…' : 'Обновить'}</button><button class="btn sm" data-show="${esc(r.id)}">Карта</button><button class="btn sm dng" data-del="${esc(r.id)}" aria-label="${esc(tr('Удалить') + ': ' + r.name)}"${dis}>×</button></span></div>`).join('');
+  $$('#rg-list [data-upd]').forEach(b => b.onclick = () => regionRenew(list.find(x => x.id === b.dataset.upd)));
   $$('#rg-list [data-show]').forEach(b => b.onclick = () => { const r = list.find(x => x.id === b.dataset.show); if (regionLayer) map.removeLayer(regionLayer); regionLayer = L.rectangle([[r.bbox[0], r.bbox[1]], [r.bbox[2], r.bbox[3]]], { color: css('--accent'), weight: 2, fillOpacity: .06, dashArray: '6 6', interactive: false }).addTo(map); showTab('rec'); setTimeout(() => fitB(regionLayer.getBounds()), 30); });
-  $$('#rg-list [data-del]').forEach(b => b.onclick = () => armDelete(b, async () => { Off.delRoad(b.dataset.del); await DB.del('regions', b.dataset.del); await DB.del('regionsMeta', b.dataset.del); Graphs.mem.delete(b.dataset.del); renderRegions(); }));
+  $$('#rg-list [data-del]').forEach(b => b.onclick = () => armDelete(b, async () => { Off.delRoad(b.dataset.del); await DB.del('regions', b.dataset.del); await DB.del('regionsMeta', b.dataset.del); Graphs.mem.delete(b.dataset.del); if (regionLayer) { map.removeLayer(regionLayer); regionLayer = null; } $('#rg-upd').textContent = ''; renderRegions(); }));
 }
 
 /* --- route options UI --- */
@@ -11660,18 +11691,19 @@ const SPARE_WARN = () => PR3('сервер троп не ответил — по
 const OTHER_WARN = n => PR3('основной сервер маршрутов не ответил — построено другим', 'the main route server did not answer — built by another one', 'שרת המסלולים הראשי לא ענה — נבנה בשרת אחר') + (typeof n === 'string' ? ': ' + n : '');
 // v222 (audit 221, C): the marks are kept with the route as data (r.eng), not as words in its «source» — so they reach the card, the reverse
 // way, the navigation, the copy, the GPX and the link whole; a route saved by build 221 still has them as words (note)
-const ENG_K = ['roads', 'spare', 'sub', 'other', 'note'];
+const ENG_K = ['roads', 'spare', 'sub', 'other', 'note', 'odate'];   // v235: odate — the day the saved roads it was built on were downloaded
 const engFlags = (...L) => { const o = {};   // the marks of a route, or of several pieces put together
   for (const r of L) if (r) { const e = r.eng || {}, x = {}; for (const k of ENG_K) { const v = (k !== 'note' && r[k]) || e[k]; if (v) x[k] = v; }
     if (!Object.keys(x).length) { const m = String(r.source || r.src || '').match(/⚠ ?(.+)$/); if (m) x.note = m[1].slice(0, 300); }
     for (const k in x) if (!o[k]) o[k] = x[k]; }
   return o; };
-const engWarn = r => { const e = engFlags(r); return e.roads ? ROADS_WARN() : e.spare ? SPARE_WARN() : e.sub ? SUB_WARN(e.sub) : e.other ? OTHER_WARN(e.other) : e.note || ''; };
+const OLD_WARN = d => { const t = regDate(d + 'T12:00:00'); return PR3(`дороги и тропы сохранены на телефоне ${t} — с тех пор могли измениться`, `the roads and trails were saved on the phone on ${t} — they may have changed since`, `הכבישים והשבילים נשמרו בטלפון ב-${t} — ייתכן שהשתנו מאז`); };
+const engWarn = r => { const e = engFlags(r); return [e.roads ? ROADS_WARN() : e.spare ? SPARE_WARN() : e.sub ? SUB_WARN(e.sub) : e.other ? OTHER_WARN(e.other) : e.note || '', e.odate ? OLD_WARN(e.odate) : ''].filter(Boolean).join('; '); };
 const engKeep = r => { const e = engFlags(r); return Object.keys(e).length ? { eng: e } : {}; };
 const engSrc = s => String(s || '').replace(/(^| · )⚠ ?.*$/, '');   // the short «where from» without the words of build 221
 // as it may come from a file or the account: only known marks with sane values
 function engClean(e) { if (!e || typeof e !== 'object' || Array.isArray(e)) return null; const o = {}, s = (v, n) => typeof v === 'string' && v.trim() ? v.slice(0, n) : null;
-  if (e.roads === true) o.roads = true; if (e.spare === true) o.spare = true; if (s(e.sub, 120)) o.sub = s(e.sub, 120); if (e.other === true || s(e.other, 120)) o.other = e.other === true ? true : s(e.other, 120); if (s(e.note, 300)) o.note = s(e.note, 300);
+  if (e.roads === true) o.roads = true; if (e.spare === true) o.spare = true; if (s(e.sub, 120)) o.sub = s(e.sub, 120); if (e.other === true || s(e.other, 120)) o.other = e.other === true ? true : s(e.other, 120); if (s(e.note, 300)) o.note = s(e.note, 300); if (/^\d{4}-\d\d-\d\d$/.test(e.odate) && !isNaN(Date.parse(e.odate))) o.odate = e.odate;
   return Object.keys(o).length ? o : null; }
 const engText = r => { const e = engFlags(r); return ENG_K.filter(k => e[k]).map(k => e[k] === true ? k : k + '=' + encodeURIComponent(e[k])).join('&'); };   // for a GPX file and a link
 const engParse = t => { const o = {}; for (const q of String(t || '').split('&')) { const i = q.indexOf('='); try { o[i < 0 ? q : q.slice(0, i)] = i < 0 ? true : decodeURIComponent(q.slice(i + 1)); } catch {} } return engClean(o); };
@@ -13510,6 +13542,10 @@ function n3Arrow() {
   el.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 42 24 33 8 42Z" fill="${ME_BLUE}" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
   return el;
 }
+// v235: the 3D map is the hungriest thing in the app (measured in Safari of the iPhone simulator: about three times the flat map). What is not
+// needed on the move is left out — the signs of shops and cafés, a third point of sharpness, a long store of tiles already passed, small tiles far
+// ahead: about a fifth less. Street names, one-way arrows and the houses stay.
+const N3_LIGHT = { maxTileCacheSize: 10, lod: 1.5, skip: /^poi|^airport|waterway_line_label/, ratio: () => Math.min(window.devicePixelRatio || 1, 2) };
 async function n3Start(byTap) {
   if (N3.map || N3.busy || !n3Can()) return;
   N3.busy = true; n3Btn();
@@ -13523,7 +13559,7 @@ async function n3Start(byTap) {
   // with the internet: the vector map (streets, names, 3D buildings); without it, or when it does not load: the offline maps
   N3.kind = 'off';
   if (navigator.onLine !== false && Date.now() - N3.vecFailAt > 300000) {
-    try { if (!N3.style) { const s0 = await v3Style('map'); delete s0.terrain; delete s0.sources.dem; N3.style = s0; } st = JSON.parse(JSON.stringify(N3.style)); N3.kind = 'vec'; }
+    try { if (!N3.style) { const s0 = await v3Style('map'); delete s0.terrain; delete s0.sources.dem; s0.layers = s0.layers.filter(l => !N3_LIGHT.skip.test(l.id)); N3.style = s0; } st = JSON.parse(JSON.stringify(N3.style)); N3.kind = 'vec'; }
     catch { N3.vecFailAt = Date.now(); }
   }
   if (!st) st = n3RasterStyle();
@@ -13535,9 +13571,9 @@ async function n3Start(byTap) {
   let m;
   try {
     m = N3.map = new maplibregl.Map({ container: 'n3', style: st, center: [ll[1], ll[0]], zoom: N3.z, pitch: N3.p, bearing: N3.brg, maxPitch: 70,
-      attributionControl: false, doubleClickZoom: false, keyboard: false, boxZoom: false, fadeDuration: 0 });
+      attributionControl: false, doubleClickZoom: false, keyboard: false, boxZoom: false, fadeDuration: 0, pixelRatio: N3_LIGHT.ratio(), maxTileCacheSize: N3_LIGHT.maxTileCacheSize });
   } catch { n3Stop(); N3.failAt = Date.now(); toast(tr('3D-карта не загрузилась — навигация в 2D'), 3500); return; }
-  m.on('load', () => { if (N3.map !== m) return; try { n3Layers(m); N3.ready = true; } catch { n3Stop(); } });
+  m.on('load', () => { if (N3.map !== m) return; try { m.setSourceTileLodParams(9.314, N3_LIGHT.lod); } catch {} try { n3Layers(m); N3.ready = true; Flat.set(true); } catch { n3Stop(); } });
   m.on('error', () => {});   // a tile not in the phone offline is not an error worth a message (what is there is shown)
   // v160: the fingers move, turn and tilt the 3D map as in 2D: following the arrow stops (as a drag on the 2D map) and comes
   // back by «моё место» or by itself 15 s after the last touch while navigating (the 2D rule). A pinch while following only zooms.
@@ -13565,7 +13601,7 @@ function n3Stop() {
   const m = N3.map; N3.map = null; N3.ready = false; N3.route = null; N3.mk = null;
   if (N3.gestureOff) { N3.gestureOff(); N3.gestureOff = null; } N3.down = 0;
   if (m) { try { m.remove(); } catch {} }
-  $('#n3').hidden = true; $('#n3').innerHTML = ''; document.body.classList.remove('n3');
+  $('#n3').hidden = true; $('#n3').innerHTML = ''; document.body.classList.remove('n3'); Flat.set(false);
   try { renderCompass(); } catch {}
   n3Btn();
 }
@@ -13655,12 +13691,12 @@ $('#map').addEventListener('pointerdown', () => { RideUI.touch = Date.now(); syn
 // iPhone can keep the app suspended for days: on every return to the screen and every 30 min the app asks the site for
 // its current build (version.json, a few bytes) and reloads itself when a newer one is out. Never in the middle of a
 // ride or navigation — then it waits until both are finished. Bump APP_BUILD together with version.json.
-const APP_BUILD = '234';
+const APP_BUILD = '235';
 Life.onend = why => { if (why === 'crash') setTimeout(() => toast('Приложение перезапустилось после сбоя — подробности: Настройки → О приложении → Перезапуски', 6000), 4000); try { renderLife(); } catch {} };
 Life.record(APP_BUILD);
 // v151 (audit R19): the version text comes from one place — the build number above, the date and what is new (it said
 // «навигация v149» in build 150)
-const APP_DATE = '2027-01-02', APP_NEWS = "Нажатие теперь видно: кнопка, вкладка, галочка, карточка или место на карте подсвечиваются, когда вы их касаетесь";
+const APP_DATE = '2027-01-02', APP_NEWS = "Навигация в 3D экономит память: плоская карта под ней больше не загружается; сохранённые дороги видны в «Хранилище», их дата — в маршруте";
 try { const vn = $('#ver-note'); if (vn) vn.textContent = `${tr('Версия приложения')}: ${APP_DATE} · ${PR3('навигация', 'navigation', 'ניווט')} v${APP_BUILD} · ${tr(APP_NEWS)}`; } catch {}
 const Upd = { born: Date.now(), pending: false, t: 0, mv: 0 };
 setInterval(() => { try { if (GPS.fix && GPS.fix.spd > 1.5 && Date.now() - GPS.fix.t < 10000) Upd.mv = Date.now(); } catch {} }, 5000);

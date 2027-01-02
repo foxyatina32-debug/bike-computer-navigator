@@ -64,7 +64,7 @@ async def stop(p):
     await pg.evaluate("async () => { Graphs.online = null; await DB.del('kv', 'roadLastM'); ErrLog.clear(); }"); m.status = 500; n = m.asked
     r = await pg.evaluate(ROUTE); k = m.asked; r2 = await pg.evaluate(ROUTE); j = await pg.evaluate(JRN); check('2.7 the server refused: a minute of pause, the reason in the journal', k > n and m.asked == k and r.get('roads') and r2.get('roads') and len(j) == 1 and 'прервана' in j[0] and '32.0' not in j[0] and 'lat' not in j[0], (n, k, m.asked, j))
     r = await pg.evaluate("async () => { localStorage.removeItem('velo:roadStop'); ErrLog.clear(); const real = overpass; overpass = (q, a, b, sig) => new Promise((_, no) => sig.addEventListener('abort', () => no(cancelErr()))); const c = new AbortController(); setTimeout(() => c.abort(), 300); let e = ''; try { await builtinRoute(" + A + ", 'xc', 'mixed', { sig: c.signal, quiet: true }); } catch (x) { e = x.code; } await new Promise(r => setTimeout(r, 200)); overpass = real; return [e, lsGet('roadStop', null), lsGet('roadDl', null), ErrLog.list().map(x => x.m)]; }")
-    check('2.8 stopped by the app itself: written down, no pause', r[0] == 'CANCELLED' and r[1] is None and r[2] is None and len(r[3]) == 1 and 'больше не нужна' in r[3][0], r)
+    check('2.8 stopped by the app itself: no pause, v235: and nothing in the journal', r[0] == 'CANCELLED' and r[1] is None and r[2] is None and r[3] == [], r)
     r = await pg.evaluate("(() => { lsSet('roadStop', { t: 1 }); lsSet('roadDl', { t: 1, id: Life.id }); const o = [BK_SKIP.includes('roadDl') && BK_SKIP.includes('roadStop'), SYNC_SKIP.includes('roadDl') && SYNC_SKIP.includes('roadStop')]; localStorage.removeItem('velo:roadStop'); localStorage.removeItem('velo:roadDl'); return o; })()"); check('2.9 the marks go neither into a copy nor into the account', r == [True, True], r)
     check('2.10 no JS errors', not log['errors'], log['errors'][:3]); await b.close()
 
@@ -100,4 +100,4 @@ async def main():
     async with async_playwright() as p:
         for n in [a for a in sys.argv[1:] if a in PARTS] or PARTS: await PARTS[n](p)
     print(f'{sum(RES)}/{len(RES)} passed', flush=True); sys.exit(0 if RES and all(RES) else 1)
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())
